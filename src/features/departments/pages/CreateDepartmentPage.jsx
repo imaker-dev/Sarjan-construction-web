@@ -144,6 +144,10 @@ const CreateDepartmentPage = () => {
   const navigate = useNavigate();
   const { user, assignments } = useAccess();
   const isCompanyAdmin = Boolean(user?.isCompanyScoped);
+  const scopedAssignments = {
+    projects: (assignments || []).filter((a) => a.projectId),
+    sites: (assignments || []).filter((a) => a.siteId),
+  };
   const { get } = useQueryParams();
   const departmentId = get("departmentId");
   const isEditMode = Boolean(departmentId);

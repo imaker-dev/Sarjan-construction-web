@@ -1,4 +1,3 @@
-import HeaderAppsMenu from "./HeaderAppsMenu";
 import { IconMenu2 } from "@tabler/icons-react";
 import ProfileDropdown from "./ProfileDropdown";
 import ThemeToggle from "./ThemeToggle";
@@ -23,19 +22,10 @@ function Header({ onSidebarToggle, onLogout }) {
 
           {/* Search */}
           <HeaderSearch />
-
-          {/* Apps - Left on desktop */}
-          <div className="hidden sm:block">
-            <HeaderAppsMenu />
-          </div>
         </div>
 
         {/* Right Side */}
         <div className="flex items-center gap-1 sm:gap-2">
-          {/* Apps - Right on mobile */}
-          <div className="block sm:hidden">
-            <HeaderAppsMenu />
-          </div>
           <ThemeToggle />
 
           <HeaderNotifications />

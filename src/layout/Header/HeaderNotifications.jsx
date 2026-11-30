@@ -7,6 +7,7 @@ import { ROUTES } from "@constants/routes";
 import {
   getUnreadNotificationCount,
   listNotifications,
+  markAllNotificationsRead,
   markNotificationAsRead,
 } from "@store/slices/notification.slice";
 import { useNotificationStream } from "@hooks/useNotificationStream";
@@ -80,9 +81,12 @@ export default function HeaderNotifications({ onViewAll }) {
   const containerRef = useRef(null);
   const triggerRef = useRef(null);
 
-  const { notificationsData, unreadCount, isListingNotifications } = useSelector(
-    (state) => state.notification,
-  );
+  const {
+    notificationsData,
+    unreadCount,
+    isListingNotifications,
+    isMarkingAllAsRead,
+  } = useSelector((state) => state.notification);
   const isAuthenticated = useSelector((state) => Boolean(state.auth?.meData));
 
   // Connect live WebSocket stream with single-use subprotocol ticket
@@ -196,9 +200,19 @@ export default function HeaderNotifications({ onViewAll }) {
 
             <div className="flex items-center gap-2">
               {unreadCount > 0 && (
-                <span className="rounded-full bg-primary-500 px-2.5 py-1 text-[11px] font-semibold text-white tabular-nums">
-                  {unreadCount} new
-                </span>
+                <>
+                  <button
+                    type="button"
+                    disabled={isMarkingAllAsRead}
+                    onClick={() => dispatch(markAllNotificationsRead())}
+                    className="text-xs font-medium text-primary-500 hover:text-primary-600 disabled:opacity-50"
+                  >
+                    {isMarkingAllAsRead ? "Marking..." : "Mark all read"}
+                  </button>
+                  <span className="rounded-full bg-primary-500 px-2.5 py-1 text-[11px] font-semibold text-white tabular-nums">
+                    {unreadCount} new
+                  </span>
+                </>
               )}
 
               <button

@@ -1,10 +1,6 @@
 import Api from "../api-client";
 
-export default false
-  ? {
-      message: "You are Offline. Please turn on the internet",
-    }
-  : {
+export default {
       // List own notifications (cursor-paged, optional unreadOnly)
       listNotificationsApi: (params = {}) => {
         return Api.get("/notifications", { params });
@@ -18,6 +14,11 @@ export default false
       // Mark one notification as read
       markNotificationAsReadApi: (id) => {
         return Api.post(`/notifications/${id}/read`);
+      },
+
+      // Mark all unread notifications as read
+      markAllNotificationsReadApi: () => {
+        return Api.post("/notifications/read-all");
       },
 
       // Mint single-use 30s WebSocket ticket

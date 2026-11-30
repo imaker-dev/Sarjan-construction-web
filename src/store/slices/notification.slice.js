@@ -29,6 +29,15 @@ export const markNotificationAsRead = createAsyncThunk(
   },
 );
 
+// Mark all notifications as read
+export const markAllNotificationsRead = createAsyncThunk(
+  "notification/markAllNotificationsRead",
+  async () => {
+    const res = await notificationApi.markAllNotificationsReadApi();
+    return res.data;
+  },
+);
+
 // Mint single-use 30s WebSocket ticket
 export const createNotificationTicket = createAsyncThunk(
   "notification/createNotificationTicket",
@@ -45,6 +54,7 @@ const notificationSlice = createSlice({
     isListingNotifications: false,
     isFetchingUnreadCount: false,
     isMarkingNotificationAsRead: false,
+    isMarkingAllAsRead: false,
     isCreatingNotificationTicket: false,
 
     unreadCount: 0,
@@ -217,6 +227,35 @@ const notificationSlice = createSlice({
         state.isMarkingNotificationAsRead = false;
         toast.error(
           action.error.message || "Failed to mark notification as read",
+        );
+      })
+
+      // Mark all notifications as read
+      .addCase(markAllNotificationsRead.pending, (state) => {
+        state.isMarkingAllAsRead = true;
+      })
+      .addCase(markAllNotificationsRead.fulfilled, (state, action) => {
+        state.isMarkingAllAsRead = false;
+        const readAt =
+          action.payload?.readAt ||
+          action.payload?.data?.readAt ||
+          new Date().toISOString();
+
+        const markAll = (list) =>
+          list?.map((n) => (n.readAt ? n : { ...n, read: true, readAt }));
+
+        if (Array.isArray(state.notificationsData)) {
+          state.notificationsData = markAll(state.notificationsData);
+        } else if (Array.isArray(state.notificationsData?.data)) {
+          state.notificationsData.data = markAll(state.notificationsData.data);
+        }
+
+        state.unreadCount = 0;
+      })
+      .addCase(markAllNotificationsRead.rejected, (state, action) => {
+        state.isMarkingAllAsRead = false;
+        toast.error(
+          action.error.message || "Failed to mark all notifications as read",
         );
       });
   },

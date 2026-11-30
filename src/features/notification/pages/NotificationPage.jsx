@@ -8,6 +8,7 @@ import { ROUTES } from "@constants/routes";
 import {
   getUnreadNotificationCount,
   listNotifications,
+  markAllNotificationsRead,
   markNotificationAsRead,
 } from "@store/slices/notification.slice";
 import { extractList } from "@utils/api.utils";
@@ -41,6 +42,7 @@ export default function NotificationPage() {
     unreadCount,
     isListingNotifications,
     isMarkingNotificationAsRead,
+    isMarkingAllAsRead,
     nextCursor,
     hasMore,
   } = useSelector((state) => state.notification);
@@ -104,18 +106,31 @@ export default function NotificationPage() {
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => loadNotifications()}
-            disabled={isListingNotifications}
-            className="btn btn-outline btn-xs inline-flex items-center gap-1.5"
-          >
-            <IconRefresh
-              size={14}
-              className={isListingNotifications ? "animate-spin" : ""}
-            />
-            <span>Refresh</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={() => dispatch(markAllNotificationsRead())}
+                disabled={isMarkingAllAsRead}
+                className="btn btn-outline btn-xs inline-flex items-center gap-1.5"
+              >
+                <IconCheck size={14} />
+                <span>{isMarkingAllAsRead ? "Marking..." : "Mark all as read"}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => loadNotifications()}
+              disabled={isListingNotifications}
+              className="btn btn-outline btn-xs inline-flex items-center gap-1.5"
+            >
+              <IconRefresh
+                size={14}
+                className={isListingNotifications ? "animate-spin" : ""}
+              />
+              <span>Refresh</span>
+            </button>
+          </div>
         </div>
 
         {/* List */}

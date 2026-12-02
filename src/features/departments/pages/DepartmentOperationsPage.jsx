@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Plus, Trash2 } from "lucide-react";
 import { IconTrash } from "@tabler/icons-react";
@@ -10,6 +10,8 @@ import ModalAction from "@components/ui/ModalAction";
 import AddDepartmentOperationModal from "../components/AddDepartmentOperationModal";
 
 import { useQueryParams } from "@hooks/useQueryParams";
+import { useAccess } from "@hooks/useAccess";
+import { PERMISSIONS } from "@constants/permissions";
 import {
   enableDepartmentOperation,
   listDepartmentOperations,
@@ -34,6 +36,16 @@ const Muted = ({ children }) => (
 const DepartmentOperationsPage = () => {
   const dispatch = useDispatch();
   const { get } = useQueryParams();
+  const { can, user } = useAccess();
+  const isCompanyAdmin = Boolean(user?.isCompanyScoped);
+  const canConfigureOps =
+    isCompanyAdmin ||
+    can({
+      permissions: [
+        PERMISSIONS.OPERATION.CONFIGURE,
+        PERMISSIONS.DEPARTMENT.CONFIGURE,
+      ],
+    });
 
   const departmentId = get("departmentId");
 
@@ -54,14 +66,15 @@ const DepartmentOperationsPage = () => {
   // --------------------------------------------------
   // Fetch Department Operations
   // --------------------------------------------------
-  const fetchDepartementOperations = () => {
-    dispatch(listDepartmentOperations(departmentId));
-  };
-  useEffect(() => {
-    if (!departmentId) return;
-
-    fetchDepartementOperations();
+  const fetchDepartementOperations = useCallback(() => {
+    if (departmentId) {
+      dispatch(listDepartmentOperations(departmentId));
+    }
   }, [dispatch, departmentId]);
+
+  useEffect(() => {
+    fetchDepartementOperations();
+  }, [fetchDepartementOperations]);
 
   // --------------------------------------------------
   // Add Department Operation
@@ -188,15 +201,18 @@ const DepartmentOperationsPage = () => {
   // --------------------------------------------------
 
   const actions = useMemo(
-    () => [
-      {
-        label: "Delete",
-        icon: Trash2,
-        onClick: handleOpenDelete,
-        danger: true,
-      },
-    ],
-    [handleOpenDelete],
+    () =>
+      canConfigureOps
+        ? [
+            {
+              label: "Delete",
+              icon: Trash2,
+              onClick: handleOpenDelete,
+              danger: true,
+            },
+          ]
+        : undefined,
+    [canConfigureOps, handleOpenDelete],
   );
 
   // --------------------------------------------------
@@ -216,14 +232,18 @@ const DepartmentOperationsPage = () => {
         data={departmentOperationsData}
         actions={actions}
         loading={isListingDepartmentOperations}
-        headerActions={[
-          {
-            label: "Add Operation",
-            icon: Plus,
-            variant: "primary",
-            onClick: () => setIsAddModalOpen(true),
-          },
-        ]}
+        headerActions={
+          canConfigureOps
+            ? [
+                {
+                  label: "Add Operation",
+                  icon: Plus,
+                  variant: "primary",
+                  onClick: () => setIsAddModalOpen(true),
+                },
+              ]
+            : undefined
+        }
         empty={{
           title: "No operations enabled",
           description:

@@ -119,7 +119,7 @@ export const privateRouteConfig = [
   { path: ROUTES.DEPARTMENTS.ROOT, element: AllDepartmentsPage, permissions: [PERMISSIONS.DEPARTMENT.READ] },
   { path: ROUTES.DEPARTMENTS.CREATE, element: CreateDepartmentPage, permissions: [PERMISSIONS.DEPARTMENT.CONFIGURE] },
   { path: ROUTES.DEPARTMENTS.DETAILS, element: DepartmentDetailsPage, permissions: [PERMISSIONS.DEPARTMENT.READ] },
-  { path: ROUTES.DEPARTMENTS.OPERATIONS, element: DepartmentOperationsPage, permissions: [PERMISSIONS.DEPARTMENT.CONFIGURE] },
+  { path: ROUTES.DEPARTMENTS.OPERATIONS, element: DepartmentOperationsPage, permissions: [PERMISSIONS.DEPARTMENT.CONFIGURE, PERMISSIONS.OPERATION.CONFIGURE, PERMISSIONS.DEPARTMENT.READ] },
 
   // Work Schedules Routes
   { path: ROUTES.SCHEDULES.ROOT, element: AllSchedulesPage, permissions: [PERMISSIONS.WORK_SCHEDULE.READ] },
@@ -131,7 +131,7 @@ export const privateRouteConfig = [
   { path: ROUTES.EMPLOYEES.CREATE, element: CreateEmployeePage, permissions: [PERMISSIONS.EMPLOYEE.INVITE] },
   { path: ROUTES.EMPLOYEES.MEMBERSHIPS, element: EmployeeMembershipPage, permissions: [PERMISSIONS.EMPLOYEE.MANAGE] },
   { path: ROUTES.EMPLOYEES.ROLES, element: EmployeeRoleAssignmentPage, permissions: [PERMISSIONS.EMPLOYEE.MANAGE] },
-  { path: ROUTES.EMPLOYEES.OPERATIONS, element: EmployeeOperationsPage, permissions: [PERMISSIONS.EMPLOYEE.MANAGE] },
+  { path: ROUTES.EMPLOYEES.OPERATIONS, element: EmployeeOperationsPage, permissions: [PERMISSIONS.EMPLOYEE.MANAGE, PERMISSIONS.OPERATION.EMPLOYEE_ASSIGN, PERMISSIONS.EMPLOYEE.READ] },
   { path: ROUTES.EMPLOYEES.DOCUMENTS, element: EmployeeDocumentsPage, permissions: [PERMISSIONS.EMPLOYEE.READ] },
 
   // Attendance Routes

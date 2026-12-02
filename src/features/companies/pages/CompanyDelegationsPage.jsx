@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { IconShieldCog, IconDeviceFloppy } from "@tabler/icons-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
@@ -16,6 +16,8 @@ const DELEGATION_FLAGS = [
   { key: "memberExit", label: "Workforce Permanent Exit", desc: "Allow PI/PD to mark a worker as permanently exited from a site/project." },
   { key: "scheduleManage", label: "Work Schedule Management", desc: "Allow PI/PM with WORK_SCHEDULE_MANAGE to create or edit project/site schedules." },
   { key: "leavePolicyManage", label: "Leave Policy Management", desc: "Allow PI/PM with LEAVE_MANAGE to create, edit, and version site/project department leave policies." },
+  { key: "operationManage", label: "Operation Management", desc: "Allow PI/PD to manage department and employee operations within their scope." },
+  { key: "employeeInvite", label: "Safety Member Invitations", desc: "Allow PI/PD to invite active safety department members to activate their accounts." },
 ];
 
 export default function CompanyDelegationsPage() {
@@ -25,20 +27,20 @@ export default function CompanyDelegationsPage() {
   );
 
   const [formState, setFormState] = useState({});
+  const [prevDelegations, setPrevDelegations] = useState(null);
+
+  if (delegations && delegations !== prevDelegations) {
+    setPrevDelegations(delegations);
+    const next = {};
+    for (const f of DELEGATION_FLAGS) {
+      next[f.key] = Boolean(delegations[f.key]);
+    }
+    setFormState(next);
+  }
 
   useEffect(() => {
     dispatch(getCompanyDelegations());
   }, [dispatch]);
-
-  useEffect(() => {
-    if (delegations) {
-      const next = {};
-      for (const f of DELEGATION_FLAGS) {
-        next[f.key] = Boolean(delegations[f.key]);
-      }
-      setFormState(next);
-    }
-  }, [delegations]);
 
   const handleToggle = (key) => {
     setFormState((prev) => ({ ...prev, [key]: !prev[key] }));

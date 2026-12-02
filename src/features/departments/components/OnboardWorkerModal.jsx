@@ -73,9 +73,9 @@ export default function OnboardWorkerModal({
         ...(values.contactEmail.trim() ? { contactEmail: values.contactEmail.trim() } : {}),
         ...(values.emergencyContactName.trim() && values.emergencyContactPhone.trim()
           ? {
-              emergencyContactName: values.emergencyContactName.trim(),
-              emergencyContactPhone: values.emergencyContactPhone.trim(),
-            }
+            emergencyContactName: values.emergencyContactName.trim(),
+            emergencyContactPhone: values.emergencyContactPhone.trim(),
+          }
           : {}),
       };
 
@@ -99,7 +99,7 @@ export default function OnboardWorkerModal({
     <ModalBasic
       isOpen={isOpen}
       onClose={onClose}
-      title="Onboard Worker to Department"
+      title="Onboard to Department"
       description="Create a worker profile and attach an active membership in this department."
       size="lg"
     >
@@ -202,7 +202,7 @@ export default function OnboardWorkerModal({
             Cancel
           </button>
           <button type="submit" className="btn btn-primary btn-sm" disabled={isMutating}>
-            {isMutating ? "Onboarding..." : "Onboard Worker"}
+            {isMutating ? "Onboarding..." : "Onboard"}
           </button>
         </div>
       </form>

@@ -65,9 +65,14 @@ const ROLE_TIER = {
 
 export default function LeavePage() {
   const dispatch = useDispatch();
-  const { can, user } = useAccess();
+  const { can, user, assignments } = useAccess();
   const employeeId = user?.employeeId || user?.employee?.id;
   const isCompanyAdmin = Boolean(user?.isCompanyScoped);
+  const defaultProjectId = !isCompanyAdmin
+    ? assignments.find((a) => a.projectId && !a.siteId)?.projectId ||
+      assignments.find((a) => a.projectId)?.projectId ||
+      ""
+    : "";
 
   const {
     balance,
@@ -105,6 +110,7 @@ export default function LeavePage() {
     if (statusFilter) params.status = statusFilter;
     if (typeFilter) params.leaveType = typeFilter;
     if (siteFilter) params.siteId = siteFilter;
+    else if (canApprove && defaultProjectId) params.projectId = defaultProjectId;
     dispatch(listLeaveRequests(params));
 
     if (employeeId) {
@@ -115,14 +121,15 @@ export default function LeavePage() {
         })
       );
     }
-  }, [dispatch, employeeId, statusFilter, typeFilter, siteFilter]);
+  }, [dispatch, employeeId, statusFilter, typeFilter, siteFilter, canApprove, defaultProjectId]);
 
   const loadBalances = useCallback(() => {
     const params = { year: new Date().getFullYear() };
     if (typeFilter) params.leaveType = typeFilter;
     if (siteFilter) params.siteId = siteFilter;
+    else if (canApprove && defaultProjectId) params.projectId = defaultProjectId;
     dispatch(listLeaveBalances(params));
-  }, [dispatch, typeFilter, siteFilter]);
+  }, [dispatch, typeFilter, siteFilter, canApprove, defaultProjectId]);
 
   useEffect(() => {
     if (activeTab === "balances") {

@@ -3,6 +3,8 @@ import PageHeaderBanner from "@components/ui/PageHeaderBanner";
 import ModalAction from "@components/ui/ModalAction";
 import AddEmployeeOperationModal from "../components/AddEmployeeOperationModal";
 import { useQueryParams } from "@hooks/useQueryParams";
+import { useAccess } from "@hooks/useAccess";
+import { PERMISSIONS } from "@constants/permissions";
 import {
   getEmployeeOperations,
   assignEmployeeOperation,
@@ -10,7 +12,7 @@ import {
   updateEmployeeOperationStatus,
 } from "@store/slices/employee.slice";
 import { Plus, Power, PowerOff, ShieldAlert, Trash2 } from "lucide-react";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { handleResponse } from "@utils/async.utils";
 
@@ -18,6 +20,16 @@ const EmployeeOperationsPage = () => {
   const dispatch = useDispatch();
   const { get } = useQueryParams();
   const employeeId = get("employeeId");
+  const { can, user } = useAccess();
+  const isCompanyAdmin = Boolean(user?.isCompanyScoped);
+  const canAssignOps =
+    isCompanyAdmin ||
+    can({
+      permissions: [
+        PERMISSIONS.OPERATION.EMPLOYEE_ASSIGN,
+        PERMISSIONS.EMPLOYEE.MANAGE,
+      ],
+    });
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedOperation, setSelectedOperation] = useState(null);
@@ -202,6 +214,7 @@ const EmployeeOperationsPage = () => {
               checked={row.status === "ACTIVE"}
               onChange={() => handleToggleOperationStatus(row)}
               disabled={
+                !canAssignOps ||
                 isUpdatingOperationStatus ||
                 !["ACTIVE", "INACTIVE"].includes(row.status)
               }
@@ -221,14 +234,16 @@ const EmployeeOperationsPage = () => {
     },
   ];
 
-  const actions = [
-    {
-      label: "Revoke Operation",
-      icon: Trash2,
-      danger: true,
-      onClick: (row) => setSelectedOperation(row),
-    },
-  ];
+  const actions = canAssignOps
+    ? [
+        {
+          label: "Revoke Operation",
+          icon: Trash2,
+          danger: true,
+          onClick: (row) => setSelectedOperation(row),
+        },
+      ]
+    : undefined;
 
   return (
     <div className="space-y-5">
@@ -240,14 +255,18 @@ const EmployeeOperationsPage = () => {
         data={employeeOperations}
         actions={actions}
         loading={isLoadingOperations}
-        headerActions={[
-          {
-            label: "Add Operation",
-            icon: Plus,
-            variant: "primary",
-            onClick: () => setIsAddModalOpen(true),
-          },
-        ]}
+        headerActions={
+          canAssignOps
+            ? [
+                {
+                  label: "Add Operation",
+                  icon: Plus,
+                  variant: "primary",
+                  onClick: () => setIsAddModalOpen(true),
+                },
+              ]
+            : undefined
+        }
         empty={{
           title: "No operations assigned",
           description:

@@ -25,13 +25,16 @@ import { listEmployees } from "@store/slices/employee.slice";
 import { useAccess } from "@hooks/useAccess";
 import { extractList } from "@utils/api.utils";
 import { getTodayIsoDate } from "@utils/date.utils";
+import { PERMISSIONS } from "@constants/permissions";
 import { ROUTES } from "@constants/routes";
 
 export default function DailyReportsListPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { user, assignments } = useAccess();
+  const { can, user, assignments } = useAccess();
   const isCompanyAdmin = Boolean(user?.isCompanyScoped);
+  const canManageAttendance =
+    isCompanyAdmin || can({ permissions: [PERMISSIONS.ATTENDANCE.MANAGE] });
   const firstSiteId = assignments.find((a) => a.siteId)?.siteId;
   const firstProjectId = assignments.find((a) => a.projectId)?.projectId;
   const [searchParams, setSearchParams] = useSearchParams();
@@ -283,14 +286,16 @@ export default function DailyReportsListPage() {
         </div>
 
         {/* Recalculate Day Action */}
-        <button
-          type="button"
-          onClick={() => setIsRecalcModalOpen(true)}
-          className="btn btn-outline btn-sm inline-flex items-center gap-1.5 ml-auto"
-        >
-          <IconCalculator size={15} />
-          <span>Recalculate Day</span>
-        </button>
+        {canManageAttendance && (
+          <button
+            type="button"
+            onClick={() => setIsRecalcModalOpen(true)}
+            className="btn btn-outline btn-sm inline-flex items-center gap-1.5 ml-auto"
+          >
+            <IconCalculator size={15} />
+            <span>Recalculate Day</span>
+          </button>
+        )}
       </div>
 
       {/* TAB 1: Site Reports */}
@@ -314,7 +319,9 @@ export default function DailyReportsListPage() {
           onViewDetails={(report) =>
             navigate(ROUTES.DAILY_REPORTS.DETAILS.replace(":id", report.id))
           }
-          onLockReport={(report) => setLockCandidate(report)}
+          onLockReport={
+            canManageAttendance ? (report) => setLockCandidate(report) : undefined
+          }
           onExportReport={(report, format) =>
             dispatch(
               exportDailySiteReport({

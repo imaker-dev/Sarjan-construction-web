@@ -160,8 +160,8 @@ export default function SiteReportsTab({
       {
         label: "Lock report",
         icon: IconLock,
-        hidden: (r) => r.status !== "APPROVED",
-        onClick: (r) => onLockReport(r),
+        hidden: (r) => !onLockReport || r.status !== "APPROVED",
+        onClick: (r) => onLockReport?.(r),
       },
     ],
     [onViewDetails, onExportReport, onLockReport]

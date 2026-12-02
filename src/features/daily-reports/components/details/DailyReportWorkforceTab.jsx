@@ -85,7 +85,7 @@ export default function DailyReportWorkforceTab({
   );
 
   const actions = useMemo(() => {
-    if (isLocked) return [];
+    if (isLocked || !onAdjustItem) return undefined;
     return [
       {
         label: "Edit",

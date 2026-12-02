@@ -42,6 +42,9 @@ export const extractApiError = (err, fallback = "Something went wrong") => {
   if (code === "DELEGATION_DISABLED") {
     return "This action is currently disabled by company delegation settings. Contact your Company Administrator.";
   }
+  if (code === "DELEGATION_NEVER") {
+    return "Company and Head Office resources can only be managed by a Company Administrator.";
+  }
   return typeof err === "string"
     ? err
     : err?.error?.message || err?.message || fallback;

@@ -19,6 +19,7 @@ export default function DailyReportActionBar({
   status,
   isLocked,
   isApproved,
+  canManage = false,
   isLoadingDetails,
   isSubmittingReport,
   isApprovingReport,
@@ -90,7 +91,7 @@ export default function DailyReportActionBar({
           <span>Excel</span>
         </button>
 
-        {!isLocked && (
+        {canManage && !isLocked && (
           <>
             <button
               type="button"
@@ -113,7 +114,7 @@ export default function DailyReportActionBar({
           </>
         )}
 
-        {canSubmit && (
+        {canManage && canSubmit && (
           <button
             type="button"
             onClick={onSubmit}
@@ -129,7 +130,7 @@ export default function DailyReportActionBar({
           </button>
         )}
 
-        {status === "SUBMITTED" && (
+        {canManage && status === "SUBMITTED" && (
           <>
             <button
               type="button"
@@ -156,7 +157,7 @@ export default function DailyReportActionBar({
           </>
         )}
 
-        {isApproved && (
+        {canManage && isApproved && (
           <button
             type="button"
             onClick={onLock}

@@ -175,6 +175,7 @@ export default function DailyReportDetailsPage() {
           status={currentReport.status}
           isLocked={isLocked}
           isApproved={isApproved}
+          canManage={canManageAttendance}
           isLoadingDetails={isLoadingDetails}
           isSubmittingReport={isSubmittingReport}
           isApprovingReport={isApprovingReport}
@@ -264,7 +265,9 @@ export default function DailyReportDetailsPage() {
           <DailyReportWorkforceTab
             labourSummaries={labourSummaries}
             isLocked={isLocked}
-            onAdjustItem={(item) => setEditLabourItem(item)}
+            onAdjustItem={
+              canManageAttendance ? (item) => setEditLabourItem(item) : undefined
+            }
           />
         )}
 

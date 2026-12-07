@@ -194,4 +194,13 @@ export const ROUTES = {
     SITE: "/site-wallet",
     FINANCE: "/finance/wallets",
   },
+
+  // =========================
+  // LABOUR MODULE
+  // =========================
+  LABOUR: {
+    ROOT: "/labour",
+    DETAILS: "/labour-details",
+    CONTRACTORS: "/contractors",
+  },
 };

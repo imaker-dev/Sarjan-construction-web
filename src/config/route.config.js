@@ -56,6 +56,9 @@ const ScheduleDetailsPage = lazyLoad(() => import("@features/schedules/pages/Sch
 const LeavePage = lazyLoad(() => import("@features/leave/pages/LeavePage"));
 const SiteWalletPage = lazyLoad(() => import("@features/wallet/pages/SiteWalletPage"));
 const FinanceWalletsPage = lazyLoad(() => import("@features/wallet/pages/FinanceWalletsPage"));
+const AllLaboursPage = lazyLoad(() => import("@features/labour/pages/AllLaboursPage"));
+const LabourDetailsPage = lazyLoad(() => import("@features/labour/pages/LabourDetailsPage"));
+const ContractorsListPage = lazyLoad(() => import("@features/labour/pages/ContractorsListPage"));
 
 
 /* -------------------------------------------------------------------------- */
@@ -155,5 +158,10 @@ export const privateRouteConfig = [
   // Site Wallet & Finance Routes
   { path: ROUTES.WALLET.SITE, element: SiteWalletPage, permissions: [PERMISSIONS.WALLET.SITE_VIEW] },
   { path: ROUTES.WALLET.FINANCE, element: FinanceWalletsPage, permissions: [PERMISSIONS.WALLET.FINANCE_READ] },
+
+  // Labour Module Routes (Admin, PI & Finance records/reports)
+  { path: ROUTES.LABOUR.ROOT, element: AllLaboursPage, permissions: [PERMISSIONS.EMPLOYEE.READ, PERMISSIONS.SITE.READ, PERMISSIONS.EMPLOYEE_RECORDS.DIRECTORY_VIEW] },
+  { path: ROUTES.LABOUR.DETAILS, element: LabourDetailsPage, permissions: [PERMISSIONS.EMPLOYEE.READ, PERMISSIONS.SITE.READ, PERMISSIONS.EMPLOYEE_RECORDS.DIRECTORY_VIEW] },
+  { path: ROUTES.LABOUR.CONTRACTORS, element: ContractorsListPage, permissions: [PERMISSIONS.EMPLOYEE.MANAGE, PERMISSIONS.COMPANY.UPDATE, PERMISSIONS.LABOUR.CONTRACTOR_VIEW, PERMISSIONS.LABOUR.FINANCE_CONTRACTOR_READ, PERMISSIONS.EMPLOYEE_RECORDS.DIRECTORY_VIEW] },
 
 ];

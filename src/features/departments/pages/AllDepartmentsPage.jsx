@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Building2, Eye, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import ListFilterBar from "@components/ui/ListFilterBar";
 import {
   listDepartments,
   updateDepartmentStatus,
@@ -19,6 +20,10 @@ const AllDepartmentsPage = ({ onView, onEdit, onDelete }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [statusConfirmation, setStatusConfirmation] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [scopeFilter, setScopeFilter] = useState("ALL");
 
   const { isListingDepartments, departmentsData, isUpdatingDepartmentStatus } =
     useSelector((state) => state.department);
@@ -28,6 +33,88 @@ const AllDepartmentsPage = ({ onView, onEdit, onDelete }) => {
   }, [dispatch]);
 
   const rows = useMemo(() => extractList(departmentsData), [departmentsData]);
+
+  const statusOptions = useMemo(() => {
+    const counts = new Map();
+    for (const d of rows) {
+      const st = d.status || "UNKNOWN";
+      counts.set(st, (counts.get(st) || 0) + 1);
+    }
+    const base = [
+      { value: "ALL", label: "All", count: rows.length },
+      { value: "ACTIVE", label: "Active", count: counts.get("ACTIVE") || 0 },
+      { value: "INACTIVE", label: "Inactive", count: counts.get("INACTIVE") || 0 },
+    ];
+    for (const [st, count] of counts.entries()) {
+      if (st !== "ACTIVE" && st !== "INACTIVE" && st !== "UNKNOWN") {
+        base.push({ value: st, label: formatText(st), count });
+      }
+    }
+    return base;
+  }, [rows]);
+
+  const categoryOptions = useMemo(() => {
+    const map = new Map();
+    for (const d of rows) {
+      if (d.category && !map.has(d.category)) {
+        map.set(d.category, d.categoryLabel || formatText(d.category));
+      }
+    }
+    return [
+      { value: "ALL", label: "All Categories" },
+      ...Array.from(map.entries()).map(([value, label]) => ({ value, label })),
+    ];
+  }, [rows]);
+
+  const scopeOptions = useMemo(() => {
+    const defaults = ["COMPANY", "HEAD_OFFICE", "PROJECT", "SITE"];
+    const present = Array.from(
+      new Set(rows.map((d) => d.scopeType).filter(Boolean)),
+    );
+    const merged = Array.from(new Set([...present, ...defaults]));
+    return [
+      { value: "ALL", label: "All Scopes" },
+      ...merged.map((val) => ({ value: val, label: formatText(val) })),
+    ];
+  }, [rows]);
+
+  const filteredRows = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return rows.filter((d) => {
+      if (statusFilter !== "ALL" && d.status !== statusFilter) return false;
+      if (categoryFilter !== "ALL" && d.category !== categoryFilter) {
+        return false;
+      }
+      if (scopeFilter !== "ALL" && d.scopeType !== scopeFilter) return false;
+      if (!q) return true;
+      const hay = [
+        d.name,
+        d.code,
+        d.category,
+        d.categoryLabel,
+        d.scopeType,
+        d.baseHeadOffice?.name,
+        d.baseHeadOffice?.code,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [rows, searchTerm, statusFilter, categoryFilter, scopeFilter]);
+
+  const hasActiveFilters =
+    Boolean(searchTerm.trim()) ||
+    statusFilter !== "ALL" ||
+    categoryFilter !== "ALL" ||
+    scopeFilter !== "ALL";
+
+  const handleResetFilters = useCallback(() => {
+    setSearchTerm("");
+    setStatusFilter("ALL");
+    setCategoryFilter("ALL");
+    setScopeFilter("ALL");
+  }, []);
 
   const handleStatusToggle = (department) => {
     const nextStatus = department.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
@@ -180,10 +267,37 @@ const AllDepartmentsPage = ({ onView, onEdit, onDelete }) => {
   return (
     <div className="space-y-5">
       <PageHeaderBanner title="All Departments" />
+      <ListFilterBar
+        searchValue={searchTerm}
+        onSearchChange={setSearchTerm}
+        searchPlaceholder="Search by department name, code, category, or head office..."
+        statusValue={statusFilter}
+        onStatusChange={setStatusFilter}
+        statusOptions={statusOptions}
+        filters={[
+          {
+            id: "department-category-filter",
+            label: "Filter by category",
+            value: categoryFilter,
+            onChange: setCategoryFilter,
+            options: categoryOptions,
+          },
+          {
+            id: "department-scope-filter",
+            label: "Filter by scope",
+            value: scopeFilter,
+            onChange: setScopeFilter,
+            options: scopeOptions,
+          },
+        ]}
+        totalCount={rows.length}
+        filteredCount={filteredRows.length}
+        onReset={handleResetFilters}
+      />
       <DataTable
         title="Departments"
         columns={COLUMNS}
-        data={rows}
+        data={filteredRows}
         actions={actions}
         loading={isListingDepartments}
         headerActions={[
@@ -196,8 +310,12 @@ const AllDepartmentsPage = ({ onView, onEdit, onDelete }) => {
         ]}
         empty={{
           icon: Building2,
-          title: "No departments yet",
-          description: "Departments you create will show up here.",
+          title: hasActiveFilters
+            ? "No matching departments"
+            : "No departments yet",
+          description: hasActiveFilters
+            ? "Try adjusting your search or clearing the active filters."
+            : "Departments you create will show up here.",
         }}
       />
 

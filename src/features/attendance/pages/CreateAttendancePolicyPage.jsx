@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { FieldArray, Formik, getIn } from "formik";
@@ -30,9 +30,14 @@ import {
   getAttendancePolicy,
   updateAttendancePolicy,
 } from "@store/slices/attendance.slice";
+import { fetchProjectTeam, listProjects } from "@store/slices/project.slice";
+import { fetchSiteTeam, listSites } from "@store/slices/site.slice";
+import { listEmployees } from "@store/slices/employee.slice";
 import { ROUTES } from "@constants/routes";
 import { handleResponse } from "@utils/async.utils";
+import { extractList } from "@utils/api.utils";
 import { useQueryParams } from "@hooks/useQueryParams";
+import { useAccess } from "@hooks/useAccess";
 
 /* -------------------------------------------------------------------------- */
 /* Constants                                                                  */
@@ -412,6 +417,10 @@ const CreateAttendancePolicyPage = () => {
   const { get } = useQueryParams();
   const policyId = get("policyId");
   const isEditMode = Boolean(policyId);
+  const { user, assignments } = useAccess();
+  const isCompanyAdmin = Boolean(user?.isCompanyScoped);
+  const firstProjectId = assignments.find((a) => a.projectId)?.projectId;
+  const firstSiteId = assignments.find((a) => a.siteId)?.siteId;
 
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
 
@@ -421,12 +430,86 @@ const CreateAttendancePolicyPage = () => {
     attendancePolicy,
     isUpdatingPolicy,
   } = useSelector((state) => state.attendance);
+  const { projectsData, isListingProjects, projectTeam, isLoadingProjectTeam } =
+    useSelector((state) => state.project);
+  const { sitesData, isListingSites, siteTeam, isLoadingSiteTeam } = useSelector(
+    (state) => state.site,
+  );
+  const { employeesData, isListingEmployees } = useSelector(
+    (state) => state.employee,
+  );
 
   const isSubmitting = isCreatingPolicy || isUpdatingPolicy;
 
   useEffect(() => {
     if (policyId) dispatch(getAttendancePolicy(policyId));
   }, [dispatch, policyId]);
+
+  useEffect(() => {
+    dispatch(listProjects());
+    dispatch(listSites());
+    if (isCompanyAdmin) {
+      dispatch(listEmployees());
+    } else if (firstProjectId) {
+      dispatch(fetchProjectTeam({ projectId: firstProjectId }));
+    } else if (firstSiteId) {
+      dispatch(fetchSiteTeam({ siteId: firstSiteId }));
+    }
+  }, [dispatch, isCompanyAdmin, firstProjectId, firstSiteId]);
+
+  const projectOptions = useMemo(() => {
+    const list = extractList(projectsData);
+    return list
+      .filter((p) => p.status === "ACTIVE" || p.id === attendancePolicy?.projectId)
+      .map((p) => ({
+        value: p.id,
+        label: p.code ? `${p.name} (${p.code})` : p.name || p.id,
+      }));
+  }, [projectsData, attendancePolicy?.projectId]);
+
+  const siteOptions = useMemo(() => {
+    const list = extractList(sitesData);
+    return list
+      .filter((s) => s.status === "ACTIVE" || s.id === attendancePolicy?.siteId)
+      .map((s) => ({
+        value: s.id,
+        label: s.code ? `${s.name} (${s.code})` : s.name || s.id,
+      }));
+  }, [sitesData, attendancePolicy?.siteId]);
+
+  const employeeOptions = useMemo(() => {
+    const list = isCompanyAdmin
+      ? extractList(employeesData, "employees")
+      : firstProjectId
+        ? projectTeam
+        : siteTeam;
+    return (Array.isArray(list) ? list : [])
+      .filter(
+        (e) =>
+          e.status === "ACTIVE" ||
+          !e.status ||
+          e.id === attendancePolicy?.employeeId,
+      )
+      .map((e) => ({
+        value: e.id,
+        label: e.employeeCode
+          ? `${e.displayName} (${e.employeeCode})`
+          : e.displayName || e.id,
+      }));
+  }, [
+    isCompanyAdmin,
+    employeesData,
+    firstProjectId,
+    projectTeam,
+    siteTeam,
+    attendancePolicy?.employeeId,
+  ]);
+
+  const isEmployeeLoading = isCompanyAdmin
+    ? isListingEmployees
+    : firstProjectId
+      ? isLoadingProjectTeam
+      : isLoadingSiteTeam;
 
   const handleCloseConfirmation = () => {
     if (isSubmitting) return;
@@ -545,35 +628,70 @@ const CreateAttendancePolicyPage = () => {
                       name="scope"
                       label="Policy Scope"
                       options={SCOPE_OPTIONS}
+                      onChange={(e) => {
+                        const nextScope = e.target.value;
+                        formik.setFieldValue("scope", nextScope);
+                        if (nextScope !== "PROJECT") {
+                          formik.setFieldValue("projectId", "");
+                          formik.setFieldTouched("projectId", false, false);
+                        }
+                        if (nextScope !== "SITE") {
+                          formik.setFieldValue("siteId", "");
+                          formik.setFieldTouched("siteId", false, false);
+                        }
+                        if (nextScope !== "EMPLOYEE") {
+                          formik.setFieldValue("employeeId", "");
+                          formik.setFieldTouched("employeeId", false, false);
+                        }
+                      }}
                       required
                     />
 
                     {formik.values.scope === "PROJECT" && (
-                      <FormikInput
+                      <FormikSelect
                         formik={formik}
                         name="projectId"
-                        label="Project ID"
-                        placeholder="Enter project ID"
+                        label="Project"
+                        placeholder={
+                          isListingProjects
+                            ? "Loading projects..."
+                            : "Select project"
+                        }
+                        options={projectOptions}
+                        loading={isListingProjects}
+                        disabled={isListingProjects}
                         required
                       />
                     )}
 
                     {formik.values.scope === "SITE" && (
-                      <FormikInput
+                      <FormikSelect
                         formik={formik}
                         name="siteId"
-                        label="Site ID"
-                        placeholder="Enter site ID"
+                        label="Site"
+                        placeholder={
+                          isListingSites ? "Loading sites..." : "Select site"
+                        }
+                        options={siteOptions}
+                        loading={isListingSites}
+                        disabled={isListingSites}
                         required
                       />
                     )}
 
                     {formik.values.scope === "EMPLOYEE" && (
-                      <FormikInput
+                      <FormikSelect
                         formik={formik}
                         name="employeeId"
-                        label="Employee ID"
-                        placeholder="Enter employee ID"
+                        label="Employee"
+                        placeholder={
+                          isEmployeeLoading
+                            ? "Loading employees..."
+                            : "Select employee"
+                        }
+                        options={employeeOptions}
+                        loading={isEmployeeLoading}
+                        disabled={isEmployeeLoading}
                         required
                       />
                     )}

@@ -12,7 +12,12 @@ import { LEAVE_TYPE_OPTIONS } from "./ApplyLeaveModal";
 
 const ALLOCATABLE_TYPES = LEAVE_TYPE_OPTIONS.filter((o) => o.value !== "LOSS_OF_PAY");
 
-export default function LeaveAllocationsModal({ isOpen, onClose, onSuccess }) {
+export default function LeaveAllocationsModal({
+  isOpen,
+  onClose,
+  onSuccess,
+  defaultEmployeeId = "",
+}) {
   const dispatch = useDispatch();
   const { isMutatingLeave } = useSelector((state) => state.leave);
   const { employeesData } = useSelector((state) => state.employee);
@@ -33,8 +38,9 @@ export default function LeaveAllocationsModal({ isOpen, onClose, onSuccess }) {
   );
 
   const formik = useFormik({
+    enableReinitialize: true,
     initialValues: {
-      employeeId: "",
+      employeeId: defaultEmployeeId || "",
       leaveType: "CASUAL",
       year: new Date().getFullYear(),
       allocatedDays: 12,

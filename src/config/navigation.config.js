@@ -19,6 +19,7 @@ import {
   IconShieldCheck,
   IconWallet,
   IconBuildingBank,
+  IconUsersGroup,
 } from "@tabler/icons-react";
 
 export const NAV_CONFIG = [
@@ -153,6 +154,34 @@ export const NAV_CONFIG = [
         icon: IconBuildingBank,
         path: ROUTES.WALLET.FINANCE,
         permissions: [PERMISSIONS.WALLET.FINANCE_READ],
+      },
+    ],
+  },
+
+  {
+    section: "LABOUR & WORKFORCE",
+    items: [
+      {
+        title: "Labour Directory",
+        icon: IconUsers,
+        path: ROUTES.LABOUR.ROOT,
+        permissions: [
+          PERMISSIONS.EMPLOYEE.READ,
+          PERMISSIONS.SITE.READ,
+          PERMISSIONS.EMPLOYEE_RECORDS.DIRECTORY_VIEW,
+        ],
+      },
+      {
+        title: "Contractors",
+        icon: IconUsersGroup,
+        path: ROUTES.LABOUR.CONTRACTORS,
+        permissions: [
+          PERMISSIONS.EMPLOYEE.MANAGE,
+          PERMISSIONS.COMPANY.UPDATE,
+          PERMISSIONS.LABOUR.CONTRACTOR_VIEW,
+          PERMISSIONS.LABOUR.FINANCE_CONTRACTOR_READ,
+          PERMISSIONS.EMPLOYEE_RECORDS.DIRECTORY_VIEW,
+        ],
       },
     ],
   },

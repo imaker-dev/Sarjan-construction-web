@@ -18,6 +18,7 @@ import dailyReportSlice from './store/slices/dailyReport.slice';
 import scheduleSlice from './store/slices/schedule.slice';
 import leaveSlice from './store/slices/leave.slice';
 import walletSlice from './store/slices/wallet.slice';
+import labourSlice from './store/slices/labour.slice';
 
 const reducer = {
   auth: authSlice,
@@ -39,6 +40,7 @@ const reducer = {
   schedule: scheduleSlice,
   leave: leaveSlice,
   wallet: walletSlice,
+  labour: labourSlice,
 };
 
 const store = configureStore({

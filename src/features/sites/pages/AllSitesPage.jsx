@@ -1,11 +1,13 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
 import DataTable from "@components/ui/DataTable";
+import ListFilterBar from "@components/ui/ListFilterBar";
 
 import { listSites } from "@store/slices/site.slice";
+import { listProjects } from "@store/slices/project.slice";
 import { useAccess } from "@hooks/useAccess";
 import { PERMISSIONS } from "@constants/permissions";
 import { ROUTES } from "@constants/routes";
@@ -25,6 +27,10 @@ const AllSitesPage = () => {
   const { isListingSites, sitesData } = useSelector((state) => state.site);
   const { projectsData, isGettingProjectDetails } = useSelector((state) => state.project);
 
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [projectFilter, setProjectFilter] = useState("ALL");
+
   useEffect(() => {
     dispatch(listSites());
   }, [dispatch]);
@@ -33,10 +39,93 @@ const AllSitesPage = () => {
 
   const projects = useMemo(() => extractList(projectsData), [projectsData]);
 
+  useEffect(() => {
+    if (projects.length === 0) {
+      dispatch(listProjects());
+    }
+  }, [dispatch, projects.length]);
+
   const canCreateSite = can({ permissions: [PERMISSIONS.SITE.CREATE] });
 
-  const getProject = (projectId) =>
-    projects.find((project) => project.id === projectId);
+  const projectById = useMemo(() => {
+    const map = new Map();
+    for (const project of projects) {
+      if (project?.id) map.set(project.id, project);
+    }
+    return map;
+  }, [projects]);
+
+  const getProject = (projectId) => projectById.get(projectId);
+
+  const statusOptions = useMemo(() => {
+    const counts = new Map();
+    for (const s of sites) {
+      const st = s.status || "UNKNOWN";
+      counts.set(st, (counts.get(st) || 0) + 1);
+    }
+    const base = [
+      { value: "ALL", label: "All", count: sites.length },
+      { value: "ACTIVE", label: "Active", count: counts.get("ACTIVE") || 0 },
+      { value: "INACTIVE", label: "Inactive", count: counts.get("INACTIVE") || 0 },
+    ];
+    for (const [st, count] of counts.entries()) {
+      if (st !== "ACTIVE" && st !== "INACTIVE" && st !== "UNKNOWN") {
+        base.push({ value: st, label: formatText(st), count });
+      }
+    }
+    return base;
+  }, [sites]);
+
+  const projectOptions = useMemo(() => {
+    const siteProjectIds = new Set(sites.map((s) => s.projectId).filter(Boolean));
+    const relevantProjects =
+      projects.length > 0
+        ? projects.filter((p) => siteProjectIds.size === 0 || siteProjectIds.has(p.id))
+        : [];
+    return [
+      { value: "ALL", label: "All Projects" },
+      ...relevantProjects.map((p) => ({
+        value: p.id,
+        label: p.code ? `${p.name} (${p.code})` : p.name || p.id,
+      })),
+    ];
+  }, [projects, sites]);
+
+  const filteredSites = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return sites.filter((row) => {
+      if (statusFilter !== "ALL" && row.status !== statusFilter) return false;
+      if (projectFilter !== "ALL" && row.projectId !== projectFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const project = projectById.get(row.projectId);
+      const hay = [
+        row.name,
+        row.code,
+        row.city,
+        row.state,
+        row.pinCode,
+        project?.name,
+        project?.code,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [sites, searchTerm, statusFilter, projectFilter, projectById]);
+
+  const hasActiveFilters =
+    Boolean(searchTerm.trim()) ||
+    statusFilter !== "ALL" ||
+    projectFilter !== "ALL";
+
+  const handleResetFilters = useCallback(() => {
+    setSearchTerm("");
+    setStatusFilter("ALL");
+    setProjectFilter("ALL");
+  }, []);
 
   const columns = [
     {
@@ -159,6 +248,27 @@ const AllSitesPage = () => {
         }
       />
 
+      <ListFilterBar
+        searchValue={searchTerm}
+        onSearchChange={setSearchTerm}
+        searchPlaceholder="Search by site name, code, city, state, or project..."
+        statusValue={statusFilter}
+        onStatusChange={setStatusFilter}
+        statusOptions={statusOptions}
+        filters={[
+          {
+            id: "site-project-filter",
+            label: "Filter by project",
+            value: projectFilter,
+            onChange: setProjectFilter,
+            options: projectOptions,
+          },
+        ]}
+        totalCount={sites.length}
+        filteredCount={filteredSites.length}
+        onReset={handleResetFilters}
+      />
+
       <DataTable
         title="Sites"
         headerActions={
@@ -174,7 +284,7 @@ const AllSitesPage = () => {
             : []
         }
         columns={columns}
-        data={sites}
+        data={filteredSites}
         actions={[
           {
             label: "View Details",
@@ -185,8 +295,10 @@ const AllSitesPage = () => {
         loading={isCompanyAdmin ? isListingSites : isGettingProjectDetails}
         empty={{
           icon: IconMapPin,
-          title: "No sites yet",
-          description: "sites you create will show up here.",
+          title: hasActiveFilters ? "No matching sites" : "No sites yet",
+          description: hasActiveFilters
+            ? "Try adjusting your search or clearing the active filters."
+            : "Sites you create will show up here.",
         }}
       />
     </div>

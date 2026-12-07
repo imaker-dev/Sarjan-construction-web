@@ -1,8 +1,13 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useAccess } from "@hooks/useAccess";
-import { fetchProjectTeam } from "@store/slices/project.slice";
-import { fetchSiteTeam } from "@store/slices/site.slice";
+import { fetchProjectTeam, listProjects } from "@store/slices/project.slice";
+import { fetchSiteTeam, listSites } from "@store/slices/site.slice";
+import {
+  fetchDepartmentMembers,
+  listDepartments,
+} from "@store/slices/department.slice";
+import { extractList } from "@utils/api.utils";
 import {
   Eye,
   Pencil,
@@ -19,6 +24,7 @@ import { IconUserCheck, IconUserX } from "@tabler/icons-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
 import Avatar from "@components/ui/Avatar";
 import DataTable from "@components/ui/DataTable";
+import ListFilterBar from "@components/ui/ListFilterBar";
 import ModalAction from "@components/ui/ModalAction";
 
 import {
@@ -63,15 +69,34 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
     isUpdatingEmployeeStatus,
     isResendingEmployeeInvite,
   } = useSelector((state) => state.employee);
-  const { projectTeam } = useSelector((state) => state.project);
-  const { siteTeam } = useSelector((state) => state.site);
+  const {
+    projectTeam,
+    projectsData,
+    isLoadingProjectTeam,
+  } = useSelector((state) => state.project);
+  const {
+    siteTeam,
+    sitesData,
+    isLoadingSiteTeam,
+  } = useSelector((state) => state.site);
+  const {
+    departmentsData,
+    departmentMembers,
+    isLoadingDepartmentMembers,
+  } = useSelector((state) => state.department);
   const teamItems = firstProjectId ? projectTeam : siteTeam;
 
   // --------------------------------------------------
   // Modal States
   // --------------------------------------------------
 
-  const [query, setQuery] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [engagementFilter, setEngagementFilter] = useState("ALL");
+  const [accountFilter, setAccountFilter] = useState("ALL");
+  const [projectFilter, setProjectFilter] = useState("ALL");
+  const [siteFilter, setSiteFilter] = useState("ALL");
+  const [departmentFilter, setDepartmentFilter] = useState("ALL");
   const [selectedEmployee, setSelectedEmployee] = useState(null);
 
   const [inviteResult, setInviteResult] = useState(null);
@@ -85,12 +110,36 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
   useEffect(() => {
     if (isCompanyAdmin) {
       dispatch(listEmployees());
+      dispatch(listProjects());
+      dispatch(listSites());
+      dispatch(listDepartments());
     } else if (firstProjectId) {
       dispatch(fetchProjectTeam({ projectId: firstProjectId }));
+      dispatch(listSites());
+      dispatch(listDepartments());
     } else if (firstSiteId) {
       dispatch(fetchSiteTeam({ siteId: firstSiteId }));
+      dispatch(listDepartments());
     }
   }, [dispatch, isCompanyAdmin, firstProjectId, firstSiteId]);
+
+  useEffect(() => {
+    if (projectFilter !== "ALL") {
+      dispatch(fetchProjectTeam({ projectId: projectFilter }));
+    }
+  }, [dispatch, projectFilter]);
+
+  useEffect(() => {
+    if (siteFilter !== "ALL") {
+      dispatch(fetchSiteTeam({ siteId: siteFilter }));
+    }
+  }, [dispatch, siteFilter]);
+
+  useEffect(() => {
+    if (departmentFilter !== "ALL") {
+      dispatch(fetchDepartmentMembers({ departmentId: departmentFilter }));
+    }
+  }, [dispatch, departmentFilter]);
 
   const rows = useMemo(() => {
     if (!isCompanyAdmin) {
@@ -107,6 +156,207 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
 
     return [];
   }, [isCompanyAdmin, employeesData, teamItems]);
+
+  const statusOptions = useMemo(() => {
+    const counts = new Map();
+    for (const r of rows) {
+      const st = r.status || "UNKNOWN";
+      counts.set(st, (counts.get(st) || 0) + 1);
+    }
+    const base = [
+      { value: "ALL", label: "All", count: rows.length },
+      { value: "ACTIVE", label: "Active", count: counts.get("ACTIVE") || 0 },
+      { value: "INACTIVE", label: "Inactive", count: counts.get("INACTIVE") || 0 },
+    ];
+    for (const [st, count] of counts.entries()) {
+      if (st !== "ACTIVE" && st !== "INACTIVE" && st !== "UNKNOWN") {
+        base.push({ value: st, label: formatText(st), count });
+      }
+    }
+    return base;
+  }, [rows]);
+
+  const engagementOptions = useMemo(() => {
+    const unique = Array.from(
+      new Set(rows.map((r) => r.engagementType).filter(Boolean)),
+    );
+    return [
+      { value: "ALL", label: "All Engagement Types" },
+      ...unique.map((val) => ({ value: val, label: formatText(val) })),
+    ];
+  }, [rows]);
+
+  const accountOptions = useMemo(() => {
+    const defaults = ["NOT_INVITED", "INVITED", "ACTIVE", "SUSPENDED"];
+    const present = Array.from(
+      new Set(rows.map((r) => r.accountStatus).filter(Boolean)),
+    );
+    const merged = Array.from(new Set([...present, ...defaults]));
+    return [
+      { value: "ALL", label: "All Account Statuses" },
+      ...merged.map((val) => ({ value: val, label: formatText(val) })),
+    ];
+  }, [rows]);
+
+  const allProjects = useMemo(() => extractList(projectsData), [projectsData]);
+  const allSites = useMemo(() => extractList(sitesData), [sitesData]);
+  const allDepartments = useMemo(
+    () => extractList(departmentsData),
+    [departmentsData],
+  );
+
+  const projectOptions = useMemo(
+    () => [
+      { value: "ALL", label: "All Projects" },
+      ...allProjects.map((p) => ({
+        value: p.id,
+        label: p.code ? `${p.name} (${p.code})` : p.name || p.id,
+      })),
+    ],
+    [allProjects],
+  );
+
+  const siteOptions = useMemo(() => {
+    const scopedSites =
+      projectFilter !== "ALL"
+        ? allSites.filter((s) => s.projectId === projectFilter)
+        : allSites;
+    return [
+      { value: "ALL", label: "All Sites" },
+      ...scopedSites.map((s) => ({
+        value: s.id,
+        label: s.code ? `${s.name} (${s.code})` : s.name || s.id,
+      })),
+    ];
+  }, [allSites, projectFilter]);
+
+  const departmentOptions = useMemo(() => {
+    const projectSiteIds = new Set(
+      projectFilter !== "ALL"
+        ? allSites.filter((s) => s.projectId === projectFilter).map((s) => s.id)
+        : [],
+    );
+    const scopedDepts = allDepartments.filter((d) => {
+      if (siteFilter !== "ALL") {
+        return d.siteId === siteFilter || d.scopeId === siteFilter;
+      }
+      if (projectFilter !== "ALL") {
+        return (
+          d.projectId === projectFilter ||
+          d.scopeId === projectFilter ||
+          projectSiteIds.has(d.siteId) ||
+          projectSiteIds.has(d.scopeId)
+        );
+      }
+      return true;
+    });
+    return [
+      { value: "ALL", label: "All Departments" },
+      ...scopedDepts.map((d) => ({
+        value: d.id,
+        label: d.code ? `${d.name} (${d.code})` : d.name || d.id,
+      })),
+    ];
+  }, [allDepartments, allSites, projectFilter, siteFilter]);
+
+  const projectMemberIds = useMemo(
+    () => new Set((projectTeam || []).map((m) => m.id).filter(Boolean)),
+    [projectTeam],
+  );
+  const siteMemberIds = useMemo(
+    () => new Set((siteTeam || []).map((m) => m.id).filter(Boolean)),
+    [siteTeam],
+  );
+  const departmentMemberIds = useMemo(
+    () =>
+      new Set(
+        (departmentMembers || [])
+          .map((m) => m.employeeId || m.employee?.id || m.id)
+          .filter(Boolean),
+      ),
+    [departmentMembers],
+  );
+
+  const handleProjectFilterChange = useCallback(
+    (nextProjectId) => {
+      setProjectFilter(nextProjectId);
+      if (
+        nextProjectId !== "ALL" &&
+        siteFilter !== "ALL" &&
+        !allSites.some((s) => s.id === siteFilter && s.projectId === nextProjectId)
+      ) {
+        setSiteFilter("ALL");
+      }
+    },
+    [allSites, siteFilter],
+  );
+
+  const filteredRows = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return rows.filter((e) => {
+      if (statusFilter !== "ALL" && e.status !== statusFilter) return false;
+      if (engagementFilter !== "ALL" && e.engagementType !== engagementFilter) {
+        return false;
+      }
+      if (accountFilter !== "ALL" && e.accountStatus !== accountFilter) {
+        return false;
+      }
+      if (projectFilter !== "ALL" && !projectMemberIds.has(e.id)) {
+        return false;
+      }
+      if (siteFilter !== "ALL" && !siteMemberIds.has(e.id)) {
+        return false;
+      }
+      if (departmentFilter !== "ALL" && !departmentMemberIds.has(e.id)) {
+        return false;
+      }
+      if (!q) return true;
+      const hay = [
+        e.displayName,
+        e.employeeCode,
+        e.loginId,
+        e.designation,
+        e.tradeCategory,
+        e.contactEmail,
+        e.contactPhone,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [
+    rows,
+    searchTerm,
+    statusFilter,
+    engagementFilter,
+    accountFilter,
+    projectFilter,
+    siteFilter,
+    departmentFilter,
+    projectMemberIds,
+    siteMemberIds,
+    departmentMemberIds,
+  ]);
+
+  const hasActiveFilters =
+    Boolean(searchTerm.trim()) ||
+    statusFilter !== "ALL" ||
+    engagementFilter !== "ALL" ||
+    accountFilter !== "ALL" ||
+    projectFilter !== "ALL" ||
+    siteFilter !== "ALL" ||
+    departmentFilter !== "ALL";
+
+  const handleResetFilters = useCallback(() => {
+    setSearchTerm("");
+    setStatusFilter("ALL");
+    setEngagementFilter("ALL");
+    setAccountFilter("ALL");
+    setProjectFilter("ALL");
+    setSiteFilter("ALL");
+    setDepartmentFilter("ALL");
+  }, []);
 
   // --------------------------------------------------
   // Employee Invitation
@@ -389,20 +639,73 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
     <div className="space-y-5">
       <PageHeaderBanner title="All Employees" />
 
+      <ListFilterBar
+        searchValue={searchTerm}
+        onSearchChange={setSearchTerm}
+        searchPlaceholder="Search by name, code, email, phone, or designation..."
+        statusValue={statusFilter}
+        onStatusChange={setStatusFilter}
+        statusOptions={statusOptions}
+        filters={[
+          {
+            id: "employee-engagement-filter",
+            label: "Filter by engagement type",
+            value: engagementFilter,
+            onChange: setEngagementFilter,
+            options: engagementOptions,
+          },
+          {
+            id: "employee-account-filter",
+            label: "Filter by account status",
+            value: accountFilter,
+            onChange: setAccountFilter,
+            options: accountOptions,
+          },
+        ]}
+        advancedFilters={[
+          ...(isCompanyAdmin
+            ? [
+                {
+                  id: "employee-project-filter",
+                  label: "Project",
+                  value: projectFilter,
+                  onChange: handleProjectFilterChange,
+                  options: projectOptions,
+                },
+              ]
+            : []),
+          {
+            id: "employee-site-filter",
+            label: "Site",
+            value: siteFilter,
+            onChange: setSiteFilter,
+            options: siteOptions,
+          },
+          {
+            id: "employee-department-filter",
+            label: "Department",
+            value: departmentFilter,
+            onChange: setDepartmentFilter,
+            options: departmentOptions,
+          },
+        ]}
+        totalCount={rows.length}
+        filteredCount={filteredRows.length}
+        onReset={handleResetFilters}
+      />
+
       <DataTable
         title="Employees"
         columns={columns}
-        data={rows}
+        data={filteredRows}
         actions={actions}
-        loading={isListingEmployees}
-        // search={{
-        //   value: query,
-        //   onChange: setQuery,
-        //   placeholder: "Search employees...",
-        // }}
+        loading={
+          isListingEmployees ||
+          (projectFilter !== "ALL" && isLoadingProjectTeam) ||
+          (siteFilter !== "ALL" && isLoadingSiteTeam) ||
+          (departmentFilter !== "ALL" && isLoadingDepartmentMembers)
+        }
         headerActions={[
-          // { label: "Download", icon: Download, variant: "icon", onClick: () => {} },
-          // { label: "Export", icon: FileSpreadsheet, variant: "outline", onClick: () => {} },
           {
             label: "Add Employee",
             icon: Plus,
@@ -412,8 +715,10 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
         ]}
         empty={{
           icon: Users,
-          title: "No employees yet",
-          description: "Employees you add will show up here.",
+          title: hasActiveFilters ? "No matching employees" : "No employees yet",
+          description: hasActiveFilters
+            ? "Try adjusting your search or clearing the active filters."
+            : "Employees you add will show up here.",
         }}
       />
 

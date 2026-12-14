@@ -101,6 +101,21 @@ export const updateDepartmentStatus = createAsyncThunk(
   },
 );
 
+export const deleteDepartment = createAsyncThunk(
+  "department/deleteDepartment",
+  async ({ id, expectedVersion }, { rejectWithValue }) => {
+    try {
+      const res = await departmentApi.deleteDepartmentApi({
+        id,
+        expectedVersion,
+      });
+      return { id, data: res.data };
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
 // --------------------------------------------------
 // DEPARTMENT OPERATIONS
 // --------------------------------------------------
@@ -308,6 +323,32 @@ const departmentSlice = createSlice({
         state.isUpdatingDepartmentStatus = false;
         toast.error(
           action.error.message || "Failed to update department status",
+        );
+      })
+
+      .addCase(deleteDepartment.pending, (state) => {
+        state.isUpdatingDepartmentStatus = true;
+      })
+      .addCase(deleteDepartment.fulfilled, (state, action) => {
+        state.isUpdatingDepartmentStatus = false;
+        const { id } = action.payload;
+        if (Array.isArray(state.departmentsData)) {
+          state.departmentsData = state.departmentsData.map((d) =>
+            d.id === id ? { ...d, status: "ARCHIVED" } : d,
+          );
+        } else if (Array.isArray(state.departmentsData?.data)) {
+          state.departmentsData.data = state.departmentsData.data.map((d) =>
+            d.id === id ? { ...d, status: "ARCHIVED" } : d,
+          );
+        }
+        toast.success("Department archived successfully.");
+      })
+      .addCase(deleteDepartment.rejected, (state, action) => {
+        state.isUpdatingDepartmentStatus = false;
+        toast.error(
+          action.payload?.response?.data?.error?.message ||
+            action.payload?.message ||
+            "Failed to archive department",
         );
       })
 

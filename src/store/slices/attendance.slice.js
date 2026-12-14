@@ -1,6 +1,8 @@
 
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import attendanceApi from "@store/api/attendance.api";
+import { extractApiError } from "@utils/error.handlers";
+import { extractList } from "@utils/api.utils";
 import { toast } from "sonner";
 
 // --------------------------------------------------
@@ -78,6 +80,43 @@ export const addTvtAttendees = createAsyncThunk(
   async (payload) => {
     const res = await attendanceApi.addTvtAttendeesApi(payload);
     return res.data;
+  },
+);
+
+// TVT Reminders
+export const getTvtReminders = createAsyncThunk(
+  "attendance/getTvtReminders",
+  async (params = {}, { rejectWithValue }) => {
+    try {
+      const res = await attendanceApi.getTvtRemindersApi(params);
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
+export const createTvtReminder = createAsyncThunk(
+  "attendance/createTvtReminder",
+  async (values, { rejectWithValue }) => {
+    try {
+      const res = await attendanceApi.createTvtReminderApi(values);
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
+export const updateTvtReminder = createAsyncThunk(
+  "attendance/updateTvtReminder",
+  async ({ id, values }, { rejectWithValue }) => {
+    try {
+      const res = await attendanceApi.updateTvtReminderApi({ id, values });
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
   },
 );
 
@@ -199,6 +238,18 @@ export const getMusterRoll = createAsyncThunk(
   },
 );
 
+export const getSiteRegister = createAsyncThunk(
+  "attendance/getSiteRegister",
+  async ({ append = false, ...params } = {}, { rejectWithValue }) => {
+    try {
+      const res = await attendanceApi.getSiteRegisterApi(params);
+      return { data: res.data, append };
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
 // --------------------------------------------------
 // INITIAL STATE
 // --------------------------------------------------
@@ -226,6 +277,9 @@ const initialState = {
 
   // Muster roll
   musterRoll: null,
+
+  // Site Monthly Register
+  siteRegister: null,
 
   // Loading states
   isFetchingActiveSession: false,
@@ -257,6 +311,11 @@ const initialState = {
 
   isFetchingDailySummary: false,
   isFetchingMusterRoll: false,
+  isFetchingSiteRegister: false,
+
+  tvtReminders: [],
+  isFetchingTvtReminders: false,
+  isSavingTvtReminder: false,
 };
 
 // --------------------------------------------------
@@ -528,6 +587,46 @@ const attendanceSlice = createSlice({
       })
 
       // ----------------------------------------------
+      // TVT REMINDERS
+      // ----------------------------------------------
+
+      .addCase(getTvtReminders.pending, (state) => {
+        state.isFetchingTvtReminders = true;
+      })
+      .addCase(getTvtReminders.fulfilled, (state, action) => {
+        state.isFetchingTvtReminders = false;
+        state.tvtReminders = extractList(action.payload, "reminders");
+      })
+      .addCase(getTvtReminders.rejected, (state, action) => {
+        state.isFetchingTvtReminders = false;
+        toast.error(extractApiError(action.payload, "Failed to load TVT reminders"));
+      })
+
+      .addCase(createTvtReminder.pending, (state) => {
+        state.isSavingTvtReminder = true;
+      })
+      .addCase(createTvtReminder.fulfilled, (state) => {
+        state.isSavingTvtReminder = false;
+        toast.success("TVT reminder created.");
+      })
+      .addCase(createTvtReminder.rejected, (state, action) => {
+        state.isSavingTvtReminder = false;
+        toast.error(extractApiError(action.payload, "Failed to create TVT reminder"));
+      })
+
+      .addCase(updateTvtReminder.pending, (state) => {
+        state.isSavingTvtReminder = true;
+      })
+      .addCase(updateTvtReminder.fulfilled, (state) => {
+        state.isSavingTvtReminder = false;
+        toast.success("TVT reminder updated.");
+      })
+      .addCase(updateTvtReminder.rejected, (state, action) => {
+        state.isSavingTvtReminder = false;
+        toast.error(extractApiError(action.payload, "Failed to update TVT reminder"));
+      })
+
+      // ----------------------------------------------
       // KIOSK & OFFLINE SYNC
       // ----------------------------------------------
 
@@ -667,6 +766,44 @@ const attendanceSlice = createSlice({
       .addCase(getMusterRoll.rejected, (state, action) => {
         state.isFetchingMusterRoll = false;
         toast.error(action.error.message || "Failed to fetch muster roll");
+      })
+
+      // ----------------------------------------------
+      // SITE MONTHLY REGISTER
+      // ----------------------------------------------
+
+      .addCase(getSiteRegister.pending, (state) => {
+        state.isFetchingSiteRegister = true;
+      })
+      .addCase(getSiteRegister.fulfilled, (state, action) => {
+        state.isFetchingSiteRegister = false;
+        const payload = action.payload?.data ?? action.payload ?? {};
+        const append = Boolean(action.payload?.append);
+        const incomingItems = Array.isArray(payload.items) ? payload.items : [];
+        if (append && state.siteRegister) {
+          const existing = Array.isArray(state.siteRegister.items)
+            ? state.siteRegister.items
+            : [];
+          const seen = new Set(existing.map((r) => r.employeeId));
+          state.siteRegister = {
+            ...payload,
+            items: [
+              ...existing,
+              ...incomingItems.filter((r) => !seen.has(r.employeeId)),
+            ],
+          };
+        } else {
+          state.siteRegister = payload;
+        }
+      })
+      .addCase(getSiteRegister.rejected, (state, action) => {
+        state.isFetchingSiteRegister = false;
+        const msg =
+          action.payload?.response?.data?.error?.message ||
+          action.payload?.message ||
+          action.error?.message ||
+          "Failed to fetch site attendance register";
+        toast.error(msg);
       });
   },
 });

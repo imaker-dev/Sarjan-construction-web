@@ -21,6 +21,8 @@ export const ROUTES = {
     EDIT: "/companies/:id/edit",
     VERIFY: "/verify-company",
     DELEGATIONS: "/company/delegations",
+    SETTINGS: "/company-settings",
+    SEQUENCES: "/sequences",
   },
 
   // =========================
@@ -202,5 +204,22 @@ export const ROUTES = {
     ROOT: "/labour",
     DETAILS: "/labour-details",
     CONTRACTORS: "/contractors",
+    CONTRACTOR_DETAILS: "/contractors/details",
+  },
+
+  // =========================
+  // TVT (TOOLBOX TALK) SESSIONS
+  // =========================
+  TVT: {
+    ROOT: "/tvt",
+    SESSION_DETAILS: "/tvt/sessions/details",
+  },
+
+  // =========================
+  // SAFETY HAZARDS & CAPA
+  // =========================
+  SAFETY: {
+    HAZARDS: "/safety/hazards",
+    HAZARD_DETAILS: "/safety/hazards/details",
   },
 };

@@ -112,6 +112,18 @@ export const updateProjectStatus = createAsyncThunk(
   },
 );
 
+export const deleteProject = createAsyncThunk(
+  "project/deleteProject",
+  async ({ id, expectedVersion }, { rejectWithValue }) => {
+    try {
+      const res = await projectApi.deleteProjectApi({ id, expectedVersion });
+      return { id, data: res.data };
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
 const projectSlice = createSlice({
   name: "project",
 
@@ -230,6 +242,32 @@ const projectSlice = createSlice({
       .addCase(updateProjectStatus.rejected, (state, action) => {
         state.isUpdatingProjectStatus = false;
         toast.error(action.error.message || "Failed to update project status");
+      })
+
+      .addCase(deleteProject.pending, (state) => {
+        state.isUpdatingProjectStatus = true;
+      })
+      .addCase(deleteProject.fulfilled, (state, action) => {
+        state.isUpdatingProjectStatus = false;
+        const { id } = action.payload;
+        if (Array.isArray(state.projectsData)) {
+          state.projectsData = state.projectsData.map((p) =>
+            p.id === id ? { ...p, status: "ARCHIVED" } : p,
+          );
+        } else if (Array.isArray(state.projectsData?.data)) {
+          state.projectsData.data = state.projectsData.data.map((p) =>
+            p.id === id ? { ...p, status: "ARCHIVED" } : p,
+          );
+        }
+        toast.success("Project archived successfully.");
+      })
+      .addCase(deleteProject.rejected, (state, action) => {
+        state.isUpdatingProjectStatus = false;
+        toast.error(
+          action.payload?.response?.data?.error?.message ||
+            action.payload?.message ||
+            "Failed to archive project",
+        );
       })
 
       .addCase(fetchProjectTeam.pending, (state) => {

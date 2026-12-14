@@ -34,6 +34,7 @@ export default function ListFilterBar({
   statusOptions = [],
   filters = [],
   advancedFilters = [],
+  toggles = [],
   totalCount,
   filteredCount,
   onReset,
@@ -47,6 +48,7 @@ export default function ListFilterBar({
     Boolean(searchValue.trim()) ||
     (statusOptions.length > 0 && statusValue !== "ALL") ||
     filters.some((f) => f.value && f.value !== "ALL") ||
+    toggles.some((t) => Boolean(t.checked)) ||
     activeAdvancedCount > 0;
 
   const showCountSummary =
@@ -68,10 +70,11 @@ export default function ListFilterBar({
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-700/60 dark:bg-[#1C2536]">
-      {/* Top Row: Status Pills + Result Count + Advanced Toggle + Clear */}
+      {/* Top Row: Status Pills + Result Count + Toggles + Advanced Toggle + Clear */}
       {(statusOptions.length > 0 ||
         showCountSummary ||
         hasActiveFilter ||
+        toggles.length > 0 ||
         advancedFilters.length > 0) && (
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {statusOptions.length > 0 ? (
@@ -115,6 +118,27 @@ export default function ListFilterBar({
           )}
 
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            {toggles.map((t) => (
+              <label
+                key={t.id}
+                htmlFor={t.id}
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  t.checked
+                    ? "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300"
+                    : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700/60 dark:bg-slate-800/70 dark:text-slate-300"
+                }`}
+              >
+                <input
+                  id={t.id}
+                  type="checkbox"
+                  checked={Boolean(t.checked)}
+                  onChange={(e) => t.onChange?.(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+                />
+                <span>{t.label}</span>
+              </label>
+            ))}
+
             {showCountSummary && (
               <span className="text-slate-500 dark:text-slate-400 tabular-nums">
                 Showing{" "}

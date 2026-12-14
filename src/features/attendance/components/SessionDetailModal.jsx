@@ -42,6 +42,7 @@ export default function SessionDetailModal({
   onClose,
   sessionId,
   employeeId,
+  siteId = null,
   businessDate,
   daySummary = null,
 }) {
@@ -60,9 +61,15 @@ export default function SessionDetailModal({
     if (sessionId) {
       dispatch(getAttendanceSession(sessionId));
     } else if (employeeId && businessDate) {
-      dispatch(getAttendanceSessions({ employeeId, businessDate }));
+      dispatch(
+        getAttendanceSessions({
+          employeeId,
+          businessDate,
+          ...(siteId ? { siteId } : {}),
+        }),
+      );
     }
-  }, [dispatch, isOpen, sessionId, employeeId, businessDate]);
+  }, [dispatch, isOpen, sessionId, employeeId, siteId, businessDate]);
 
   const session = useMemo(() => {
     if (sessionId) {

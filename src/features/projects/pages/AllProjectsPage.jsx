@@ -16,8 +16,9 @@ import {
 
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
 import DataTable from "@components/ui/DataTable";
+import EntityLink from "@components/ui/EntityLink";
 
-import { listProjects, updateProjectStatus } from "@store/slices/project.slice";
+import { deleteProject, listProjects, updateProjectStatus } from "@store/slices/project.slice";
 import { ROUTES } from "@constants/routes";
 import { useAccess } from "@hooks/useAccess";
 import { formatText } from "@utils/text.utils";
@@ -94,21 +95,23 @@ const AllProjectsPage = () => {
 
   const handleUpdateProjectStatus = async () => {
     if (!statusConfirmation?.project?.id) return;
-    await handleResponse(
-      dispatch(
-        updateProjectStatus({
-          id: statusConfirmation.project.id,
-          values: {
-            to: statusConfirmation.status,
-            expectedVersion: statusConfirmation.project.version ?? 0,
-          },
-        }),
-      ),
-      () => {
-        fetchProjects();
-        setStatusConfirmation(null);
-      },
-    );
+    const action =
+      statusConfirmation.status === "ARCHIVED"
+        ? deleteProject({
+            id: statusConfirmation.project.id,
+            expectedVersion: statusConfirmation.project.version,
+          })
+        : updateProjectStatus({
+            id: statusConfirmation.project.id,
+            values: {
+              to: statusConfirmation.status,
+              expectedVersion: statusConfirmation.project.version ?? 0,
+            },
+          });
+    await handleResponse(dispatch(action), () => {
+      fetchProjects();
+      setStatusConfirmation(null);
+    });
   };
 
   const columns = useMemo(
@@ -119,7 +122,9 @@ const AllProjectsPage = () => {
         render: (p) => (
           <div className="min-w-[180px] leading-tight">
             <div className="text-[13.5px] font-medium text-slate-800 dark:text-slate-100">
-              {p.name || "Untitled Project"}
+              <EntityLink type="project" id={p.id}>
+                {p.name || "Untitled Project"}
+              </EntityLink>
             </div>
             <div className="mt-1 text-[12.5px] text-slate-400 dark:text-slate-500">
               {p.code || "—"}

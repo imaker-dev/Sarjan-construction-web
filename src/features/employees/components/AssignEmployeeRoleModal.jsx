@@ -10,9 +10,11 @@ const AssignEmployeeRoleModal = ({
   roles = [],
   headOffices = [],
   projects = [],
+  sites = [],
   loading = false,
   headOfficesLoading = false,
   projectsLoading = false,
+  sitesLoading = false,
   onSubmit,
 }) => {
   const [roleKey, setRoleKey] = useState("");
@@ -69,6 +71,18 @@ const AssignEmployeeRoleModal = ({
     [projects],
   );
 
+  const siteOptions = useMemo(
+    () =>
+      (Array.isArray(sites) ? sites : [])
+        .filter((site) => site.status !== "ARCHIVED" && site.status !== "INACTIVE")
+        .map((site) => ({
+          label: site.code ? `${site.name} (${site.code})` : site.name || site.id,
+          value: site.id,
+        }))
+        .filter((option) => option.value != null),
+    [sites],
+  );
+
   const handleScopeChange = (e) => {
     const value = e.target.value;
     setScopeType(value);
@@ -89,7 +103,9 @@ const AssignEmployeeRoleModal = ({
       nextErrors.scopeId =
         scopeType === "HEAD_OFFICE"
           ? "Please select a head office"
-          : "Please select a project";
+          : scopeType === "SITE"
+            ? "Please select a site"
+            : "Please select a project";
     }
 
     if (Object.keys(nextErrors).length) {
@@ -132,6 +148,7 @@ const AssignEmployeeRoleModal = ({
               { label: "Company", value: "COMPANY" },
               { label: "Head Office", value: "HEAD_OFFICE" },
               { label: "Project", value: "PROJECT" },
+              { label: "Site", value: "SITE" },
             ]}
             value={scopeType}
             onChange={handleScopeChange}
@@ -181,6 +198,25 @@ const AssignEmployeeRoleModal = ({
             />
           )}
 
+          {scopeType === "SITE" && (
+            <SelectField
+              label="Site"
+              name="scopeId"
+              id="scopeId"
+              required
+              placeholder={sitesLoading ? "Loading sites..." : "Select site"}
+              options={siteOptions}
+              value={scopeId}
+              onChange={(e) => {
+                setScopeId(e.target.value);
+                setErrors((prev) => ({ ...prev, scopeId: "" }));
+              }}
+              loading={sitesLoading}
+              disabled={sitesLoading}
+              error={errors.scopeId}
+            />
+          )}
+
           <Alert
             type="info"
             variant="flat"
@@ -190,7 +226,9 @@ const AssignEmployeeRoleModal = ({
                 ? "This role will apply at the company level."
                 : scopeType === "HEAD_OFFICE"
                   ? "This role will apply only to the selected head office."
-                  : "This role will apply only to the selected project."
+                  : scopeType === "SITE"
+                    ? "This role will apply only to the selected site."
+                    : "This role will apply only to the selected project."
             }
           />
         </div>

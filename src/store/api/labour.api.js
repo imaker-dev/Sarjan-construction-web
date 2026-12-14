@@ -86,6 +86,52 @@ const labourApi = {
   scanLabourQrApi: (values) => {
     return Api.post("/labour/scan", values);
   },
+
+  // ----------------------------------------------
+  // ONBOARDING REMINDERS
+  // ----------------------------------------------
+  sendLabourOnboardingReminderApi: ({ id, values = {} }) => {
+    return Api.post(`/labours/${id}/onboarding-reminder`, values);
+  },
+
+  sendContractorOnboardingReminderApi: ({ id, values = {} }) => {
+    return Api.post(`/labour-contractors/${id}/onboarding-reminder`, values);
+  },
+
+  // ----------------------------------------------
+  // DOCUMENTS (LABOUR & CONTRACTOR)
+  // ----------------------------------------------
+  listLabourDocumentsApi: (id) => {
+    return Api.get(`/labours/${id}/documents`);
+  },
+
+  uploadLabourDocumentApi: ({ id, formData }) => {
+    return Api.post(`/labours/${id}/documents`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  },
+
+  downloadLabourDocumentApi: ({ id, docId }) => {
+    return Api.get(`/labours/${id}/documents/${docId}`, {
+      responseType: "blob",
+    });
+  },
+
+  listContractorDocumentsApi: (id) => {
+    return Api.get(`/labour-contractors/${id}/documents`);
+  },
+
+  uploadContractorDocumentApi: ({ id, formData }) => {
+    return Api.post(`/labour-contractors/${id}/documents`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  },
+
+  downloadContractorDocumentApi: ({ id, docId }) => {
+    return Api.get(`/labour-contractors/${id}/documents/${docId}`, {
+      responseType: "blob",
+    });
+  },
 };
 
 export default labourApi;

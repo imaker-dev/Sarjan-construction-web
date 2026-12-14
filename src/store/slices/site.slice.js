@@ -112,6 +112,18 @@ export const updateSiteStatus = createAsyncThunk(
   },
 );
 
+export const deleteSite = createAsyncThunk(
+  "site/deleteSite",
+  async ({ id, expectedVersion }, { rejectWithValue }) => {
+    try {
+      const res = await siteApi.deleteSiteApi({ id, expectedVersion });
+      return { id, data: res.data };
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
 const siteSlice = createSlice({
   name: "site",
 
@@ -226,6 +238,32 @@ const siteSlice = createSlice({
       .addCase(updateSiteStatus.rejected, (state, action) => {
         state.isUpdatingSiteStatus = false;
         toast.error(action.error.message || "Failed to update site status");
+      })
+
+      .addCase(deleteSite.pending, (state) => {
+        state.isUpdatingSiteStatus = true;
+      })
+      .addCase(deleteSite.fulfilled, (state, action) => {
+        state.isUpdatingSiteStatus = false;
+        const { id } = action.payload;
+        if (Array.isArray(state.sitesData)) {
+          state.sitesData = state.sitesData.map((s) =>
+            s.id === id ? { ...s, status: "ARCHIVED" } : s,
+          );
+        } else if (Array.isArray(state.sitesData?.data)) {
+          state.sitesData.data = state.sitesData.data.map((s) =>
+            s.id === id ? { ...s, status: "ARCHIVED" } : s,
+          );
+        }
+        toast.success("Site archived successfully.");
+      })
+      .addCase(deleteSite.rejected, (state, action) => {
+        state.isUpdatingSiteStatus = false;
+        toast.error(
+          action.payload?.response?.data?.error?.message ||
+            action.payload?.message ||
+            "Failed to archive site",
+        );
       })
 
       .addCase(fetchSiteTeam.pending, (state) => {

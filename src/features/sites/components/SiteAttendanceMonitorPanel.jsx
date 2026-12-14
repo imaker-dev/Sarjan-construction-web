@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   IconClock,
@@ -7,8 +7,10 @@ import {
   IconAlertTriangle,
   IconEye,
   IconEdit,
+  IconCalendarStats,
 } from "@tabler/icons-react";
 import DataTable from "@components/ui/DataTable";
+import EntityLink from "@components/ui/EntityLink";
 import StatCard from "@components/ui/StatCard";
 import StatusBadge, { getStatusTone } from "@components/ui/StatusBadge";
 import ModalBasic from "@components/ui/ModalBasic";
@@ -16,6 +18,7 @@ import RefreshButton from "@components/ui/RefreshButton";
 import { InputField } from "@components/fields/InputField";
 import { SelectField } from "@components/fields/SelectField";
 import RegularizeSessionModal from "@features/daily-reports/components/RegularizeSessionModal";
+import SiteMonthlyRegisterPanel from "./SiteMonthlyRegisterPanel";
 import {
   getAttendanceDailySummary,
   getAttendanceSessions,
@@ -43,18 +46,22 @@ export default function SiteAttendanceMonitorPanel({ siteId, canManage = false }
     isFetchingSession,
   } = useSelector((state) => state.attendance);
 
+  const { meData } = useSelector((state) => state.auth);
+  const myEmployeeId = meData?.employeeId || meData?.employee?.id || null;
+
+  const [subTab, setSubTab] = useState("employee");
   const [businessDate, setBusinessDate] = useState(getTodayIsoDate());
   const [statusFilter, setStatusFilter] = useState("");
   const [selectedSessionId, setSelectedSessionId] = useState(null);
   const [regularizeTarget, setRegularizeTarget] = useState(null);
 
   const loadData = useCallback(() => {
-    if (!siteId) return;
+    if (!siteId || subTab !== "daily") return;
     dispatch(getAttendanceDailySummary({ siteId, businessDate }));
     const params = { siteId, businessDate };
     if (statusFilter) params.status = statusFilter;
     dispatch(getAttendanceSessions(params));
-  }, [dispatch, siteId, businessDate, statusFilter]);
+  }, [dispatch, siteId, subTab, businessDate, statusFilter]);
 
   useEffect(() => {
     loadData();
@@ -66,10 +73,13 @@ export default function SiteAttendanceMonitorPanel({ siteId, canManage = false }
     }
   }, [dispatch, selectedSessionId]);
 
-  const sessionsList = useMemo(
-    () => extractList(attendanceSessions, "sessions"),
-    [attendanceSessions]
-  );
+  const sessionsList = useMemo(() => {
+    const list = extractList(attendanceSessions, "sessions");
+    if (!myEmployeeId) return list;
+    return list.filter(
+      (s) => (s.employeeId || s.employee?.id) !== myEmployeeId,
+    );
+  }, [attendanceSessions, myEmployeeId]);
 
   const summary = dailySummary?.summary || dailySummary || {};
 
@@ -80,9 +90,13 @@ export default function SiteAttendanceMonitorPanel({ siteId, canManage = false }
         header: "Worker",
         render: (s) => (
           <div>
-            <span className="font-semibold text-xs block text-slate-800 dark:text-slate-100">
+            <EntityLink
+              type={s.employee?.isLabour || s.isLabour ? "labour" : "employee"}
+              id={s.employeeId || s.employee?.id}
+              className="font-semibold text-xs block text-slate-800 dark:text-slate-100"
+            >
               {s.employee?.displayName || s.displayName || "—"}
-            </span>
+            </EntityLink>
             <span className="text-[11px] font-mono text-slate-400">
               {s.employee?.employeeCode || s.employeeCode || "—"}
             </span>
@@ -153,7 +167,47 @@ export default function SiteAttendanceMonitorPanel({ siteId, canManage = false }
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-slate-200/80 dark:border-slate-700/60 bg-white dark:bg-[#1C2536] p-3">
+      <div className="inline-flex flex-wrap rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60">
+        {[
+          { key: "employee", label: "Employee Register", icon: IconCalendarStats },
+          { key: "labour", label: "Labour Register", icon: IconUsers },
+          { key: "daily", label: "Daily Sessions Monitor", icon: IconClock },
+        ].map((t) => {
+          const Icon = t.icon;
+          const active = subTab === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setSubTab(t.key)}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                active
+                  ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
+                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+              }`}
+            >
+              <Icon size={14} />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {subTab === "employee" ? (
+        <SiteMonthlyRegisterPanel
+          key="EMPLOYEE"
+          siteId={siteId}
+          workerType="EMPLOYEE"
+        />
+      ) : subTab === "labour" ? (
+        <SiteMonthlyRegisterPanel
+          key="LABOUR"
+          siteId={siteId}
+          workerType="LABOUR"
+        />
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-slate-200/80 dark:border-slate-700/60 bg-white dark:bg-[#1C2536] p-3">
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-44">
             <InputField
@@ -313,6 +367,8 @@ export default function SiteAttendanceMonitorPanel({ siteId, canManage = false }
           businessDate={businessDate}
           onSuccess={loadData}
         />
+      )}
+        </>
       )}
     </div>
   );

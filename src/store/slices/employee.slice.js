@@ -47,6 +47,18 @@ export const updateEmployeeStatus = createAsyncThunk(
   },
 );
 
+export const deleteEmployee = createAsyncThunk(
+  "employee/deleteEmployee",
+  async (id, { rejectWithValue }) => {
+    try {
+      const res = await employeeApi.deleteEmployeeApi(id);
+      return { id, data: res.data };
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
 // Send Employee Invitation
 export const sendEmployeeInvite = createAsyncThunk(
   "employee/sendEmployeeInvite",
@@ -367,6 +379,32 @@ const employeeSlice = createSlice({
       .addCase(updateEmployeeStatus.rejected, (state, action) => {
         state.isUpdatingEmployeeStatus = false;
         toast.error(action.error.message || "Failed to update employee status");
+      })
+
+      .addCase(deleteEmployee.pending, (state) => {
+        state.isUpdatingEmployeeStatus = true;
+      })
+      .addCase(deleteEmployee.fulfilled, (state, action) => {
+        state.isUpdatingEmployeeStatus = false;
+        const { id } = action.payload;
+        if (Array.isArray(state.employeesData)) {
+          state.employeesData = state.employeesData.map((e) =>
+            e.id === id ? { ...e, status: "ARCHIVED" } : e,
+          );
+        } else if (Array.isArray(state.employeesData?.data)) {
+          state.employeesData.data = state.employeesData.data.map((e) =>
+            e.id === id ? { ...e, status: "ARCHIVED" } : e,
+          );
+        }
+        toast.success("Employee archived successfully.");
+      })
+      .addCase(deleteEmployee.rejected, (state, action) => {
+        state.isUpdatingEmployeeStatus = false;
+        toast.error(
+          action.payload?.response?.data?.error?.message ||
+            action.payload?.message ||
+            "Failed to archive employee",
+        );
       })
 
       // Send Employee Invitation

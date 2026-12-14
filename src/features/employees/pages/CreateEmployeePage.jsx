@@ -36,13 +36,12 @@ const validationSchema = Yup.object({
   employeeCode: Yup.string()
     .trim()
     .uppercase()
-    .matches(
-      /^[A-Z0-9_-]+$/,
+    .test(
+      "valid-code",
       "Only uppercase letters, numbers, hyphens and underscores are allowed",
+      (val) => !val || /^[A-Z0-9_-]+$/.test(val),
     )
-    .min(1, "Employee code is required")
-    .max(40, "Maximum 40 characters allowed")
-    .required("Employee code is required"),
+    .max(40, "Maximum 40 characters allowed"),
 
   displayName: Yup.string()
     .trim()
@@ -141,8 +140,9 @@ const CreateEmployeePage = () => {
   const handleConfirm = async () => {
     const currentValues = formik.values;
 
+    const trimmedCode = currentValues.employeeCode.trim().toUpperCase();
     const payload = {
-      employeeCode: currentValues.employeeCode.trim().toUpperCase(),
+      ...(trimmedCode ? { employeeCode: trimmedCode } : {}),
       displayName: currentValues.displayName.trim(),
       engagementType: currentValues.engagementType,
     };
@@ -185,23 +185,15 @@ const CreateEmployeePage = () => {
             icon={IconUser}
           >
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <InputField
-                label="Employee Code"
-                placeholder="e.g. EMP-002"
-                required
-                maxLength={40}
-                uppercase
-                helperText="Use uppercase letters, numbers, hyphens or underscores."
-                {...getFieldProps("employeeCode")}
-              />
-
-              <InputField
-                label="Employee Name"
-                placeholder="e.g. Vikram Singh"
-                required
-                maxLength={200}
-                {...getFieldProps("displayName")}
-              />
+              <div className="md:col-span-2">
+                <InputField
+                  label="Employee Name"
+                  placeholder="e.g. Vikram Singh"
+                  required
+                  maxLength={200}
+                  {...getFieldProps("displayName")}
+                />
+              </div>
             </div>
           </FormSection>
 

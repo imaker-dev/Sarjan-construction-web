@@ -27,8 +27,7 @@ const validationSchema = Yup.object({
 
   code: Yup.string()
     .trim()
-    .max(30, "Site code cannot exceed 30 characters")
-    .required("Site code is required"),
+    .max(30, "Site code cannot exceed 30 characters"),
 
   name: Yup.string()
     .trim()
@@ -144,9 +143,10 @@ const CreateSitePage = () => {
   // Confirm and create site
   const handleConfirm = async () => {
     try {
+      const trimmedCode = formik.values.code.trim().toUpperCase();
       const payload = {
         projectId: formik.values.projectId,
-        code: formik.values.code.trim().toUpperCase(),
+        ...(trimmedCode ? { code: trimmedCode } : {}),
         name: formik.values.name.trim(),
         addressLine1: formik.values.addressLine1.trim(),
         city: formik.values.city.trim(),
@@ -208,15 +208,6 @@ const CreateSitePage = () => {
               placeholder="Enter site name"
               required
               {...getFieldProps("name")}
-            />
-
-            <InputField
-              label="Site Code"
-              name="code"
-              placeholder="e.g. S-BLOCK-A"
-              required
-              uppercase
-              {...getFieldProps("code")}
             />
           </div>
         </FormSection>

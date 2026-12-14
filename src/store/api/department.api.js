@@ -20,6 +20,13 @@ export default false
       updateDepartmentStatusApi: ({ id, values }) => {
         return Api.post(`/departments/${id}/status`, values);
       },
+      deleteDepartmentApi: ({ id, expectedVersion } = {}) => {
+        return Api.delete(`/departments/${id}`, {
+          ...(expectedVersion !== undefined
+            ? { params: { expectedVersion } }
+            : {}),
+        });
+      },
       getDepartmentOperationsApi: (departmentId) => {
         return Api.get(`/departments/${departmentId}/operations`);
       },

@@ -4,7 +4,6 @@ import { ROUTES } from "@constants/routes";
 
 import {
   IconLayoutDashboard,
-  IconShoppingBag,
   IconUsers,
   IconListCheck,
   IconBuilding,
@@ -17,9 +16,11 @@ import {
   IconShieldCog,
   IconCalendarTime,
   IconShieldCheck,
+  IconBellRinging,
   IconWallet,
   IconBuildingBank,
   IconUsersGroup,
+  IconAlertTriangle,
 } from "@tabler/icons-react";
 
 export const NAV_CONFIG = [
@@ -103,9 +104,21 @@ export const NAV_CONFIG = [
         permissions: [PERMISSIONS.WORK_SCHEDULE.READ],
       },
       {
+        title: "Company Settings",
+        icon: IconBuilding,
+        path: ROUTES.COMPANIES.SETTINGS,
+        permissions: [PERMISSIONS.COMPANY.UPDATE],
+      },
+      {
         title: "Delegation Settings",
         icon: IconShieldCog,
         path: ROUTES.COMPANIES.DELEGATIONS,
+        permissions: [PERMISSIONS.COMPANY.UPDATE],
+      },
+      {
+        title: "Sequence Manager",
+        icon: IconListCheck,
+        path: ROUTES.COMPANIES.SEQUENCES,
         permissions: [PERMISSIONS.COMPANY.UPDATE],
       },
     ],
@@ -136,7 +149,19 @@ export const NAV_CONFIG = [
         icon: IconShieldCheck,
         path: ROUTES.ATTENDANCE.POLICIES,
         permissions: [PERMISSIONS.ATTENDANCE.MANAGE],
-      }
+      },
+      {
+        title: "TVT Sessions",
+        icon: IconBellRinging,
+        path: ROUTES.TVT.ROOT,
+        permissions: [PERMISSIONS.TVT.SESSION_READ, PERMISSIONS.ATTENDANCE.READ],
+      },
+      {
+        title: "Safety Hazards",
+        icon: IconAlertTriangle,
+        path: ROUTES.SAFETY.HAZARDS,
+        permissions: [PERMISSIONS.SAFETY.HAZARD_READ, PERMISSIONS.SITE.READ, PERMISSIONS.PROJECT.READ],
+      },
     ],
   },
 
@@ -181,6 +206,9 @@ export const NAV_CONFIG = [
           PERMISSIONS.LABOUR.CONTRACTOR_VIEW,
           PERMISSIONS.LABOUR.FINANCE_CONTRACTOR_READ,
           PERMISSIONS.EMPLOYEE_RECORDS.DIRECTORY_VIEW,
+          PERMISSIONS.PROJECT.READ,
+          PERMISSIONS.SITE.READ,
+          PERMISSIONS.EMPLOYEE.READ,
         ],
       },
     ],

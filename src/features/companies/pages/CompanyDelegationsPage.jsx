@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { IconShieldCog, IconDeviceFloppy } from "@tabler/icons-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
-import Alert from "@components/ui/Alert";
 import RefreshButton from "@components/ui/RefreshButton";
 import { getCompanyDelegations, updateCompanyDelegations } from "@store/slices/company.slice";
 
@@ -66,13 +65,6 @@ export default function CompanyDelegationsPage() {
       <PageHeaderBanner
         title="Delegation Settings"
         description="Control which scoped administrative actions Project Incharges, Project Directors, and Project Managers may perform."
-      />
-
-      <Alert
-        type="info"
-        variant="flat"
-        title="Company-Wide Governance Switches"
-        description="All switches default to OFF. Even when a user holds a scoped permission, the backend rejects the action with DELEGATION_DISABLED unless the corresponding switch below is enabled."
       />
 
       <div className="rounded-xl border border-slate-200/80 dark:border-slate-700/60 bg-white dark:bg-[#1C2536] shadow-sm divide-y divide-slate-100 dark:divide-slate-700/60">

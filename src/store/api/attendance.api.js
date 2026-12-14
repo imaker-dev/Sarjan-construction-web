@@ -53,6 +53,22 @@ export default false
       },
 
       // ----------------------------------------------
+      // TVT REMINDERS
+      // ----------------------------------------------
+
+      getTvtRemindersApi: (params = {}) => {
+        return Api.get("/attendance/tvt-reminders", { params });
+      },
+
+      createTvtReminderApi: (values) => {
+        return Api.post("/attendance/tvt-reminders", values);
+      },
+
+      updateTvtReminderApi: ({ id, values }) => {
+        return Api.patch(`/attendance/tvt-reminders/${id}`, values);
+      },
+
+      // ----------------------------------------------
       // ACTIVE SESSION
       // ----------------------------------------------
 
@@ -134,5 +150,9 @@ export default false
 
       getMusterRollApi: (params = {}) => {
         return Api.get("/attendance/muster-roll", { params });
+      },
+
+      getSiteRegisterApi: (params = {}) => {
+        return Api.get("/attendance/site-register", { params });
       },
     };

@@ -87,4 +87,8 @@ export default false
           responseType: "blob",
         });
       },
+
+      deleteEmployeeApi: (id) => {
+        return Api.delete(`/employees/${id}`);
+      },
     };

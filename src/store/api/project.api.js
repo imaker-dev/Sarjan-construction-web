@@ -30,6 +30,15 @@ export default false
         return Api.post(`/org/projects/${id}/status`, values);
       },
 
+      // Soft-delete (archive) project
+      deleteProjectApi: ({ id, expectedVersion } = {}) => {
+        return Api.delete(`/org/projects/${id}`, {
+          ...(expectedVersion !== undefined
+            ? { params: { expectedVersion } }
+            : {}),
+        });
+      },
+
       getProjectTeamApi: (id, params = {}) => {
         return Api.get(`/org/projects/${id}/team`, { params });
       },

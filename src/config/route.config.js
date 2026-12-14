@@ -29,6 +29,10 @@ const AllOperationsPage = lazyLoad(() => import("@features/operations/pages/AllO
 const AllCompaniesPage = lazyLoad(() => import("@features/companies/pages/AllCompaniesPage"));
 const CreateCompanyPage = lazyLoad(() => import("@features/companies/pages/CreateCompanyPage"));
 const CompanyDelegationsPage = lazyLoad(() => import("@features/companies/pages/CompanyDelegationsPage"));
+const CompanySettingsPage = lazyLoad(() => import("@features/companies/pages/CompanySettingsPage"));
+const SequenceManagerPage = lazyLoad(() => import("@features/sequences/pages/SequenceManagerPage"));
+const SafetyHazardsPage = lazyLoad(() => import("@features/safety/pages/SafetyHazardsPage"));
+const HazardDetailsPage = lazyLoad(() => import("@features/safety/pages/HazardDetailsPage"));
 const AllHeadOfficesPage = lazyLoad(() => import("@features/head-offices/pages/AllHeadOfficesPage"));
 const CreateHeadOfficePage = lazyLoad(() => import("@features/head-offices/pages/CreateHeadOfficePage"));
 const AllProjectsPage = lazyLoad(() => import("@features/projects/pages/AllProjectsPage"));
@@ -47,6 +51,8 @@ const AttendancePage = lazyLoad(() => import("@features/attendance/pages/Attenda
 const AllAttendancePoliciesPage = lazyLoad(() => import("@features/attendance/pages/AllAttendancePoliciesPage"));
 const AttendancePolicyDetailsPage = lazyLoad(() => import("@features/attendance/pages/AttendancePolicyDetailsPage"));
 const CreateAttendancePolicyPage = lazyLoad(() => import("@features/attendance/pages/CreateAttendancePolicyPage"));
+const TvtManagementPage = lazyLoad(() => import("@features/tvt/pages/TvtManagementPage"));
+const TvtSessionDetailsPage = lazyLoad(() => import("@features/tvt/pages/TvtSessionDetailsPage"));
 const DailyReportsListPage = lazyLoad(() => import("@features/daily-reports/pages/DailyReportsListPage"));
 const DailyReportDetailsPage = lazyLoad(() => import("@features/daily-reports/pages/DailyReportDetailsPage"));
 const EmployeeDocumentsPage = lazyLoad(() => import("@features/employees/pages/EmployeeDocumentsPage"));
@@ -59,6 +65,7 @@ const FinanceWalletsPage = lazyLoad(() => import("@features/wallet/pages/Finance
 const AllLaboursPage = lazyLoad(() => import("@features/labour/pages/AllLaboursPage"));
 const LabourDetailsPage = lazyLoad(() => import("@features/labour/pages/LabourDetailsPage"));
 const ContractorsListPage = lazyLoad(() => import("@features/labour/pages/ContractorsListPage"));
+const ContractorDetailsPage = lazyLoad(() => import("@features/labour/pages/ContractorDetailsPage"));
 
 
 /* -------------------------------------------------------------------------- */
@@ -100,6 +107,8 @@ export const privateRouteConfig = [
   { path: ROUTES.COMPANIES.ROOT, element: AllCompaniesPage, roles: [ROLES.PLATFORM_ADMIN], },
   { path: ROUTES.COMPANIES.CREATE, element: CreateCompanyPage, roles: [ROLES.PLATFORM_ADMIN], },
   { path: ROUTES.COMPANIES.DELEGATIONS, element: CompanyDelegationsPage, permissions: [PERMISSIONS.COMPANY.UPDATE] },
+  { path: ROUTES.COMPANIES.SETTINGS, element: CompanySettingsPage, permissions: [PERMISSIONS.COMPANY.UPDATE] },
+  { path: ROUTES.COMPANIES.SEQUENCES, element: SequenceManagerPage, permissions: [PERMISSIONS.COMPANY.UPDATE] },
 
   // Operations Routes
   { path: ROUTES.OPERATIONS.ROOT, element: AllOperationsPage, roles: [ROLES.PLATFORM_ADMIN] },
@@ -144,6 +153,26 @@ export const privateRouteConfig = [
   { path: ROUTES.ATTENDANCE.POLICIES, element: AllAttendancePoliciesPage, permissions: [PERMISSIONS.ATTENDANCE.MANAGE] },
   { path: ROUTES.ATTENDANCE.POLICY_DETAILS, element: AttendancePolicyDetailsPage, permissions: [PERMISSIONS.ATTENDANCE.MANAGE] },
   { path: ROUTES.ATTENDANCE.CREATE_POLICY, element: CreateAttendancePolicyPage, permissions: [PERMISSIONS.ATTENDANCE.MANAGE] },
+  {
+    path: ROUTES.TVT.ROOT,
+    element: TvtManagementPage,
+    permissions: [PERMISSIONS.TVT.SESSION_READ, PERMISSIONS.ATTENDANCE.READ],
+  },
+  {
+    path: ROUTES.TVT.SESSION_DETAILS,
+    element: TvtSessionDetailsPage,
+    permissions: [PERMISSIONS.TVT.SESSION_READ, PERMISSIONS.ATTENDANCE.READ],
+  },
+  {
+    path: ROUTES.SAFETY.HAZARDS,
+    element: SafetyHazardsPage,
+    permissions: [PERMISSIONS.SAFETY.HAZARD_READ, PERMISSIONS.SITE.READ, PERMISSIONS.PROJECT.READ],
+  },
+  {
+    path: ROUTES.SAFETY.HAZARD_DETAILS,
+    element: HazardDetailsPage,
+    permissions: [PERMISSIONS.SAFETY.HAZARD_READ, PERMISSIONS.SITE.READ, PERMISSIONS.PROJECT.READ],
+  },
 
   // Leave Routes
   { path: ROUTES.LEAVE.ROOT, element: LeavePage, permissions: [PERMISSIONS.LEAVE.READ, PERMISSIONS.LEAVE.APPLY] },
@@ -162,6 +191,7 @@ export const privateRouteConfig = [
   // Labour Module Routes (Admin, PI & Finance records/reports)
   { path: ROUTES.LABOUR.ROOT, element: AllLaboursPage, permissions: [PERMISSIONS.EMPLOYEE.READ, PERMISSIONS.SITE.READ, PERMISSIONS.EMPLOYEE_RECORDS.DIRECTORY_VIEW] },
   { path: ROUTES.LABOUR.DETAILS, element: LabourDetailsPage, permissions: [PERMISSIONS.EMPLOYEE.READ, PERMISSIONS.SITE.READ, PERMISSIONS.EMPLOYEE_RECORDS.DIRECTORY_VIEW] },
-  { path: ROUTES.LABOUR.CONTRACTORS, element: ContractorsListPage, permissions: [PERMISSIONS.EMPLOYEE.MANAGE, PERMISSIONS.COMPANY.UPDATE, PERMISSIONS.LABOUR.CONTRACTOR_VIEW, PERMISSIONS.LABOUR.FINANCE_CONTRACTOR_READ, PERMISSIONS.EMPLOYEE_RECORDS.DIRECTORY_VIEW] },
+  { path: ROUTES.LABOUR.CONTRACTORS, element: ContractorsListPage, permissions: [PERMISSIONS.EMPLOYEE.MANAGE, PERMISSIONS.COMPANY.UPDATE, PERMISSIONS.LABOUR.CONTRACTOR_VIEW, PERMISSIONS.LABOUR.FINANCE_CONTRACTOR_READ, PERMISSIONS.EMPLOYEE_RECORDS.DIRECTORY_VIEW, PERMISSIONS.PROJECT.READ, PERMISSIONS.SITE.READ, PERMISSIONS.EMPLOYEE.READ] },
+  { path: ROUTES.LABOUR.CONTRACTOR_DETAILS, element: ContractorDetailsPage, permissions: [PERMISSIONS.EMPLOYEE.MANAGE, PERMISSIONS.COMPANY.UPDATE, PERMISSIONS.LABOUR.CONTRACTOR_VIEW, PERMISSIONS.LABOUR.FINANCE_CONTRACTOR_READ, PERMISSIONS.EMPLOYEE_RECORDS.DIRECTORY_VIEW, PERMISSIONS.PROJECT.READ, PERMISSIONS.SITE.READ, PERMISSIONS.EMPLOYEE.READ] },
 
 ];

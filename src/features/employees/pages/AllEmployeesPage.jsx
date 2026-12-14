@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
+import EntityLink from "@components/ui/EntityLink";
 import { useDispatch, useSelector } from "react-redux";
 import { useAccess } from "@hooks/useAccess";
 import { fetchProjectTeam, listProjects } from "@store/slices/project.slice";
@@ -33,7 +34,9 @@ import {
   clearEmployeeInviteData,
   updateEmployeeStatus,
   resendEmployeeInvite,
+  deleteEmployee,
 } from "@store/slices/employee.slice";
+import { PERMISSIONS } from "@constants/permissions";
 
 import SendInviteModal from "../components/SendInviteModal";
 import { formatDate } from "@utils/date.utils";
@@ -57,7 +60,9 @@ const Muted = ({ children }) => (
 const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { user, assignments } = useAccess();
+  const { can, user, assignments } = useAccess();
+  const canManageEmployees = can({ permissions: [PERMISSIONS.EMPLOYEE.MANAGE] });
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const isCompanyAdmin = Boolean(user?.isCompanyScoped);
   const firstProjectId = assignments.find((a) => a.projectId)?.projectId;
   const firstSiteId = assignments.find((a) => a.siteId)?.siteId;
@@ -462,7 +467,9 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
 
             <div className="leading-tight">
               <div className="text-[13.5px] font-medium text-slate-800 dark:text-slate-100">
-                {e.displayName}
+                <EntityLink type="employee" id={e.id}>
+                  {e.displayName}
+                </EntityLink>
               </div>
 
               <div className="text-[12.5px] text-slate-400 dark:text-slate-500">
@@ -621,15 +628,27 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
         // hidden: (employee) => employee.accountStatus === "NOT_INVITED",
         hidden: (employee) => employee.accountStatus !== "INVITED",
       },
-      {
-        label: "Delete",
-        icon: Trash2,
-        onClick: onDelete,
-        danger: true,
-      },
+      ...(canManageEmployees
+        ? [
+            {
+              label: "Archive / Delete",
+              icon: Trash2,
+              hidden: (employee) => employee.status === "ARCHIVED",
+              onClick: (employee) => setDeleteTarget(employee),
+              danger: true,
+            },
+          ]
+        : []),
     ],
-    [onView, onEdit, onDelete, handleOpenInvite, handleOpenResendConfirmation],
+    [canManageEmployees, handleOpenInvite, handleOpenResendConfirmation, navigate],
   );
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget?.id) return;
+    await handleResponse(dispatch(deleteEmployee(deleteTarget.id)), () => {
+      setDeleteTarget(null);
+    });
+  };
 
   // --------------------------------------------------
   // Render
@@ -825,6 +844,36 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
           A new invitation email will be sent to this employee. They can use the
           invitation to complete their account setup.
         </p>
+      </ModalAction>
+
+      <ModalAction
+        id="delete-employee-confirmation"
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => !isUpdatingEmployeeStatus && setDeleteTarget(null)}
+        onSubmit={handleConfirmDelete}
+        title="Archive Employee"
+        desc="This archives the employee, revokes active role assignments, and ends active department memberships."
+        icon={Trash2}
+        theme="danger"
+        submitText="Archive Employee"
+        loadingText="Archiving..."
+        loading={isUpdatingEmployeeStatus}
+        submitDisabled={!deleteTarget}
+        cancelText="Cancel"
+      >
+        <div className="rounded-xl border border-border bg-muted/30 p-4">
+          <div className="flex items-center gap-3">
+            <Avatar name={deleteTarget?.displayName} size={40} />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-foreground">
+                {deleteTarget?.displayName}
+              </p>
+              <p className="mt-0.5 truncate text-xs font-mono text-muted-foreground">
+                {deleteTarget?.employeeCode}
+              </p>
+            </div>
+          </div>
+        </div>
       </ModalAction>
     </div>
   );

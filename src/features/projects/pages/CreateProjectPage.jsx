@@ -244,7 +244,7 @@ const budgetStarted = (b) =>
 
 const validationSchema = Yup.object({
   // Identity
-  code: optionalText(40, "Project code").required("Project code is required"),
+  code: optionalText(40, "Project code"),
   name: optionalText(200, "Project name").required("Project name is required"),
   description: optionalText(1000, "Description").nullable(),
   timezone: Yup.string()
@@ -366,13 +366,7 @@ const validationSchema = Yup.object({
     .max(MAX_ROWS, `You can add up to ${MAX_ROWS} approvals`),
 
   initialBudget: Yup.object({
-    code: optionalText(40, "Budget code").test(
-      "budget-code",
-      "Budget code is required",
-      function (v) {
-        return !budgetStarted(this.parent) || !!v;
-      },
-    ),
+    code: optionalText(40, "Budget code"),
     name: optionalText(200, "Budget name").test(
       "budget-name",
       "Budget name is required",
@@ -1007,14 +1001,15 @@ const ProjectForm = ({ project }) => {
                     required
                     {...fieldProps("name")}
                   />
-                  <InputField
-                    label="Project Code"
-                    placeholder="e.g. PRJ-001"
-                    required
-                    uppercase
-                    disabled={isEditMode}
-                    {...fieldProps("code")}
-                  />
+                  {isEditMode && (
+                    <InputField
+                      label="Project Code"
+                      placeholder="e.g. PRJ-001"
+                      uppercase
+                      disabled
+                      {...fieldProps("code")}
+                    />
+                  )}
                   <SelectField
                     label="Project Type"
                     required
@@ -1523,12 +1518,6 @@ const ProjectForm = ({ project }) => {
                 >
                   <div className="space-y-5">
                     <div className={GRID}>
-                      <InputField
-                        label="Budget Code"
-                        placeholder="e.g. BASE"
-                        uppercase
-                        {...fieldProps("initialBudget.code")}
-                      />
                       <InputField
                         label="Budget Name"
                         placeholder="e.g. Sanctioned Estimate"

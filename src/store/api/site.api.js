@@ -26,6 +26,14 @@ export default false
         return Api.post(`/org/sites/${id}/status`, values);
       },
 
+      deleteSiteApi: ({ id, expectedVersion } = {}) => {
+        return Api.delete(`/org/sites/${id}`, {
+          ...(expectedVersion !== undefined
+            ? { params: { expectedVersion } }
+            : {}),
+        });
+      },
+
       getSiteTeamApi: (id, params = {}) => {
         return Api.get(`/org/sites/${id}/team`, { params });
       },

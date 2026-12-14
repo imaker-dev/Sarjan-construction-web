@@ -14,9 +14,11 @@ import {
   Users,
 } from "lucide-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import Avatar from "@components/ui/Avatar";
 import DataTable from "@components/ui/DataTable";
 import StatusBadge, { getStatusTone } from "@components/ui/StatusBadge";
-import Alert from "@components/ui/Alert";
+import PendingOnboardingCard from "../components/PendingOnboardingCard";
+import EntityDocumentsPanel from "../components/EntityDocumentsPanel";
 import AttendanceCalendarCard from "@features/attendance/components/AttendanceCalendarCard";
 import LeaveAllocationsModal from "@features/leave/components/LeaveAllocationsModal";
 import { useQueryParams } from "@hooks/useQueryParams";
@@ -24,20 +26,28 @@ import { ROUTES } from "@constants/routes";
 import labourApi from "@store/api/labour.api";
 import {
   clearLabourDetails,
+  downloadLabourDocument,
   getLabourCardState,
   getLabourDetails,
+  listLabourDocuments,
   listLabourEngagements,
+  sendLabourOnboardingReminder,
+  uploadLabourDocument,
 } from "@store/slices/labour.slice";
 import { getAttendanceSessions } from "@store/slices/attendance.slice";
 import { getLeaveBalance, listLeaveRequests } from "@store/slices/leave.slice";
+import { listSites } from "@store/slices/site.slice";
 import { extractList } from "@utils/api.utils";
 import { formatDate } from "@utils/date.utils";
 import { formatText } from "@utils/text.utils";
+import { handleResponse } from "@utils/async.utils";
+import { downloadFile } from "@utils/download.utils";
 import { toast } from "sonner";
 import { useLabourAccess } from "../labourAccess";
 
 const TABS = [
   { key: "overview", label: "Overview & Engagements" },
+  { key: "documents", label: "Documents" },
   { key: "attendance", label: "Attendance Report" },
   { key: "leave", label: "Leave Balance & Allocation" },
   { key: "operations", label: "Operations & Records" },
@@ -47,7 +57,7 @@ const InfoRow = ({ label, value }) => (
   <div className="flex items-center justify-between gap-4 border-b border-slate-100 py-2.5 text-xs last:border-b-0 dark:border-slate-700/50">
     <span className="text-slate-400 dark:text-slate-500">{label}</span>
     <span className="text-right font-medium text-slate-800 dark:text-slate-100">
-      {value || "—"}
+      {value === 0 ? "0" : value || "—"}
     </span>
   </div>
 );
@@ -69,8 +79,14 @@ export default function LabourDetailsPage() {
     labourDetails,
     engagements,
     cardState,
+    labourDocuments,
+    isFetchingLabourDetails,
     isListingEngagements,
+    isSendingOnboardingReminder,
+    isListingLabourDocuments,
+    isUploadingLabourDocument,
   } = useSelector((state) => state.labour);
+  const { sitesData } = useSelector((state) => state.site);
   const { attendanceSessions, isFetchingSessions } = useSelector(
     (state) => state.attendance,
   );
@@ -87,23 +103,82 @@ export default function LabourDetailsPage() {
 
   const currentYear = new Date().getFullYear();
 
+  const sites = useMemo(() => extractList(sitesData), [sitesData]);
+  const siteById = useMemo(() => {
+    const map = new Map();
+    for (const s of sites) {
+      if (s?.id) map.set(s.id, s);
+    }
+    return map;
+  }, [sites]);
+
+  const worker = labourDetails?.employee || labourDetails || {};
+  const sensitive = labourDetails?.sensitive || null;
+
+  // Prefer enriched engagements from GET /labours/:id (includes site & contractor objects)
+  const effectiveEngagements = useMemo(() => {
+    const detailEngagements = Array.isArray(labourDetails?.engagements)
+      ? labourDetails.engagements
+      : [];
+    const listEngagements = Array.isArray(engagements) ? engagements : [];
+    if (detailEngagements.length === 0) return listEngagements;
+    if (listEngagements.length === 0) return detailEngagements;
+    const detailById = new Map(detailEngagements.map((e) => [e.id, e]));
+    return listEngagements.map((e) => ({
+      ...e,
+      ...(detailById.get(e.id) || {}),
+    }));
+  }, [labourDetails, engagements]);
+
+  const activeEngagement = useMemo(
+    () =>
+      effectiveEngagements.find((e) => e.status === "ACTIVE") ||
+      effectiveEngagements[0] ||
+      labourDetails?.activeEngagement ||
+      null,
+    [effectiveEngagements, labourDetails?.activeEngagement],
+  );
+
+  const workerSiteId = useMemo(
+    () =>
+      activeEngagement?.siteId ||
+      activeEngagement?.site?.id ||
+      worker.siteId ||
+      worker.site?.id ||
+      null,
+    [activeEngagement, worker.siteId, worker.site?.id],
+  );
+
   const loadOverview = useCallback(() => {
     if (!employeeId) return;
     dispatch(getLabourDetails(employeeId));
     dispatch(listLabourEngagements({ id: employeeId, params: { limit: 50 } }));
     dispatch(getLabourCardState(employeeId));
-  }, [dispatch, employeeId]);
+    if (sites.length === 0) dispatch(listSites());
+  }, [dispatch, employeeId, sites.length]);
 
   const loadAttendance = useCallback(() => {
     if (!employeeId) return;
-    dispatch(getAttendanceSessions({ employeeId, limit: 30 }));
-  }, [dispatch, employeeId]);
+    if (isListingEngagements && !workerSiteId) return;
+    dispatch(
+      getAttendanceSessions({
+        employeeId,
+        ...(workerSiteId ? { siteId: workerSiteId } : {}),
+        limit: 30,
+      }),
+    );
+  }, [dispatch, employeeId, workerSiteId, isListingEngagements]);
 
   const loadLeave = useCallback(() => {
     if (!employeeId) return;
     dispatch(getLeaveBalance({ employeeId, year: currentYear }));
     dispatch(listLeaveRequests({ employeeId, limit: 50 }));
   }, [dispatch, employeeId, currentYear]);
+
+  const loadDocuments = useCallback(() => {
+    if (!employeeId) return;
+    dispatch(listLabourDocuments(employeeId));
+  }, [dispatch, employeeId]);
 
   useEffect(() => {
     loadOverview();
@@ -113,12 +188,10 @@ export default function LabourDetailsPage() {
   }, [dispatch, loadOverview]);
 
   useEffect(() => {
+    if (activeTab === "documents") loadDocuments();
     if (activeTab === "attendance") loadAttendance();
     if (activeTab === "leave") loadLeave();
-  }, [activeTab, loadAttendance, loadLeave]);
-
-  const worker = labourDetails?.employee || labourDetails || {};
-  const sensitive = labourDetails?.sensitive || null;
+  }, [activeTab, loadDocuments, loadAttendance, loadLeave]);
 
   const sessionsList = useMemo(
     () => extractList(attendanceSessions, "sessions"),
@@ -157,7 +230,14 @@ export default function LabourDetailsPage() {
       {
         key: "site",
         header: "Site",
-        render: (e) => e.site?.name || e.siteId || "—",
+        render: (e) => {
+          const siteObj = e.site || siteById.get(e.siteId);
+          return siteObj?.name
+            ? siteObj.code
+              ? `${siteObj.name} (${siteObj.code})`
+              : siteObj.name
+            : e.siteId || "—";
+        },
       },
       {
         key: "source",
@@ -193,7 +273,7 @@ export default function LabourDetailsPage() {
         ),
       },
     ],
-    [],
+    [siteById],
   );
 
   const sessionColumns = useMemo(
@@ -342,6 +422,37 @@ export default function LabourDetailsPage() {
     [],
   );
 
+  const handleDownloadDocument = useCallback(
+    async (doc) => {
+      await handleResponse(
+        dispatch(downloadLabourDocument({ id: employeeId, docId: doc.id })),
+        (res) => {
+          downloadFile({
+            data: res.payload,
+            fileName: doc.fileName || doc.title || "document",
+          });
+        },
+      );
+    },
+    [dispatch, employeeId],
+  );
+
+  const handleUploadDocument = useCallback(
+    async (formData) => {
+      let ok = false;
+      await handleResponse(
+        dispatch(uploadLabourDocument({ id: employeeId, formData })),
+        () => {
+          ok = true;
+          loadDocuments();
+          dispatch(getLabourDetails(employeeId));
+        },
+      );
+      return ok;
+    },
+    [dispatch, employeeId, loadDocuments],
+  );
+
   const operationLinks = [
     {
       title: "Employee Operations",
@@ -387,15 +498,6 @@ export default function LabourDetailsPage() {
         description={`Labour ID: ${cardState?.cardSerialNo || worker.employeeCode || "—"}`}
       />
 
-      {isReadOnlyViewer && (
-        <Alert
-          type="info"
-          variant="flat"
-          size="sm"
-          description="Read-only report view for Project Incharge / Finance. Worker onboarding and card actions are managed on the Safety mobile app."
-        />
-      )}
-
       {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200/80 bg-white p-1.5 shadow-sm dark:border-slate-700/60 dark:bg-[#1C2536]">
         {TABS.map((tab) => {
@@ -420,6 +522,18 @@ export default function LabourDetailsPage() {
       {/* TAB 1: OVERVIEW & ENGAGEMENTS */}
       {activeTab === "overview" && (
         <div className="space-y-5">
+          <PendingOnboardingCard
+            pendingCount={labourDetails?.onboardingPendingCount ?? 0}
+            missingItems={labourDetails?.onboardingMissing || []}
+            loading={isSendingOnboardingReminder}
+            onSendReminder={async (values) => {
+              const res = await dispatch(
+                sendLabourOnboardingReminder({ id: employeeId, values }),
+              );
+              return !res.error;
+            }}
+          />
+
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <section className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-700/60 dark:bg-[#1C2536]">
               <div className="mb-3 flex items-center gap-2">
@@ -429,36 +543,142 @@ export default function LabourDetailsPage() {
                 </h3>
               </div>
 
+              <div className="mb-3 flex items-center gap-3.5 rounded-xl border border-slate-100 bg-slate-50/60 p-3 dark:border-slate-700/60 dark:bg-slate-800/30">
+                <Avatar
+                  src={
+                    worker.photoUrl ||
+                    labourDetails?.photoUrl ||
+                    activeEngagement?.photoUrl ||
+                    undefined
+                  }
+                  name={worker.displayName || "Worker"}
+                  size={56}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-slate-800 dark:text-white">
+                    {worker.displayName || "—"}
+                  </p>
+                  <p className="mt-0.5 font-mono text-xs text-indigo-600 dark:text-indigo-400">
+                    {cardState?.cardSerialNo || worker.employeeCode || "—"}
+                  </p>
+                  {(worker.photoUrl || labourDetails?.photoUrl) && (
+                    <a
+                      href={worker.photoUrl || labourDetails?.photoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-block text-[11px] font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                    >
+                      View full photo
+                    </a>
+                  )}
+                </div>
+              </div>
+
               <InfoRow label="Full Name" value={worker.displayName} />
               <InfoRow
                 label="Labour ID"
                 value={cardState?.cardSerialNo || worker.employeeCode}
               />
               <InfoRow
+                label="Current Site"
+                value={
+                  activeEngagement?.site?.name ||
+                  siteById.get(workerSiteId)?.name
+                }
+              />
+              <InfoRow
+                label="Source / Contractor"
+                value={
+                  activeEngagement?.contractor?.name ||
+                  (activeEngagement?.source
+                    ? formatText(activeEngagement.source)
+                    : null)
+                }
+              />
+              <InfoRow
                 label="Skill"
                 value={
                   [
-                    worker.skillCategory
-                      ? formatText(worker.skillCategory)
+                    worker.skillCategory || activeEngagement?.skillCategory
+                      ? formatText(
+                          worker.skillCategory ||
+                            activeEngagement?.skillCategory,
+                        )
                       : null,
-                    worker.skillLevel,
+                    worker.skillLevel || activeEngagement?.skillLevel,
                   ]
                     .filter(Boolean)
                     .join(" · ") || "—"
                 }
               />
-              <InfoRow label="Trade" value={worker.tradeCategory} />
-              <InfoRow label="Job Role" value={worker.jobRole} />
+              <InfoRow
+                label="Trade"
+                value={worker.tradeCategory || activeEngagement?.tradeCategory}
+              />
+              <InfoRow
+                label="Job Role"
+                value={
+                  worker.jobRole ||
+                  activeEngagement?.jobRole ||
+                  worker.designation
+                }
+              />
               <InfoRow
                 label="Phone"
-                value={worker.contactPhone || worker.maskedPhone}
+                value={
+                  worker.contactPhone ||
+                  worker.maskedPhone ||
+                  labourDetails?.contactPhone
+                }
               />
+              {(worker.fitnessStatus ||
+                activeEngagement?.fitnessStatus ||
+                labourDetails?.fitnessStatus) && (
+                <InfoRow
+                  label="Fitness Eligibility"
+                  value={[
+                    formatText(
+                      worker.fitnessStatus ||
+                        activeEngagement?.fitnessStatus ||
+                        labourDetails?.fitnessStatus,
+                    ),
+                    worker.fitnessUntil ||
+                    activeEngagement?.fitnessUntil ||
+                    labourDetails?.fitnessUntil
+                      ? `Valid until ${formatDate(
+                          worker.fitnessUntil ||
+                            activeEngagement?.fitnessUntil ||
+                            labourDetails?.fitnessUntil,
+                        )}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+              )}
 
               {sensitive && (
                 <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-700/60">
                   <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     Restricted Profile
                   </p>
+                  <InfoRow label="Email" value={sensitive.contactEmail} />
+                  <InfoRow
+                    label="Date of Birth"
+                    value={
+                      sensitive.profile?.dateOfBirth
+                        ? formatDate(sensitive.profile.dateOfBirth)
+                        : "—"
+                    }
+                  />
+                  <InfoRow
+                    label="Gender"
+                    value={
+                      sensitive.profile?.gender
+                        ? formatText(sensitive.profile.gender)
+                        : "—"
+                    }
+                  />
                   <InfoRow
                     label="Emergency Contact"
                     value={
@@ -477,6 +697,10 @@ export default function LabourDetailsPage() {
                   <InfoRow
                     label="Current Address"
                     value={sensitive.profile?.currentAddress}
+                  />
+                  <InfoRow
+                    label="Permanent Address"
+                    value={sensitive.profile?.permanentAddress}
                   />
                 </div>
               )}
@@ -527,8 +751,8 @@ export default function LabourDetailsPage() {
           <DataTable
             title="Engagement History"
             columns={engagementColumns}
-            data={engagements}
-            loading={isListingEngagements}
+            data={effectiveEngagements}
+            loading={isFetchingLabourDetails && isListingEngagements}
             empty={{
               title: "No engagements recorded",
               description: "Site engagements for this worker will appear here.",
@@ -537,10 +761,30 @@ export default function LabourDetailsPage() {
         </div>
       )}
 
-      {/* TAB 2: ATTENDANCE REPORT */}
+      {/* TAB 2: DOCUMENTS */}
+      {activeTab === "documents" && (
+        <EntityDocumentsPanel
+          entityType="labour"
+          title="Worker Documents"
+          items={labourDocuments?.items || []}
+          history={labourDocuments?.history || []}
+          loading={isListingLabourDocuments}
+          uploading={isUploadingLabourDocument}
+          canUpload={!isReadOnlyViewer || canManageEmployeeOps}
+          onUpload={handleUploadDocument}
+          onFallbackDownload={handleDownloadDocument}
+        />
+      )}
+
+      {/* TAB 3: ATTENDANCE REPORT */}
       {activeTab === "attendance" && (
         <div className="space-y-5">
-          {employeeId && <AttendanceCalendarCard employeeId={employeeId} />}
+          {employeeId && (
+            <AttendanceCalendarCard
+              employeeId={employeeId}
+              siteId={workerSiteId}
+            />
+          )}
 
           <DataTable
             title="Recent Attendance Sessions"
@@ -610,15 +854,6 @@ export default function LabourDetailsPage() {
       {/* TAB 4: OPERATIONS & RECORDS */}
       {activeTab === "operations" && (
         <div className="space-y-4">
-          {!canManageEmployeeOps && (
-            <Alert
-              type="info"
-              variant="flat"
-              size="sm"
-              description="Operation, membership, and role assignments are restricted to Company / HO Administrators."
-            />
-          )}
-
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {operationLinks.map((item) => {
               const Icon = item.icon;

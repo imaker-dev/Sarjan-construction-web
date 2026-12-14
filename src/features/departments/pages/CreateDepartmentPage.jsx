@@ -90,13 +90,12 @@ const validationSchema = Yup.object({
   code: Yup.string()
     .trim()
     .uppercase()
-    .matches(
-      /^[A-Z0-9_-]+$/,
+    .test(
+      "valid-code",
       "Only uppercase letters, numbers, hyphens and underscores are allowed",
+      (val) => !val || /^[A-Z0-9_-]+$/.test(val),
     )
-    .min(1, "Department code is required")
-    .max(40, "Maximum 40 characters allowed")
-    .required("Department code is required"),
+    .max(40, "Maximum 40 characters allowed"),
 
   name: Yup.string()
     .trim()
@@ -325,10 +324,11 @@ const CreateDepartmentPage = () => {
   const handleConfirm = async () => {
     const currentValues = formik.values;
 
+    const trimmedCode = currentValues.code.trim().toUpperCase();
     const payload = {
       ...(currentValues.baseHeadOfficeId ? { baseHeadOfficeId: currentValues.baseHeadOfficeId } : {}),
       scopeType: currentValues.scopeType,
-      code: currentValues.code.trim().toUpperCase(),
+      ...(trimmedCode ? { code: trimmedCode } : {}),
       name: currentValues.name.trim(),
       category: currentValues.category,
     };
@@ -468,25 +468,27 @@ const CreateDepartmentPage = () => {
             icon={IconBuilding}
           >
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <InputField
-                label="Department Code"
-                placeholder="e.g. SITE-ENG"
-                required
-                maxLength={40}
-                helperText="Use uppercase letters, numbers, hyphens or underscores."
-                {...getFieldProps("code")}
-                onChange={(event) =>
-                  setFieldValue("code", event.target.value.toUpperCase())
-                }
-              />
+              {isEditMode && (
+                <InputField
+                  label="Department Code"
+                  placeholder="e.g. DEPT-001"
+                  maxLength={40}
+                  {...getFieldProps("code")}
+                  onChange={(event) =>
+                    setFieldValue("code", event.target.value.toUpperCase())
+                  }
+                />
+              )}
 
-              <InputField
-                label="Department Name"
-                placeholder="e.g. Site Engineering"
-                required
-                maxLength={200}
-                {...getFieldProps("name")}
-              />
+              <div className={isEditMode ? "" : "md:col-span-2"}>
+                <InputField
+                  label="Department Name"
+                  placeholder="e.g. Site Engineering"
+                  required
+                  maxLength={200}
+                  {...getFieldProps("name")}
+                />
+              </div>
 
               <div className="md:col-span-2">
                 <SelectField

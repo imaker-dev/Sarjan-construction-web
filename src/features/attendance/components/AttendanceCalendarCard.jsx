@@ -43,7 +43,11 @@ const isSessionEarlyLeave = (s) => {
   return false;
 };
 
-export default function AttendanceCalendarCard({ employeeId, shiftCode = "GEN" }) {
+export default function AttendanceCalendarCard({
+  employeeId,
+  siteId = null,
+  shiftCode = "GEN",
+}) {
   const [cursorDate, setCursorDate] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -77,6 +81,7 @@ export default function AttendanceCalendarCard({ employeeId, shiftCode = "GEN" }
         const [musterRes, leaveRes] = await Promise.all([
           attendanceApi.getMusterRollApi({
             employeeId,
+            ...(siteId ? { siteId } : {}),
             period: "MONTHLY",
             date: monthRange.midDate,
           }),
@@ -108,7 +113,7 @@ export default function AttendanceCalendarCard({ employeeId, shiftCode = "GEN" }
     return () => {
       cancelled = true;
     };
-  }, [employeeId, monthRange]);
+  }, [employeeId, siteId, monthRange]);
 
   const dayMap = useMemo(() => {
     const map = new Map();
@@ -499,6 +504,7 @@ export default function AttendanceCalendarCard({ employeeId, shiftCode = "GEN" }
         onClose={() => setSelectedDay(null)}
         sessionId={selectedDay?.sessionId}
         employeeId={employeeId}
+        siteId={siteId}
         businessDate={selectedDay?.businessDate}
         daySummary={selectedDay?.row}
       />

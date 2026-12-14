@@ -112,16 +112,17 @@ export default function HolidayCalendarsPanel({ canManage = false }) {
 
   // Create Calendar
   const calFormik = useFormik({
-    initialValues: { code: `CAL-${currentYear}`, name: `Company Calendar ${currentYear}` },
+    initialValues: { code: "", name: `Company Calendar ${currentYear}` },
     validationSchema: Yup.object({
-      code: Yup.string().trim().required("Code is required"),
+      code: Yup.string().trim().nullable(),
       name: Yup.string().trim().required("Name is required"),
     }),
     onSubmit: async (values, { resetForm }) => {
       try {
+        const trimmedCode = values.code.trim().toUpperCase();
         const res = await dispatch(
           createHolidayCalendar({
-            code: values.code.trim().toUpperCase(),
+            ...(trimmedCode ? { code: trimmedCode } : {}),
             name: values.name.trim(),
           })
         ).unwrap();
@@ -357,15 +358,6 @@ export default function HolidayCalendarsPanel({ canManage = false }) {
       {/* Create Calendar Modal */}
       <ModalBasic isOpen={isCalOpen} onClose={() => setIsCalOpen(false)} title="New Holiday Calendar" size="sm">
         <form onSubmit={calFormik.handleSubmit} className="space-y-4 p-6">
-          <InputField
-            id="calCode"
-            name="code"
-            label="Calendar Code"
-            required
-            value={calFormik.values.code}
-            onChange={calFormik.handleChange}
-            error={calFormik.touched.code && calFormik.errors.code}
-          />
           <InputField
             id="calName"
             name="name"

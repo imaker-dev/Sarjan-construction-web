@@ -36,4 +36,18 @@ export default false
       updateCompanyDelegationsApi: (values) => {
         return Api.patch("/org/company/delegations", values);
       },
+
+      getOrgCompanyApi: () => {
+        return Api.get("/org/company");
+      },
+
+      uploadCompanyLogoApi: (formData) => {
+        return Api.post("/org/company/logo", formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+      },
+
+      deleteCompanyLogoApi: () => {
+        return Api.delete("/org/company/logo");
+      },
     };

@@ -2,6 +2,7 @@ import { AUTH_CONFIG } from "@config/auth.config";
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import authApi from "@store/api/auth.api";
 import { clearAuthStorage, isLoggedIn } from "@utils/auth.utils";
+import { deleteCompanyLogo, uploadCompanyLogo } from "@store/slices/company.slice";
 import { toast } from "sonner";
 
 const logIn = isLoggedIn();
@@ -172,6 +173,27 @@ const authSlice = createSlice({
         state.isCompletingOnboarding = false;
 
         toast.error(action.error.message || "Failed to complete onboarding");
+      })
+
+      // Sync company logo updates into meData.company immediately
+      .addCase(uploadCompanyLogo.fulfilled, (state, action) => {
+        const payload = action.payload?.data || action.payload || {};
+        if (state.meData?.company) {
+          state.meData.company = {
+            ...state.meData.company,
+            logoDocumentId: payload.logoDocumentId ?? null,
+            logoUrl: payload.logoUrl ?? null,
+          };
+        }
+      })
+      .addCase(deleteCompanyLogo.fulfilled, (state) => {
+        if (state.meData?.company) {
+          state.meData.company = {
+            ...state.meData.company,
+            logoDocumentId: null,
+            logoUrl: null,
+          };
+        }
       });
   },
 });

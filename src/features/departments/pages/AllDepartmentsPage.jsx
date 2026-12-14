@@ -4,10 +4,12 @@ import { Building2, Eye, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
 import ListFilterBar from "@components/ui/ListFilterBar";
 import {
+  deleteDepartment,
   listDepartments,
   updateDepartmentStatus,
 } from "@store/slices/department.slice";
 import DataTable from "@components/ui/DataTable";
+import EntityLink from "@components/ui/EntityLink";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@constants/routes";
 import { formatText } from "@utils/text.utils";
@@ -20,6 +22,7 @@ const AllDepartmentsPage = ({ onView, onEdit, onDelete }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [statusConfirmation, setStatusConfirmation] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
@@ -158,7 +161,9 @@ const AllDepartmentsPage = ({ onView, onEdit, onDelete }) => {
       render: (d) => (
         <div className="leading-tight">
           <div className="text-[13.5px] font-medium text-slate-800 dark:text-slate-100">
-            {d.name}
+            <EntityLink type="department" id={d.id}>
+              {d.name}
+            </EntityLink>
           </div>
           <div className="text-[12.5px] text-slate-400 dark:text-slate-500">
             {d.code}
@@ -259,10 +264,29 @@ const AllDepartmentsPage = ({ onView, onEdit, onDelete }) => {
             `${ROUTES.DEPARTMENTS.OPERATIONS}?departmentId=${department.id}`,
           ),
       },
-      { label: "Delete", icon: Trash2, onClick: onDelete, danger: true },
+      {
+        label: "Archive / Delete",
+        icon: Trash2,
+        hidden: (d) => d.status === "ARCHIVED",
+        onClick: (d) => setDeleteTarget(d),
+        danger: true,
+      },
     ],
-    [onView, onEdit, onDelete],
+    [navigate],
   );
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget?.id) return;
+    await handleResponse(
+      dispatch(
+        deleteDepartment({
+          id: deleteTarget.id,
+          expectedVersion: deleteTarget.version,
+        }),
+      ),
+      () => setDeleteTarget(null),
+    );
+  };
 
   return (
     <div className="space-y-5">
@@ -362,6 +386,31 @@ const AllDepartmentsPage = ({ onView, onEdit, onDelete }) => {
               : "This department will be activated and become available for use."
             : "This department will be deactivated and temporarily unavailable for active operations."}
         </p>
+      </ModalAction>
+
+      <ModalAction
+        id="delete-department-confirmation"
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => !isUpdatingDepartmentStatus && setDeleteTarget(null)}
+        onSubmit={handleConfirmDelete}
+        title="Archive Department"
+        submitText="Archive Department"
+        desc="Are you sure you want to archive this department?"
+        icon={Trash2}
+        theme="danger"
+        loadingText="Archiving..."
+        loading={isUpdatingDepartmentStatus}
+        submitDisabled={!deleteTarget}
+        cancelText="Cancel"
+      >
+        <div className="rounded-xl border border-border bg-muted/30 p-4">
+          <p className="text-sm font-semibold text-foreground">
+            {deleteTarget?.name}
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {deleteTarget?.code}
+          </p>
+        </div>
       </ModalAction>
     </div>
   );

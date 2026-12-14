@@ -28,8 +28,7 @@ import { useQueryParams } from "@hooks/useQueryParams";
 const validationSchema = Yup.object({
   code: Yup.string()
     .trim()
-    .max(30, "Maximum 30 characters allowed")
-    .required("Office code is required"),
+    .max(30, "Maximum 30 characters allowed"),
 
   name: Yup.string()
     .trim()
@@ -145,9 +144,10 @@ const CreateHeadOfficePage = () => {
 
   const handleConfirm = async () => {
     try {
+      const trimmedCode = formik.values.code.trim().toUpperCase();
       const payload = {
         ...formik.values,
-        code: formik.values.code.trim().toUpperCase(),
+        ...(trimmedCode ? { code: trimmedCode } : {}),
         name: formik.values.name.trim(),
         legalName: formik.values.legalName.trim(),
         addressLine1: formik.values.addressLine1.trim(),
@@ -192,20 +192,14 @@ const CreateHeadOfficePage = () => {
           icon={IconBuildingSkyscraper}
         >
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <InputField
-              label="Office Name"
-              placeholder="e.g. Corporate Head Office"
-              required
-              {...getFieldProps("name")}
-            />
-
-            <InputField
-              label="Office Code"
-              placeholder="e.g. HQ"
-              required
-              maxLength={30}
-              {...getFieldProps("code")}
-            />
+            <div className="md:col-span-2">
+              <InputField
+                label="Office Name"
+                placeholder="e.g. Corporate Head Office"
+                required
+                {...getFieldProps("name")}
+              />
+            </div>
 
             <div className="md:col-span-2">
               <InputField

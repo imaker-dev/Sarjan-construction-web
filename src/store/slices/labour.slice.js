@@ -10,9 +10,21 @@ import { toast } from "sonner";
 
 export const listLabourContractors = createAsyncThunk(
   "labour/listContractors",
-  async (params = {}, { rejectWithValue }) => {
+  async ({ append = false, ...params } = {}, { rejectWithValue }) => {
     try {
       const res = await labourApi.listContractorsApi(params);
+      return { data: res.data, append };
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
+export const getLabourContractorDetails = createAsyncThunk(
+  "labour/getContractorDetails",
+  async (id, { rejectWithValue }) => {
+    try {
+      const res = await labourApi.getContractorApi(id);
       return res.data;
     } catch (err) {
       return rejectWithValue(err);
@@ -58,10 +70,10 @@ export const lookupLabour = createAsyncThunk(
 
 export const listLabours = createAsyncThunk(
   "labour/listLabours",
-  async (params = {}, { rejectWithValue }) => {
+  async ({ append = false, ...params } = {}, { rejectWithValue }) => {
     try {
       const res = await labourApi.listLaboursApi(params);
-      return res.data;
+      return { data: res.data, append };
     } catch (err) {
       return rejectWithValue(err);
     }
@@ -188,20 +200,125 @@ export const scanLabourQr = createAsyncThunk(
   },
 );
 
+export const sendLabourOnboardingReminder = createAsyncThunk(
+  "labour/sendLabourOnboardingReminder",
+  async ({ id, values = {} }, { rejectWithValue }) => {
+    try {
+      const res = await labourApi.sendLabourOnboardingReminderApi({ id, values });
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
+export const sendContractorOnboardingReminder = createAsyncThunk(
+  "labour/sendContractorOnboardingReminder",
+  async ({ id, values = {} }, { rejectWithValue }) => {
+    try {
+      const res = await labourApi.sendContractorOnboardingReminderApi({
+        id,
+        values,
+      });
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
+export const listLabourDocuments = createAsyncThunk(
+  "labour/listLabourDocuments",
+  async (id, { rejectWithValue }) => {
+    try {
+      const res = await labourApi.listLabourDocumentsApi(id);
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
+export const uploadLabourDocument = createAsyncThunk(
+  "labour/uploadLabourDocument",
+  async ({ id, formData }, { rejectWithValue }) => {
+    try {
+      const res = await labourApi.uploadLabourDocumentApi({ id, formData });
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
+export const downloadLabourDocument = createAsyncThunk(
+  "labour/downloadLabourDocument",
+  async ({ id, docId }, { rejectWithValue }) => {
+    try {
+      const res = await labourApi.downloadLabourDocumentApi({ id, docId });
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
+export const listContractorDocuments = createAsyncThunk(
+  "labour/listContractorDocuments",
+  async (id, { rejectWithValue }) => {
+    try {
+      const res = await labourApi.listContractorDocumentsApi(id);
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
+export const uploadContractorDocument = createAsyncThunk(
+  "labour/uploadContractorDocument",
+  async ({ id, formData }, { rejectWithValue }) => {
+    try {
+      const res = await labourApi.uploadContractorDocumentApi({ id, formData });
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
+export const downloadContractorDocument = createAsyncThunk(
+  "labour/downloadContractorDocument",
+  async ({ id, docId }, { rejectWithValue }) => {
+    try {
+      const res = await labourApi.downloadContractorDocumentApi({ id, docId });
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
 // --------------------------------------------------
 // INITIAL STATE
 // --------------------------------------------------
 
 const initialState = {
   contractors: [],
+  contractorsNextCursor: null,
+  contractorDetails: null,
   labours: [],
+  laboursNextCursor: null,
   lookupCandidates: [],
   labourDetails: null,
   engagements: [],
   cardState: null,
   scanResult: null,
+  labourDocuments: { items: [], history: [] },
+  contractorDocuments: { items: [], history: [] },
 
   isListingContractors: false,
+  isFetchingContractorDetails: false,
   isCreatingContractor: false,
   isUpdatingContractor: false,
   isLookingUpLabour: false,
@@ -216,6 +333,11 @@ const initialState = {
   isReissuingCard: false,
   isRevokingCard: false,
   isScanningQr: false,
+  isSendingOnboardingReminder: false,
+  isListingLabourDocuments: false,
+  isUploadingLabourDocument: false,
+  isListingContractorDocuments: false,
+  isUploadingContractorDocument: false,
 };
 
 // --------------------------------------------------
@@ -236,6 +358,11 @@ const labourSlice = createSlice({
       state.labourDetails = null;
       state.engagements = [];
       state.cardState = null;
+      state.labourDocuments = { items: [], history: [] };
+    },
+    clearContractorDetails: (state) => {
+      state.contractorDetails = null;
+      state.contractorDocuments = { items: [], history: [] };
     },
   },
   extraReducers: (builder) => {
@@ -246,11 +373,38 @@ const labourSlice = createSlice({
       })
       .addCase(listLabourContractors.fulfilled, (state, action) => {
         state.isListingContractors = false;
-        state.contractors = extractList(action.payload, "contractors");
+        const payload = action.payload?.data ?? action.payload;
+        const append = Boolean(action.payload?.append);
+        const list = extractList(payload, "contractors");
+        if (append) {
+          const seen = new Set(state.contractors.map((c) => c.id));
+          state.contractors = [
+            ...state.contractors,
+            ...list.filter((c) => !seen.has(c.id)),
+          ];
+        } else {
+          state.contractors = list;
+        }
+        state.contractorsNextCursor =
+          payload?.nextCursor ?? payload?.data?.nextCursor ?? null;
       })
       .addCase(listLabourContractors.rejected, (state, action) => {
         state.isListingContractors = false;
         toast.error(extractApiError(action.payload, "Failed to load contractors"));
+      })
+
+      .addCase(getLabourContractorDetails.pending, (state) => {
+        state.isFetchingContractorDetails = true;
+      })
+      .addCase(getLabourContractorDetails.fulfilled, (state, action) => {
+        state.isFetchingContractorDetails = false;
+        state.contractorDetails = action.payload?.data || action.payload || null;
+      })
+      .addCase(getLabourContractorDetails.rejected, (state, action) => {
+        state.isFetchingContractorDetails = false;
+        toast.error(
+          extractApiError(action.payload, "Failed to load contractor details"),
+        );
       })
 
       .addCase(createLabourContractor.pending, (state) => {
@@ -296,7 +450,20 @@ const labourSlice = createSlice({
       })
       .addCase(listLabours.fulfilled, (state, action) => {
         state.isListingLabours = false;
-        state.labours = extractList(action.payload, "labours");
+        const payload = action.payload?.data ?? action.payload;
+        const append = Boolean(action.payload?.append);
+        const list = extractList(payload, "labours");
+        if (append) {
+          const seen = new Set(state.labours.map((w) => w.id || w.employeeId));
+          state.labours = [
+            ...state.labours,
+            ...list.filter((w) => !seen.has(w.id || w.employeeId)),
+          ];
+        } else {
+          state.labours = list;
+        }
+        state.laboursNextCursor =
+          payload?.nextCursor ?? payload?.data?.nextCursor ?? null;
       })
       .addCase(listLabours.rejected, (state, action) => {
         state.isListingLabours = false;
@@ -431,6 +598,113 @@ const labourSlice = createSlice({
             "Card not found, revoked, or outside your site boundary",
           ),
         );
+      })
+
+      // Onboarding Reminders
+      .addCase(sendLabourOnboardingReminder.pending, (state) => {
+        state.isSendingOnboardingReminder = true;
+      })
+      .addCase(sendLabourOnboardingReminder.fulfilled, (state, action) => {
+        state.isSendingOnboardingReminder = false;
+        const count = Number(
+          action.payload?.recipientCount ??
+            action.payload?.data?.recipientCount ??
+            0,
+        );
+        if (count > 0) {
+          toast.success(`Reminder sent to ${count} Site Engineer(s)`);
+        } else {
+          toast.info("No active Site Engineer assigned to this site");
+        }
+      })
+      .addCase(sendLabourOnboardingReminder.rejected, (state, action) => {
+        state.isSendingOnboardingReminder = false;
+        toast.error(
+          extractApiError(action.payload, "Failed to send onboarding reminder"),
+        );
+      })
+
+      .addCase(sendContractorOnboardingReminder.pending, (state) => {
+        state.isSendingOnboardingReminder = true;
+      })
+      .addCase(sendContractorOnboardingReminder.fulfilled, (state, action) => {
+        state.isSendingOnboardingReminder = false;
+        const count = Number(
+          action.payload?.recipientCount ??
+            action.payload?.data?.recipientCount ??
+            0,
+        );
+        if (count > 0) {
+          toast.success(`Reminder sent to ${count} Site Engineer(s)`);
+        } else {
+          toast.info("No active Site Engineer assigned to this site");
+        }
+      })
+      .addCase(sendContractorOnboardingReminder.rejected, (state, action) => {
+        state.isSendingOnboardingReminder = false;
+        toast.error(
+          extractApiError(action.payload, "Failed to send onboarding reminder"),
+        );
+      })
+
+      // Labour Documents
+      .addCase(listLabourDocuments.pending, (state) => {
+        state.isListingLabourDocuments = true;
+      })
+      .addCase(listLabourDocuments.fulfilled, (state, action) => {
+        state.isListingLabourDocuments = false;
+        const payload = action.payload?.data ?? action.payload ?? {};
+        state.labourDocuments = {
+          items: Array.isArray(payload.items) ? payload.items : [],
+          history: Array.isArray(payload.history) ? payload.history : [],
+        };
+      })
+      .addCase(listLabourDocuments.rejected, (state, action) => {
+        state.isListingLabourDocuments = false;
+        toast.error(extractApiError(action.payload, "Failed to load worker documents"));
+      })
+
+      .addCase(uploadLabourDocument.pending, (state) => {
+        state.isUploadingLabourDocument = true;
+      })
+      .addCase(uploadLabourDocument.fulfilled, (state) => {
+        state.isUploadingLabourDocument = false;
+        toast.success("Document uploaded successfully.");
+      })
+      .addCase(uploadLabourDocument.rejected, (state, action) => {
+        state.isUploadingLabourDocument = false;
+        toast.error(extractApiError(action.payload, "Failed to upload document"));
+      })
+
+      // Contractor Documents
+      .addCase(listContractorDocuments.pending, (state) => {
+        state.isListingContractorDocuments = true;
+      })
+      .addCase(listContractorDocuments.fulfilled, (state, action) => {
+        state.isListingContractorDocuments = false;
+        const payload = action.payload?.data ?? action.payload ?? {};
+        state.contractorDocuments = {
+          items: Array.isArray(payload.items) ? payload.items : [],
+          history: Array.isArray(payload.history) ? payload.history : [],
+        };
+      })
+      .addCase(listContractorDocuments.rejected, (state, action) => {
+        state.isListingContractorDocuments = false;
+        toast.error(
+          extractApiError(action.payload, "Failed to load contractor documents"),
+        );
+      })
+
+      .addCase(uploadContractorDocument.pending, (state) => {
+        state.isUploadingContractorDocument = true;
+      })
+      .addCase(uploadContractorDocument.fulfilled, (state) => {
+        state.isUploadingContractorDocument = false;
+        toast.success("Document uploaded successfully.");
+      })
+      .addCase(uploadContractorDocument.rejected, (state, action) => {
+        state.isUploadingContractorDocument = false;
+        toast.error(extractApiError(action.payload, "Failed to upload document"));
       });
   },
 });
@@ -439,6 +713,7 @@ export const {
   clearLookupCandidates,
   clearScanResult,
   clearLabourDetails,
+  clearContractorDetails,
 } = labourSlice.actions;
 
 export default labourSlice.reducer;

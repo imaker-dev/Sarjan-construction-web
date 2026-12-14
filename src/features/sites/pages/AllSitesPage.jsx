@@ -4,9 +4,11 @@ import { useNavigate } from "react-router-dom";
 
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
 import DataTable from "@components/ui/DataTable";
+import EntityLink from "@components/ui/EntityLink";
 import ListFilterBar from "@components/ui/ListFilterBar";
+import ModalAction from "@components/ui/ModalAction";
 
-import { listSites } from "@store/slices/site.slice";
+import { deleteSite, listSites } from "@store/slices/site.slice";
 import { listProjects } from "@store/slices/project.slice";
 import { useAccess } from "@hooks/useAccess";
 import { PERMISSIONS } from "@constants/permissions";
@@ -16,7 +18,8 @@ import { IconMapPin } from "@tabler/icons-react";
 import { formatDate } from "@utils/date.utils";
 import { extractList } from "@utils/api.utils";
 import { formatText } from "@utils/text.utils";
-import { Plus, Eye } from "lucide-react";
+import { Plus, Eye, Trash2 } from "lucide-react";
+import { handleResponse } from "@utils/async.utils";
 
 const AllSitesPage = () => {
   const dispatch = useDispatch();
@@ -46,6 +49,8 @@ const AllSitesPage = () => {
   }, [dispatch, projects.length]);
 
   const canCreateSite = can({ permissions: [PERMISSIONS.SITE.CREATE] });
+  const canArchiveSite = can({ permissions: [PERMISSIONS.SITE.STATUS] });
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const projectById = useMemo(() => {
     const map = new Map();
@@ -134,7 +139,9 @@ const AllSitesPage = () => {
       render: (row) => (
         <div className="min-w-[190px]">
           <p className="font-semibold text-slate-800 dark:text-slate-100">
-            {row.name || "Untitled Site"}
+            <EntityLink type="site" id={row.id}>
+              {row.name || "Untitled Site"}
+            </EntityLink>
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             {row.code || "—"}
@@ -151,7 +158,13 @@ const AllSitesPage = () => {
         return (
           <div className="min-w-[170px]">
             <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-              {project?.name || "—"}
+              {project?.name ? (
+                <EntityLink type="project" id={row.projectId}>
+                  {project.name}
+                </EntityLink>
+              ) : (
+                "—"
+              )}
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {project?.code || "—"}
@@ -291,6 +304,17 @@ const AllSitesPage = () => {
             icon: Eye,
             onClick: (row) => navigate(`${ROUTES.SITES.DETAILS}?siteId=${row.id}`),
           },
+          ...(canArchiveSite
+            ? [
+                {
+                  label: "Archive Site",
+                  icon: Trash2,
+                  danger: true,
+                  hidden: (row) => row.status === "ARCHIVED",
+                  onClick: (row) => setDeleteTarget(row),
+                },
+              ]
+            : []),
         ]}
         loading={isCompanyAdmin ? isListingSites : isGettingProjectDetails}
         empty={{
@@ -301,6 +325,41 @@ const AllSitesPage = () => {
             : "Sites you create will show up here.",
         }}
       />
+
+      <ModalAction
+        id="delete-site-confirmation"
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onSubmit={async () => {
+          if (!deleteTarget?.id) return;
+          await handleResponse(
+            dispatch(
+              deleteSite({
+                id: deleteTarget.id,
+                expectedVersion: deleteTarget.version,
+              }),
+            ),
+            () => setDeleteTarget(null),
+          );
+        }}
+        title="Archive Site"
+        desc="Are you sure you want to archive this site?"
+        icon={Trash2}
+        theme="danger"
+        submitText="Archive Site"
+        loadingText="Archiving..."
+        submitDisabled={!deleteTarget}
+        cancelText="Cancel"
+      >
+        <div className="rounded-xl border border-border bg-muted/30 p-4">
+          <p className="text-sm font-semibold text-foreground">
+            {deleteTarget?.name}
+          </p>
+          <p className="mt-0.5 text-xs font-mono text-muted-foreground">
+            {deleteTarget?.code}
+          </p>
+        </div>
+      </ModalAction>
     </div>
   );
 };

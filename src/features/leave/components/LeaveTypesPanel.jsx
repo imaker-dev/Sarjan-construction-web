@@ -47,9 +47,7 @@ export default function LeaveTypesPanel() {
       description: isEdit ? modalTarget.description || "" : "",
     },
     validationSchema: Yup.object({
-      code: isEdit
-        ? Yup.string().nullable()
-        : Yup.string().trim().max(20, "Max 20 chars").required("Code is required"),
+      code: Yup.string().nullable().max(20, "Max 20 chars"),
       name: Yup.string().trim().required("Name is required"),
     }),
     onSubmit: async (values, { resetForm }) => {
@@ -66,9 +64,10 @@ export default function LeaveTypesPanel() {
             })
           ).unwrap();
         } else {
+          const trimmedCode = values.code.trim().toUpperCase();
           await dispatch(
             createLeaveType({
-              code: values.code.trim().toUpperCase(),
+              ...(trimmedCode ? { code: trimmedCode } : {}),
               name: values.name.trim(),
               ...(values.description.trim() ? { description: values.description.trim() } : {}),
               ...(values.leaveType ? { leaveType: values.leaveType } : {}),
@@ -193,27 +192,28 @@ export default function LeaveTypesPanel() {
       >
         <form onSubmit={formik.handleSubmit} className="space-y-4 p-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <InputField
-              id="ltCode"
-              name="code"
-              label="Code"
-              required={!isEdit}
-              disabled={isEdit}
-              placeholder="e.g. CL"
-              value={formik.values.code}
-              onChange={formik.handleChange}
-              error={formik.touched.code && formik.errors.code}
-            />
-            <InputField
-              id="ltName"
-              name="name"
-              label="Name"
-              required
-              placeholder="e.g. Casual Leave"
-              value={formik.values.name}
-              onChange={formik.handleChange}
-              error={formik.touched.name && formik.errors.name}
-            />
+            {isEdit && (
+              <InputField
+                id="ltCode"
+                name="code"
+                label="Code"
+                disabled
+                value={formik.values.code}
+                onChange={formik.handleChange}
+              />
+            )}
+            <div className={isEdit ? "" : "sm:col-span-2"}>
+              <InputField
+                id="ltName"
+                name="name"
+                label="Name"
+                required
+                placeholder="e.g. Casual Leave"
+                value={formik.values.name}
+                onChange={formik.handleChange}
+                error={formik.touched.name && formik.errors.name}
+              />
+            </div>
           </div>
           {!isEdit && (
             <SelectField

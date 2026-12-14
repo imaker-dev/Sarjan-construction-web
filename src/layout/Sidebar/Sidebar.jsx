@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import SidebarLinkGroup from "./SidebarLinkGroup";
 import SidebarFooter from "./SidebarFooter";
@@ -10,7 +11,12 @@ import useAccess from "@hooks/useAccess";
 
 function Sidebar({ mobileOpen, setMobileOpen, collapsed, onLogout }) {
   const { pathname } = useLocation();
-  const { can } = useAccess();
+  const { can, user } = useAccess();
+  const companyLogoUrl = user?.company?.logoUrl || null;
+  const companyName = user?.company?.name || APP_CONFIG.APP_NAME;
+  const [failedLogoUrl, setFailedLogoUrl] = useState(null);
+  const resolvedLogoSrc =
+    companyLogoUrl && failedLogoUrl !== companyLogoUrl ? companyLogoUrl : null;
   const {
     financeWalletPending,
     siteWalletPending,
@@ -70,21 +76,29 @@ function Sidebar({ mobileOpen, setMobileOpen, collapsed, onLogout }) {
           <NavLink to="/" className="flex items-center overflow-hidden">
             {/* Collapsed icon - desktop only */}
             <img
-              src={APP_CONFIG.LOGO_ICON}
-              alt={`${APP_CONFIG.APP_NAME} logo`}
+              src={resolvedLogoSrc || APP_CONFIG.LOGO_ICON}
+              alt={`${companyName} logo`}
+              onError={() => {
+                if (companyLogoUrl) setFailedLogoUrl(companyLogoUrl);
+              }}
               className={`shrink-0 object-contain transition-all duration-300 ${collapsed
-                ? "hidden w-11 opacity-0 lg:block lg:opacity-100"
+                ? "hidden max-h-10 w-11 opacity-0 lg:block lg:opacity-100"
                 : "hidden w-0 opacity-0"
                 }`}
             />
 
             {/* Full logo */}
             <img
-              src={APP_CONFIG.LOGO}
-              alt={`${APP_CONFIG.APP_NAME} logo`}
-              className={`h-auto object-contain transition-all duration-300 ${collapsed
+              src={resolvedLogoSrc || APP_CONFIG.LOGO}
+              alt={`${companyName} logo`}
+              onError={() => {
+                if (companyLogoUrl) setFailedLogoUrl(companyLogoUrl);
+              }}
+              className={`max-h-12 object-contain transition-all duration-300 ${collapsed
                 ? "w-32 opacity-100 lg:w-0 lg:opacity-0"
-                : "w-48 opacity-100"
+                : resolvedLogoSrc
+                  ? "max-w-[180px] opacity-100"
+                  : "w-48 opacity-100"
                 }`}
             />
           </NavLink>

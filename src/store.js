@@ -19,6 +19,9 @@ import scheduleSlice from './store/slices/schedule.slice';
 import leaveSlice from './store/slices/leave.slice';
 import walletSlice from './store/slices/wallet.slice';
 import labourSlice from './store/slices/labour.slice';
+import tvtSlice from './store/slices/tvt.slice';
+import sequenceSlice from './store/slices/sequence.slice';
+import safetySlice from './store/slices/safety.slice';
 
 const reducer = {
   auth: authSlice,
@@ -41,6 +44,9 @@ const reducer = {
   leave: leaveSlice,
   wallet: walletSlice,
   labour: labourSlice,
+  tvt: tvtSlice,
+  sequence: sequenceSlice,
+  safety: safetySlice,
 };
 
 const store = configureStore({

@@ -17,6 +17,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { handleResponse } from "@utils/async.utils";
 import AssignEmployeeRoleModal from "../components/AssignEmployeeRoleModal";
 import { listProjects } from "@store/slices/project.slice";
+import { listSites } from "@store/slices/site.slice";
+import { extractList } from "@utils/api.utils";
 import { formatText } from "@utils/text.utils";
 import { formatDate } from "@utils/date.utils";
 import ModalAction from "@components/ui/ModalAction";
@@ -54,6 +56,7 @@ const EmployeeRoleAssignmentPage = () => {
   const { projectsData, isListingProjects } = useSelector(
     (state) => state.project,
   );
+  const { sitesData, isListingSites } = useSelector((state) => state.site);
 
   // --------------------------------------------------
   // Fetch Employee Roles
@@ -75,6 +78,7 @@ const EmployeeRoleAssignmentPage = () => {
   useEffect(() => {
     dispatch(getAllHeadOffices());
     dispatch(listProjects());
+    dispatch(listSites());
   }, [dispatch]);
 
   // --------------------------------------------------
@@ -268,9 +272,11 @@ const EmployeeRoleAssignmentPage = () => {
         roles={EMPLOYEE_ROLES}
         headOffices={headOfficesData}
         projects={projectsData}
+        sites={extractList(sitesData)}
         loading={isAssigningEmployeeRole}
         headOfficesLoading={isListingHeadOffices}
         projectsLoading={isListingProjects}
+        sitesLoading={isListingSites}
         onSubmit={handleAssignRole}
       />
 

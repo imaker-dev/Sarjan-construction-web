@@ -1,6 +1,7 @@
 
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import companyApi from "@store/api/company.api";
+import { extractApiError } from "@utils/error.handlers";
 import { toast } from "sonner";
 
 // ----------------------------------------------------------------------
@@ -85,6 +86,42 @@ export const updateCompanyDelegations = createAsyncThunk(
   },
 );
 
+export const getOrgCompany = createAsyncThunk(
+  "company/getOrgCompany",
+  async (_, { rejectWithValue }) => {
+    try {
+      const res = await companyApi.getOrgCompanyApi();
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
+export const uploadCompanyLogo = createAsyncThunk(
+  "company/uploadCompanyLogo",
+  async (formData, { rejectWithValue }) => {
+    try {
+      const res = await companyApi.uploadCompanyLogoApi(formData);
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
+export const deleteCompanyLogo = createAsyncThunk(
+  "company/deleteCompanyLogo",
+  async (_, { rejectWithValue }) => {
+    try {
+      const res = await companyApi.deleteCompanyLogoApi();
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
 // ----------------------------------------------------------------------
 // Initial State
 // ----------------------------------------------------------------------
@@ -93,6 +130,7 @@ const initialState = {
   companiesData: [],
   companyDetails: null,
   delegations: null,
+  orgCompany: null,
 
   isListingCompanies: false,
   isCreatingCompany: false,
@@ -102,6 +140,8 @@ const initialState = {
   isUpdatingCompanyStatus: false,
   isLoadingDelegations: false,
   isUpdatingDelegations: false,
+  isLoadingOrgCompany: false,
+  isUpdatingCompanyLogo: false,
 };
 
 // ----------------------------------------------------------------------
@@ -257,6 +297,58 @@ const companySlice = createSlice({
       .addCase(updateCompanyDelegations.rejected, (state, action) => {
         state.isUpdatingDelegations = false;
         toast.error(action.payload?.message || "Failed to update delegation settings");
+      })
+
+      // Org Company Profile & Logo
+      .addCase(getOrgCompany.pending, (state) => {
+        state.isLoadingOrgCompany = true;
+      })
+      .addCase(getOrgCompany.fulfilled, (state, action) => {
+        state.isLoadingOrgCompany = false;
+        state.orgCompany = action.payload?.data || action.payload || null;
+      })
+      .addCase(getOrgCompany.rejected, (state, action) => {
+        state.isLoadingOrgCompany = false;
+        toast.error(extractApiError(action.payload, "Failed to load company profile"));
+      })
+
+      .addCase(uploadCompanyLogo.pending, (state) => {
+        state.isUpdatingCompanyLogo = true;
+      })
+      .addCase(uploadCompanyLogo.fulfilled, (state, action) => {
+        state.isUpdatingCompanyLogo = false;
+        const payload = action.payload?.data || action.payload || {};
+        if (state.orgCompany) {
+          state.orgCompany = {
+            ...state.orgCompany,
+            logoDocumentId: payload.logoDocumentId ?? null,
+            logoUrl: payload.logoUrl ?? null,
+          };
+        }
+        toast.success("Company logo updated successfully.");
+      })
+      .addCase(uploadCompanyLogo.rejected, (state, action) => {
+        state.isUpdatingCompanyLogo = false;
+        toast.error(extractApiError(action.payload, "Failed to upload company logo"));
+      })
+
+      .addCase(deleteCompanyLogo.pending, (state) => {
+        state.isUpdatingCompanyLogo = true;
+      })
+      .addCase(deleteCompanyLogo.fulfilled, (state) => {
+        state.isUpdatingCompanyLogo = false;
+        if (state.orgCompany) {
+          state.orgCompany = {
+            ...state.orgCompany,
+            logoDocumentId: null,
+            logoUrl: null,
+          };
+        }
+        toast.success("Company logo removed.");
+      })
+      .addCase(deleteCompanyLogo.rejected, (state, action) => {
+        state.isUpdatingCompanyLogo = false;
+        toast.error(extractApiError(action.payload, "Failed to remove company logo"));
       });
   },
 });

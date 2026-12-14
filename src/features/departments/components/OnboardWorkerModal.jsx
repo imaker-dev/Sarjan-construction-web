@@ -40,7 +40,7 @@ export default function OnboardWorkerModal({
       emergencyContactPhone: "",
     },
     validationSchema: Yup.object({
-      employeeCode: Yup.string().trim().max(40, "Max 40 characters").required("Employee code is required"),
+      employeeCode: Yup.string().trim().max(40, "Max 40 characters"),
       displayName: Yup.string().trim().max(200, "Max 200 characters").required("Full name is required"),
       engagementType: Yup.string().required("Engagement type is required"),
       contactEmail: Yup.string().trim().email("Invalid email format").nullable(),
@@ -62,8 +62,9 @@ export default function OnboardWorkerModal({
       ),
     }),
     onSubmit: async (values, { resetForm }) => {
+      const trimmedCode = values.employeeCode.trim();
       const payload = {
-        employeeCode: values.employeeCode.trim(),
+        ...(trimmedCode ? { employeeCode: trimmedCode } : {}),
         displayName: values.displayName.trim(),
         engagementType: values.engagementType,
         ...(values.designation.trim() ? { designation: values.designation.trim() } : {}),
@@ -105,16 +106,6 @@ export default function OnboardWorkerModal({
     >
       <form onSubmit={formik.handleSubmit} className="space-y-4 p-6">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <InputField
-            id="employeeCode"
-            name="employeeCode"
-            label="Employee Code"
-            required
-            placeholder="e.g. WRK-104"
-            value={formik.values.employeeCode}
-            onChange={formik.handleChange}
-            error={formik.touched.employeeCode && formik.errors.employeeCode}
-          />
           <InputField
             id="displayName"
             name="displayName"

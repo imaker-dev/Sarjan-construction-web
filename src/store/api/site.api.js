@@ -46,8 +46,25 @@ export default false
         return Api.get(`/org/sites/${id}/documents`, { params });
       },
 
+      uploadSiteDocumentApi: ({ id, formData }) => {
+        return Api.post(`/org/sites/${id}/documents/upload`, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+      },
+
       linkSiteDocumentApi: ({ id, values }) => {
         return Api.post(`/org/sites/${id}/documents`, values);
+      },
+
+      updateSiteDocumentApi: ({ id, linkId, values }) => {
+        return Api.patch(`/org/sites/${id}/documents/${linkId}`, values);
+      },
+
+      downloadSiteDocumentApi: ({ id, linkId, disposition = "attachment" }) => {
+        return Api.get(`/org/sites/${id}/documents/${linkId}/download`, {
+          params: { disposition },
+          responseType: "blob",
+        });
       },
 
       getSiteActivityApi: (id, params = {}) => {

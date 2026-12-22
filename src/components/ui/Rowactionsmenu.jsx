@@ -156,7 +156,7 @@ export default function RowActionsMenu({ row, actions, label = "Row actions" }) 
                   <button
                     type="button"
                     role="menuitem"
-                    disabled={disabled}
+                    disabled={typeof disabled === "function" ? Boolean(disabled(row)) : Boolean(disabled)}
                     onClick={() => {
                       close();
                       onClick?.(row);

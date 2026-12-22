@@ -51,8 +51,25 @@ export default false
         return Api.get(`/org/projects/${id}/documents`, { params });
       },
 
+      uploadProjectDocumentApi: ({ id, formData }) => {
+        return Api.post(`/org/projects/${id}/documents/upload`, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+      },
+
       linkProjectDocumentApi: ({ id, values }) => {
         return Api.post(`/org/projects/${id}/documents`, values);
+      },
+
+      updateProjectDocumentApi: ({ id, linkId, values }) => {
+        return Api.patch(`/org/projects/${id}/documents/${linkId}`, values);
+      },
+
+      downloadProjectDocumentApi: ({ id, linkId, disposition = "attachment" }) => {
+        return Api.get(`/org/projects/${id}/documents/${linkId}/download`, {
+          params: { disposition },
+          responseType: "blob",
+        });
       },
 
       getProjectActivityApi: (id, params = {}) => {

@@ -798,6 +798,7 @@ const ProjectScopedSection = ({ projectId }) => {
 
   const canSuspend = can({ permissions: [PERMISSIONS.EMPLOYEE.MEMBER_MANAGE] });
   const canExit = can({ permissions: [PERMISSIONS.EMPLOYEE.MEMBER_MANAGE] });
+  const canUploadDocs = can({ permissions: [PERMISSIONS.DOCUMENT.UPLOAD] });
   const canLinkDocs = can({ permissions: [PERMISSIONS.DOCUMENT.LINK] });
 
   return (
@@ -830,7 +831,12 @@ const ProjectScopedSection = ({ projectId }) => {
         />
       )}
       {tab === "documents" && (
-        <ScopedDocumentsPanel scopeType="PROJECT" scopeId={projectId} canLink={canLinkDocs} />
+        <ScopedDocumentsPanel
+          scopeType="PROJECT"
+          scopeId={projectId}
+          canUpload={canUploadDocs}
+          canLink={canLinkDocs}
+        />
       )}
       {tab === "activity" && <ScopedActivityFeed scopeType="PROJECT" scopeId={projectId} />}
     </div>

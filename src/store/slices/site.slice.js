@@ -40,11 +40,35 @@ export const fetchSiteDocuments = createAsyncThunk(
   },
 );
 
+export const uploadSiteDocument = createAsyncThunk(
+  "site/uploadSiteDocument",
+  async ({ siteId, formData }, { rejectWithValue }) => {
+    try {
+      const res = await siteApi.uploadSiteDocumentApi({ id: siteId, formData });
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
 export const linkSiteDocument = createAsyncThunk(
   "site/linkSiteDocument",
   async ({ siteId, values }, { rejectWithValue }) => {
     try {
       const res = await siteApi.linkSiteDocumentApi({ id: siteId, values });
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
+export const updateSiteDocument = createAsyncThunk(
+  "site/updateSiteDocument",
+  async ({ siteId, linkId, values }, { rejectWithValue }) => {
+    try {
+      const res = await siteApi.updateSiteDocumentApi({ id: siteId, linkId, values });
       return res.data;
     } catch (err) {
       return rejectWithValue(err);
@@ -303,20 +327,35 @@ const siteSlice = createSlice({
       })
 
       .addMatcher(
-        isAnyOf(executeSiteWorkforceAction.pending, linkSiteDocument.pending),
+        isAnyOf(
+          executeSiteWorkforceAction.pending,
+          uploadSiteDocument.pending,
+          linkSiteDocument.pending,
+          updateSiteDocument.pending,
+        ),
         (state) => {
           state.isMutatingSiteScope = true;
         },
       )
       .addMatcher(
-        isAnyOf(executeSiteWorkforceAction.fulfilled, linkSiteDocument.fulfilled),
+        isAnyOf(
+          executeSiteWorkforceAction.fulfilled,
+          uploadSiteDocument.fulfilled,
+          linkSiteDocument.fulfilled,
+          updateSiteDocument.fulfilled,
+        ),
         (state) => {
           state.isMutatingSiteScope = false;
           toast.success("Action completed successfully.");
         },
       )
       .addMatcher(
-        isAnyOf(executeSiteWorkforceAction.rejected, linkSiteDocument.rejected),
+        isAnyOf(
+          executeSiteWorkforceAction.rejected,
+          uploadSiteDocument.rejected,
+          linkSiteDocument.rejected,
+          updateSiteDocument.rejected,
+        ),
         (state, action) => {
           state.isMutatingSiteScope = false;
           toast.error(extractApiError(action.payload, "Operation failed"));

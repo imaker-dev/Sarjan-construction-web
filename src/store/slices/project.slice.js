@@ -40,11 +40,35 @@ export const fetchProjectDocuments = createAsyncThunk(
   },
 );
 
+export const uploadProjectDocument = createAsyncThunk(
+  "project/uploadProjectDocument",
+  async ({ projectId, formData }, { rejectWithValue }) => {
+    try {
+      const res = await projectApi.uploadProjectDocumentApi({ id: projectId, formData });
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
 export const linkProjectDocument = createAsyncThunk(
   "project/linkProjectDocument",
   async ({ projectId, values }, { rejectWithValue }) => {
     try {
       const res = await projectApi.linkProjectDocumentApi({ id: projectId, values });
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
+export const updateProjectDocument = createAsyncThunk(
+  "project/updateProjectDocument",
+  async ({ projectId, linkId, values }, { rejectWithValue }) => {
+    try {
+      const res = await projectApi.updateProjectDocumentApi({ id: projectId, linkId, values });
       return res.data;
     } catch (err) {
       return rejectWithValue(err);
@@ -307,20 +331,35 @@ const projectSlice = createSlice({
       })
 
       .addMatcher(
-        isAnyOf(executeProjectWorkforceAction.pending, linkProjectDocument.pending),
+        isAnyOf(
+          executeProjectWorkforceAction.pending,
+          uploadProjectDocument.pending,
+          linkProjectDocument.pending,
+          updateProjectDocument.pending,
+        ),
         (state) => {
           state.isMutatingProjectScope = true;
         },
       )
       .addMatcher(
-        isAnyOf(executeProjectWorkforceAction.fulfilled, linkProjectDocument.fulfilled),
+        isAnyOf(
+          executeProjectWorkforceAction.fulfilled,
+          uploadProjectDocument.fulfilled,
+          linkProjectDocument.fulfilled,
+          updateProjectDocument.fulfilled,
+        ),
         (state) => {
           state.isMutatingProjectScope = false;
           toast.success("Action completed successfully.");
         },
       )
       .addMatcher(
-        isAnyOf(executeProjectWorkforceAction.rejected, linkProjectDocument.rejected),
+        isAnyOf(
+          executeProjectWorkforceAction.rejected,
+          uploadProjectDocument.rejected,
+          linkProjectDocument.rejected,
+          updateProjectDocument.rejected,
+        ),
         (state, action) => {
           state.isMutatingProjectScope = false;
           toast.error(extractApiError(action.payload, "Operation failed"));

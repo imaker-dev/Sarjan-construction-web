@@ -44,6 +44,7 @@ export const PERMISSIONS = {
 
   DOCUMENT: {
     READ: "DOCUMENT_READ",
+    UPLOAD: "DOCUMENT_UPLOAD",
     LINK: "DOCUMENT_LINK",
   },
 

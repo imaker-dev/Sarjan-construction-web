@@ -64,6 +64,7 @@ export default function SiteDetailsPage() {
 
   const canSuspend = can({ permissions: [PERMISSIONS.EMPLOYEE.MEMBER_MANAGE] });
   const canExit = can({ permissions: [PERMISSIONS.EMPLOYEE.MEMBER_MANAGE] });
+  const canUploadDocs = can({ permissions: [PERMISSIONS.DOCUMENT.UPLOAD] });
   const canLinkDocs = can({ permissions: [PERMISSIONS.DOCUMENT.LINK] });
   const canCreateDept = can({ permissions: [PERMISSIONS.DEPARTMENT.CONFIGURE] });
   const canRecordAttendance = can({ permissions: [PERMISSIONS.ATTENDANCE.RECORD] });
@@ -326,7 +327,12 @@ export default function SiteDetailsPage() {
       {activeTab === "kiosk" && canUseKiosk && <SiteKioskPanel site={site} />}
 
       {activeTab === "documents" && (
-        <ScopedDocumentsPanel scopeType="SITE" scopeId={siteId} canLink={canLinkDocs} />
+        <ScopedDocumentsPanel
+          scopeType="SITE"
+          scopeId={siteId}
+          canUpload={canUploadDocs}
+          canLink={canLinkDocs}
+        />
       )}
 
       {activeTab === "activity" && <ScopedActivityFeed scopeType="SITE" scopeId={siteId} />}

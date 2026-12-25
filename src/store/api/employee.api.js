@@ -70,6 +70,14 @@ export default false
         );
       },
 
+      bulkUpdateEmployeeOperationsStatusApi: ({ id, values }) => {
+        return Api.post(`/employees/${id}/operations/bulk-status`, values);
+      },
+
+      getEmployeeOperationsAuditApi: ({ id, params = {} }) => {
+        return Api.get(`/employees/${id}/operations/audit`, { params });
+      },
+
       // Employee Document APIs
       getEmployeeDocumentsApi: (id) => {
         return Api.get(`/employees/${id}/documents`);

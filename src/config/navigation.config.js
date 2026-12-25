@@ -21,6 +21,12 @@ import {
   IconBuildingBank,
   IconUsersGroup,
   IconAlertTriangle,
+  IconTractor,
+  IconCategory,
+  IconTruckDelivery,
+  IconHeartbeat,
+  IconCalendarEvent,
+  IconCertificate,
 } from "@tabler/icons-react";
 
 export const NAV_CONFIG = [
@@ -209,6 +215,57 @@ export const NAV_CONFIG = [
           PERMISSIONS.PROJECT.READ,
           PERMISSIONS.SITE.READ,
           PERMISSIONS.EMPLOYEE.READ,
+        ],
+      },
+    ],
+  },
+
+  {
+    section: "MACHINERY",
+    items: [
+      {
+        title: "Machines",
+        icon: IconTractor,
+        path: ROUTES.MACHINERY.ROOT,
+        permissions: [PERMISSIONS.MACHINERY.MACHINE_READ],
+      },
+      {
+        title: "Providers",
+        icon: IconTruckDelivery,
+        path: ROUTES.MACHINERY.PROVIDERS,
+        permissions: [PERMISSIONS.MACHINERY.PROVIDER_READ, PERMISSIONS.MACHINERY.PROVIDER_MANAGE],
+      },
+      {
+        title: "Categories & Doc Types",
+        icon: IconCategory,
+        path: ROUTES.MACHINERY.CATEGORIES,
+        permissions: [PERMISSIONS.MACHINERY.CATEGORY_READ, PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE],
+      },
+      {
+        title: "Machine Health",
+        icon: IconHeartbeat,
+        path: ROUTES.MACHINERY.HEALTH,
+        permissions: [
+          PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE,
+          PERMISSIONS.MACHINERY.MACHINE_READ,
+        ],
+      },
+      {
+        title: "Inspections & Plans",
+        icon: IconCalendarEvent,
+        path: ROUTES.MACHINERY.INSPECTIONS,
+        permissions: [
+          PERMISSIONS.MACHINERY.MACHINE_READ,
+          PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE,
+        ],
+      },
+      {
+        title: "Competency & Clearance",
+        icon: IconCertificate,
+        path: ROUTES.MACHINERY.COMPETENCY_CLEARANCE,
+        permissions: [
+          PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE,
+          PERMISSIONS.MACHINERY.MACHINE_READ,
         ],
       },
     ],

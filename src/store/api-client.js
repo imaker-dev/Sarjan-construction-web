@@ -35,7 +35,7 @@ axiosInstance.interceptors.request.use(
           config.url === "/operations" ||
           config.url.startsWith("/operations")));
 
-    if (companyId ) {
+    if (companyId && !isPlatformRoute) {
       config.headers["x-company-id"] = companyId;
     }
 

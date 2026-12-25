@@ -66,6 +66,14 @@ const AllLaboursPage = lazyLoad(() => import("@features/labour/pages/AllLaboursP
 const LabourDetailsPage = lazyLoad(() => import("@features/labour/pages/LabourDetailsPage"));
 const ContractorsListPage = lazyLoad(() => import("@features/labour/pages/ContractorsListPage"));
 const ContractorDetailsPage = lazyLoad(() => import("@features/labour/pages/ContractorDetailsPage"));
+const MachinesListPage = lazyLoad(() => import("@features/machinery/pages/MachinesListPage"));
+const CreateEditMachinePage = lazyLoad(() => import("@features/machinery/pages/CreateEditMachinePage"));
+const MachineDetailsPage = lazyLoad(() => import("@features/machinery/pages/MachineDetailsPage"));
+const MachinerySetupPage = lazyLoad(() => import("@features/machinery/pages/MachinerySetupPage"));
+const MachineryProvidersPage = lazyLoad(() => import("@features/machinery/pages/MachineryProvidersPage"));
+const MachineHealthPage = lazyLoad(() => import("@features/machinery/health/MachineHealthPage"));
+const InspectionsPlansPage = lazyLoad(() => import("@features/machinery/pages/InspectionsPlansPage"));
+const CompetencyClearancePage = lazyLoad(() => import("@features/machinery/pages/CompetencyClearancePage"));
 
 
 /* -------------------------------------------------------------------------- */
@@ -98,10 +106,10 @@ export const privateRouteConfig = [
   { path: ROUTES.PROFILE.ROOT, element: MyProfilePage },
 
   // platform admin Routes
-  { path: ROUTES.PLATFORM.COMPANIES, element: CompaniesListPage },
+  { path: ROUTES.PLATFORM.COMPANIES, element: CompaniesListPage, roles: [ROLES.PLATFORM_ADMIN] },
   // { path: ROUTES.PLATFORM.COMPANY_CREATE, element: CreateCompanyPage },
-  { path: ROUTES.PLATFORM.COMPANY_DETAILS, element: CompanyDetailsPage },
-  { path: ROUTES.PLATFORM.OPERATIONS, element: MasterOperationsPage },
+  { path: ROUTES.PLATFORM.COMPANY_DETAILS, element: CompanyDetailsPage, roles: [ROLES.PLATFORM_ADMIN] },
+  { path: ROUTES.PLATFORM.OPERATIONS, element: MasterOperationsPage, roles: [ROLES.PLATFORM_ADMIN] },
 
   // Company Routes
   { path: ROUTES.COMPANIES.ROOT, element: AllCompaniesPage, roles: [ROLES.PLATFORM_ADMIN], },
@@ -193,5 +201,16 @@ export const privateRouteConfig = [
   { path: ROUTES.LABOUR.DETAILS, element: LabourDetailsPage, permissions: [PERMISSIONS.EMPLOYEE.READ, PERMISSIONS.SITE.READ, PERMISSIONS.EMPLOYEE_RECORDS.DIRECTORY_VIEW] },
   { path: ROUTES.LABOUR.CONTRACTORS, element: ContractorsListPage, permissions: [PERMISSIONS.EMPLOYEE.MANAGE, PERMISSIONS.COMPANY.UPDATE, PERMISSIONS.LABOUR.CONTRACTOR_VIEW, PERMISSIONS.LABOUR.FINANCE_CONTRACTOR_READ, PERMISSIONS.EMPLOYEE_RECORDS.DIRECTORY_VIEW, PERMISSIONS.PROJECT.READ, PERMISSIONS.SITE.READ, PERMISSIONS.EMPLOYEE.READ] },
   { path: ROUTES.LABOUR.CONTRACTOR_DETAILS, element: ContractorDetailsPage, permissions: [PERMISSIONS.EMPLOYEE.MANAGE, PERMISSIONS.COMPANY.UPDATE, PERMISSIONS.LABOUR.CONTRACTOR_VIEW, PERMISSIONS.LABOUR.FINANCE_CONTRACTOR_READ, PERMISSIONS.EMPLOYEE_RECORDS.DIRECTORY_VIEW, PERMISSIONS.PROJECT.READ, PERMISSIONS.SITE.READ, PERMISSIONS.EMPLOYEE.READ] },
+
+  // Machinery & Machine Health Routes
+  { path: ROUTES.MACHINERY.ROOT, element: MachinesListPage, permissions: [PERMISSIONS.MACHINERY.MACHINE_READ] },
+  { path: ROUTES.MACHINERY.CREATE, element: CreateEditMachinePage, permissions: [PERMISSIONS.MACHINERY.MACHINE_CREATE] },
+  { path: ROUTES.MACHINERY.EDIT, element: CreateEditMachinePage, permissions: [PERMISSIONS.MACHINERY.MACHINE_MANAGE] },
+  { path: ROUTES.MACHINERY.DETAILS, element: MachineDetailsPage, permissions: [PERMISSIONS.MACHINERY.MACHINE_READ] },
+  { path: ROUTES.MACHINERY.CATEGORIES, element: MachinerySetupPage, permissions: [PERMISSIONS.MACHINERY.CATEGORY_READ, PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE] },
+  { path: ROUTES.MACHINERY.PROVIDERS, element: MachineryProvidersPage, permissions: [PERMISSIONS.MACHINERY.PROVIDER_READ, PERMISSIONS.MACHINERY.PROVIDER_MANAGE] },
+  { path: ROUTES.MACHINERY.HEALTH, element: MachineHealthPage, permissions: [PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE, PERMISSIONS.MACHINERY.MACHINE_READ] },
+  { path: ROUTES.MACHINERY.INSPECTIONS, element: InspectionsPlansPage, permissions: [PERMISSIONS.MACHINERY.MACHINE_READ, PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE] },
+  { path: ROUTES.MACHINERY.COMPETENCY_CLEARANCE, element: CompetencyClearancePage, permissions: [PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE, PERMISSIONS.MACHINERY.MACHINE_READ] },
 
 ];

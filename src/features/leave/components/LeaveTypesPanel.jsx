@@ -143,7 +143,9 @@ export default function LeaveTypesPanel() {
         hidden: (t) => t.status === "ARCHIVED",
         onClick: async (t) => {
           try {
-            await dispatch(archiveLeaveType(t.id)).unwrap();
+            await dispatch(
+              archiveLeaveType({ id: t.id, expectedVersion: t.version ?? 0 })
+            ).unwrap();
             loadTypes();
           } catch {
             // handled

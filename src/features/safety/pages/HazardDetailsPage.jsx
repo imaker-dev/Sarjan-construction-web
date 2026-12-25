@@ -283,9 +283,9 @@ export default function HazardDetailsPage() {
             title: editValues.title.trim(),
             description: editValues.description.trim(),
             severity: editValues.severity,
-            location: editValues.location.trim() || null,
-            floor: editValues.floor.trim() || null,
-            zone: editValues.zone.trim() || null,
+            ...(editValues.location.trim() ? { location: editValues.location.trim() } : {}),
+            ...(editValues.floor.trim() ? { floor: editValues.floor.trim() } : {}),
+            ...(editValues.zone.trim() ? { zone: editValues.zone.trim() } : {}),
             expectedVersion: h.version ?? 0,
           },
         }),
@@ -354,9 +354,7 @@ export default function HazardDetailsPage() {
           siteId: h.siteId,
           hazardId,
           title: capaValues.title.trim(),
-          ...(capaValues.description.trim()
-            ? { description: capaValues.description.trim() }
-            : {}),
+          description: capaValues.description.trim() || capaValues.title.trim(),
           priority: capaValues.priority,
           ...(capaValues.dueDate ? { dueDate: capaValues.dueDate } : {}),
           ...(capaValues.assignedToEmployeeId
@@ -384,7 +382,10 @@ export default function HazardDetailsPage() {
       dispatch(
         escalateSafetyAction({
           id: actionRow.id,
-          values: { expectedVersion: actionRow.version ?? 0 },
+          values: {
+            expectedVersion: actionRow.version ?? 0,
+            reason: "Escalated for immediate management attention",
+          },
         }),
       ),
       () => dispatch(listSafetyActions({ siteId: h.siteId, limit: 50 })),

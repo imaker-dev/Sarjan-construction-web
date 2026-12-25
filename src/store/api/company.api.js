@@ -13,8 +13,10 @@ export default false
         return Api.post("/platform/companies", values);
       },
 
-      reissueCompanyClaimTokenApi: (companyId) => {
-        return Api.post(`/platform/companies/${companyId}/claim-token`,{});
+      reissueCompanyClaimTokenApi: ({ companyId, adminPrincipalId }) => {
+        return Api.post(`/platform/companies/${companyId}/claim-token`, {
+          adminPrincipalId,
+        });
       },
 
       getCompanyDetailsApi: (companyId) => {

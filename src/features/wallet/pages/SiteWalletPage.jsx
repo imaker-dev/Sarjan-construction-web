@@ -550,7 +550,7 @@ export default function SiteWalletPage() {
                       cancelSiteFundingRequest({
                         siteId: activeSiteId,
                         requestId: r.id,
-                        values: { idempotencyKey: newIdempotencyKey("pi-can") },
+                        values: {},
                       })
                     ).unwrap();
                     toast.success("Funding request cancelled");

@@ -1,7 +1,15 @@
 import DataTable from "@components/ui/DataTable";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
 import ModalAction from "@components/ui/ModalAction";
+import ModalBasic from "@components/ui/ModalBasic";
+import StatusBadge from "@components/ui/StatusBadge";
+import { SelectField } from "@components/fields/SelectField";
 import AddEmployeeOperationModal from "../components/AddEmployeeOperationModal";
+import employeeApi from "@store/api/employee.api";
+import { extractApiError } from "@utils/error.handlers";
+import { formatDate } from "@utils/date.utils";
+import { formatText } from "@utils/text.utils";
+import { toast } from "sonner";
 import { useQueryParams } from "@hooks/useQueryParams";
 import { useAccess } from "@hooks/useAccess";
 import { PERMISSIONS } from "@constants/permissions";
@@ -11,7 +19,7 @@ import {
   revokeEmployeeOperation,
   updateEmployeeOperationStatus,
 } from "@store/slices/employee.slice";
-import { Plus, Power, PowerOff, ShieldAlert, Trash2 } from "lucide-react";
+import { History, Layers, Plus, Power, PowerOff, ShieldAlert, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { handleResponse } from "@utils/async.utils";
@@ -34,6 +42,13 @@ const EmployeeOperationsPage = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedOperation, setSelectedOperation] = useState(null);
   const [statusConfirmation, setStatusConfirmation] = useState(null);
+  const [auditModal, setAuditModal] = useState({ open: false, items: [], loading: false });
+  const [bulkModal, setBulkModal] = useState({
+    open: false,
+    keys: [],
+    status: "INACTIVE",
+    submitting: false,
+  });
 
   const {
     isLoadingOperations,
@@ -59,13 +74,14 @@ const EmployeeOperationsPage = () => {
   );
 
   // Assign Operation
-  const handleAssignOperation = async (operation) => {
+  const handleAssignOperation = async (operation, extra = {}) => {
     await handleResponse(
       dispatch(
         assignEmployeeOperation({
           id: employeeId,
           values: {
             operationKey: operation.key,
+            ...extra,
           },
         }),
       ),
@@ -74,6 +90,42 @@ const EmployeeOperationsPage = () => {
         fetchEmployeeOperations();
       },
     );
+  };
+
+  const openAuditModal = async () => {
+    setAuditModal({ open: true, items: [], loading: true });
+    try {
+      const res = await employeeApi.getEmployeeOperationsAuditApi({
+        id: employeeId,
+        params: { limit: 50 },
+      });
+      const items = res.data?.items || (Array.isArray(res.data) ? res.data : []);
+      setAuditModal({ open: true, items, loading: false });
+    } catch (err) {
+      setAuditModal({ open: true, items: [], loading: false });
+      toast.error(extractApiError(err, "Failed to load operations audit log"));
+    }
+  };
+
+  const handleBulkSubmit = async (e) => {
+    e.preventDefault();
+    if (!bulkModal.keys.length) return;
+    setBulkModal((p) => ({ ...p, submitting: true }));
+    try {
+      await employeeApi.bulkUpdateEmployeeOperationsStatusApi({
+        id: employeeId,
+        values: {
+          operationKeys: bulkModal.keys,
+          status: bulkModal.status,
+        },
+      });
+      toast.success(`Updated ${bulkModal.keys.length} operation(s)`);
+      setBulkModal({ open: false, keys: [], status: "INACTIVE", submitting: false });
+      fetchEmployeeOperations();
+    } catch (err) {
+      setBulkModal((p) => ({ ...p, submitting: false }));
+      toast.error(extractApiError(err, "Bulk update failed"));
+    }
   };
 
   // Revoke Operation
@@ -255,9 +307,22 @@ const EmployeeOperationsPage = () => {
         data={employeeOperations}
         actions={actions}
         loading={isLoadingOperations}
-        headerActions={
-          canAssignOps
+        headerActions={[
+          {
+            label: "Audit Log",
+            icon: History,
+            variant: "outline",
+            onClick: openAuditModal,
+          },
+          ...(canAssignOps
             ? [
+                {
+                  label: "Bulk Status",
+                  icon: Layers,
+                  variant: "outline",
+                  onClick: () =>
+                    setBulkModal({ open: true, keys: [], status: "INACTIVE", submitting: false }),
+                },
                 {
                   label: "Add Operation",
                   icon: Plus,
@@ -265,8 +330,8 @@ const EmployeeOperationsPage = () => {
                   onClick: () => setIsAddModalOpen(true),
                 },
               ]
-            : undefined
-        }
+            : []),
+        ]}
         empty={{
           title: "No operations assigned",
           description:
@@ -346,6 +411,111 @@ const EmployeeOperationsPage = () => {
             : "This operation will be deactivated and the employee will no longer be able to use it."}
         </p>
       </ModalAction>
+
+      {/* Operations Audit Log Modal */}
+      <ModalBasic
+        isOpen={auditModal.open}
+        onClose={() => setAuditModal({ open: false, items: [], loading: false })}
+        title="Operations Access Audit Log"
+        size="lg"
+      >
+        <div className="p-6 space-y-3 max-h-[70vh] overflow-y-auto">
+          {auditModal.loading ? (
+            <p className="text-xs text-slate-400">Loading audit events...</p>
+          ) : !auditModal.items.length ? (
+            <p className="text-xs text-slate-400">No operation audit events found.</p>
+          ) : (
+            auditModal.items.map((ev, i) => (
+              <div
+                key={ev.id || i}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-slate-700/60 p-3 text-xs"
+              >
+                <div>
+                  <span className="font-mono font-semibold block">{ev.operationKey}</span>
+                  <span className="text-[11px] text-slate-400">
+                    {formatText(ev.action)} • {formatDate(ev.occurredAt || ev.createdAt)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {ev.eligibilityBasis && (
+                    <StatusBadge
+                      label={formatText(ev.eligibilityBasis)}
+                      tone="indigo"
+                      size="xs"
+                    />
+                  )}
+                  {ev.departmentId && (
+                    <span className="font-mono text-[10px] text-slate-400">
+                      Dept: {ev.departmentId.slice(0, 8)}…
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </ModalBasic>
+
+      {/* Bulk Status Modal */}
+      <ModalBasic
+        isOpen={bulkModal.open}
+        onClose={() => setBulkModal({ open: false, keys: [], status: "INACTIVE", submitting: false })}
+        title="Bulk Update Operation Status"
+        size="md"
+      >
+        <form onSubmit={handleBulkSubmit} className="p-6 space-y-4">
+          <SelectField
+            label="Target Status"
+            options={[
+              { value: "INACTIVE", label: "Disable (INACTIVE)" },
+              { value: "ACTIVE", label: "Enable (ACTIVE)" },
+            ]}
+            value={bulkModal.status}
+            onChange={(e) => setBulkModal((p) => ({ ...p, status: e.target.value }))}
+          />
+          <div className="max-h-60 overflow-y-auto space-y-1.5 rounded-lg border border-slate-200 dark:border-slate-700/60 p-3">
+            {employeeOperations.map((op) => {
+              const key = op.operationKey || op.key;
+              const checked = bulkModal.keys.includes(key);
+              return (
+                <label key={key} className="flex items-center gap-2 text-xs cursor-pointer py-1">
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() =>
+                      setBulkModal((p) => ({
+                        ...p,
+                        keys: checked ? p.keys.filter((k) => k !== key) : [...p.keys, key],
+                      }))
+                    }
+                  />
+                  <span className="font-mono">{key}</span>
+                </label>
+              );
+            })}
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setBulkModal({ open: false, keys: [], status: "INACTIVE", submitting: false })
+              }
+              className="btn btn-outline btn-sm"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={bulkModal.submitting || !bulkModal.keys.length}
+              className="btn btn-primary btn-sm"
+            >
+              {bulkModal.submitting
+                ? "Updating..."
+                : `Apply to ${bulkModal.keys.length} Operation(s)`}
+            </button>
+          </div>
+        </form>
+      </ModalBasic>
     </div>
   );
 };

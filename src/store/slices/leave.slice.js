@@ -46,9 +46,9 @@ export const updateLeaveType = createAsyncThunk(
 
 export const archiveLeaveType = createAsyncThunk(
   "leave/archiveLeaveType",
-  async (id, { rejectWithValue }) => {
+  async ({ id, expectedVersion }, { rejectWithValue }) => {
     try {
-      const res = await leaveApi.archiveLeaveTypeApi(id);
+      const res = await leaveApi.archiveLeaveTypeApi({ id, expectedVersion });
       return res.data;
     } catch (err) {
       return rejectWithValue(err);

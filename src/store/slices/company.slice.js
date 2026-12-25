@@ -47,8 +47,8 @@ export const updateCompany = createAsyncThunk(
 // Reissue Company Admin Claim Token
 export const reissueCompanyClaimToken = createAsyncThunk(
   "company/reissueCompanyClaimToken",
-  async (companyId) => {
-    const res = await companyApi.reissueCompanyClaimTokenApi(companyId);
+  async ({ companyId, adminPrincipalId }) => {
+    const res = await companyApi.reissueCompanyClaimTokenApi({ companyId, adminPrincipalId });
     return res.data;
   },
 );

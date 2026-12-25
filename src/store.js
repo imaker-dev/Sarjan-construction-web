@@ -22,6 +22,10 @@ import labourSlice from './store/slices/labour.slice';
 import tvtSlice from './store/slices/tvt.slice';
 import sequenceSlice from './store/slices/sequence.slice';
 import safetySlice from './store/slices/safety.slice';
+import machinerySlice from './store/slices/machinery.slice';
+import machineryHealthSlice from './store/slices/machineryHealth.slice';
+import machineryComplianceSlice from './store/slices/machineryCompliance.slice';
+import machineryInspectionSlice from './store/slices/machineryInspection.slice';
 
 const reducer = {
   auth: authSlice,
@@ -47,6 +51,10 @@ const reducer = {
   tvt: tvtSlice,
   sequence: sequenceSlice,
   safety: safetySlice,
+  machinery: machinerySlice,
+  machineryHealth: machineryHealthSlice,
+  machineryCompliance: machineryComplianceSlice,
+  machineryInspection: machineryInspectionSlice,
 };
 
 const store = configureStore({

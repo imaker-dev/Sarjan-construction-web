@@ -11,8 +11,8 @@ const leaveApi = {
   updateLeaveTypeApi: ({ id, values }) =>
     Api.patch(`/leave/types/${id}`, values),
 
-  archiveLeaveTypeApi: (id) =>
-    Api.post(`/leave/types/${id}/archive`),
+  archiveLeaveTypeApi: ({ id, expectedVersion }) =>
+    Api.post(`/leave/types/${id}/archive`, { expectedVersion }),
 
   // Leave Policies & Immutable Versions
   listLeavePoliciesApi: (params = {}) =>

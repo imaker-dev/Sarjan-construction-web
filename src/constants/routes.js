@@ -222,4 +222,19 @@ export const ROUTES = {
     HAZARDS: "/safety/hazards",
     HAZARD_DETAILS: "/safety/hazards/details",
   },
+
+  // =========================
+  // MACHINERY & HEALTH
+  // =========================
+  MACHINERY: {
+    ROOT: "/machinery",
+    CREATE: "/machinery/create",
+    DETAILS: "/machinery/details",
+    EDIT: "/machinery/edit",
+    CATEGORIES: "/machinery-categories",
+    PROVIDERS: "/machinery-providers",
+    HEALTH: "/machinery-health",
+    INSPECTIONS: "/machinery/inspections",
+    COMPETENCY_CLEARANCE: "/machinery/competency-clearance",
+  },
 };

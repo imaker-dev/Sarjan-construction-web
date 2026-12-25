@@ -73,7 +73,15 @@ const AllCompaniesPage = () => {
     if (!regenerateConfirmation) return;
 
     await handleResponse(
-      dispatch(reissueCompanyClaimToken(regenerateConfirmation.id)),
+      dispatch(
+        reissueCompanyClaimToken({
+          companyId: regenerateConfirmation.id,
+          adminPrincipalId:
+            regenerateConfirmation.adminPrincipalId ||
+            regenerateConfirmation.ownerPrincipalId ||
+            regenerateConfirmation.owner?.principalId,
+        }),
+      ),
       (res) => {
         setClaimTokenResult(res.payload);
       },

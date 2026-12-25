@@ -650,7 +650,6 @@ export function ReduceAmountModal({
           approvedAmount: Number(values.approvedAmount).toFixed(2),
           reason: values.reason.trim(),
           expectedVersion: request.version ?? 0,
-          idempotencyKey: newIdempotencyKey("fm-red"),
         },
       });
     },
@@ -729,7 +728,7 @@ export function CancelTransferModal({
         transferId: transfer.id,
         values: {
           reason: values.reason.trim(),
-          idempotencyKey: newIdempotencyKey("fm-tr-can"),
+          expectedVersion: transfer?.version ?? 0,
         },
       });
     },

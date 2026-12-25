@@ -13,6 +13,7 @@ import {
   IconDeviceMobile,
   IconClock,
   IconAlertTriangle,
+  IconTractor,
 } from "@tabler/icons-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
 import StatCard from "@components/ui/StatCard";
@@ -26,6 +27,7 @@ import SiteTvtPanel from "@features/sites/components/SiteTvtPanel";
 import SiteKioskPanel from "@features/sites/components/SiteKioskPanel";
 import SiteAttendanceMonitorPanel from "@features/sites/components/SiteAttendanceMonitorPanel";
 import HazardsListPanel from "@features/safety/components/HazardsListPanel";
+import SiteMachinesPanel from "@features/machinery/components/SiteMachinesPanel";
 import { useQueryParams } from "@hooks/useQueryParams";
 import { useAccess } from "@hooks/useAccess";
 import { getSiteDetails } from "@store/slices/site.slice";
@@ -87,6 +89,7 @@ export default function SiteDetailsPage() {
     ...(canReadAttendance ? [{ key: "attendance", label: "Attendance", icon: IconClock }] : []),
     { key: "tvt", label: "Safety Talks", icon: IconShieldCheck },
     { key: "hazards", label: "Safety Hazards", icon: IconAlertTriangle },
+    { key: "machines", label: "Machines", icon: IconTractor },
     ...(canUseKiosk ? [{ key: "kiosk", label: "Bulk Check-In", icon: IconDeviceMobile }] : []),
     { key: "documents", label: "Documents", icon: IconFileText },
     { key: "activity", label: "History", icon: IconHistory },
@@ -323,6 +326,8 @@ export default function SiteDetailsPage() {
       {activeTab === "tvt" && <SiteTvtPanel siteId={siteId} canRecord={canRecordAttendance} />}
 
       {activeTab === "hazards" && <HazardsListPanel siteId={siteId} />}
+
+      {activeTab === "machines" && <SiteMachinesPanel siteId={siteId} />}
 
       {activeTab === "kiosk" && canUseKiosk && <SiteKioskPanel site={site} />}
 

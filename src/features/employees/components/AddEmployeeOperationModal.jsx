@@ -1,11 +1,14 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Loader2, Check } from "lucide-react";
 
 import ModalBasic from "@components/ui/ModalBasic";
 import SearchBar from "@components/ui/SearchBar";
 import { getOperationsCatalogue } from "@store/slices/operation.slice";
+import { listDepartments } from "@store/slices/department.slice";
+import { extractList } from "@utils/api.utils";
 import { SelectField } from "@components/fields/SelectField";
+import { InputField } from "@components/fields/InputField";
 
 const AddEmployeeOperationModal = ({
   isOpen,
@@ -19,24 +22,34 @@ const AddEmployeeOperationModal = ({
   const [search, setSearch] = useState("");
   const [activeDomain, setActiveDomain] = useState("ALL");
   const [selectedOperation, setSelectedOperation] = useState(null);
+  const [departmentId, setDepartmentId] = useState("");
+  const [expiresAt, setExpiresAt] = useState("");
 
   const { isListingOperationsCatalogue, operationsCatalogueData } = useSelector(
     (state) => state.operation,
   );
+  const { departmentsData } = useSelector((state) => state.department);
+  const departments = extractList(departmentsData);
 
   useEffect(() => {
     if (!isOpen) return;
+    dispatch(getOperationsCatalogue());
+    if (!departments.length) dispatch(listDepartments());
+  }, [isOpen, dispatch, departments.length]);
 
+  const handleClose = () => {
     setSearch("");
     setActiveDomain("ALL");
     setSelectedOperation(null);
+    setDepartmentId("");
+    setExpiresAt("");
+    onClose?.();
+  };
 
-    dispatch(getOperationsCatalogue());
-  }, [isOpen, dispatch]);
-
-  const catalogue = Array.isArray(operationsCatalogueData)
-    ? operationsCatalogueData
-    : [];
+  const catalogue = useMemo(
+    () => (Array.isArray(operationsCatalogueData) ? operationsCatalogueData : []),
+    [operationsCatalogueData],
+  );
 
   const assignedKeys = useMemo(
     () => new Set(assignedOperationKeys),
@@ -88,13 +101,16 @@ const AddEmployeeOperationModal = ({
 
     if (!selectedOperation || loading) return;
 
-    onSubmit?.(selectedOperation);
+    onSubmit?.(selectedOperation, {
+      ...(departmentId ? { departmentId } : {}),
+      ...(expiresAt ? { expiresAt: new Date(expiresAt).toISOString() } : {}),
+    });
   };
 
   return (
     <ModalBasic
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       title="Add Employee Operation"
       description="Select an operation to assign to this employee."
       size="xl"
@@ -124,6 +140,29 @@ const AddEmployeeOperationModal = ({
                 placeholder="All Domains"
               />
             </div>
+          </div>
+
+          <div className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2">
+            <SelectField
+              name="departmentId"
+              label="Target Department (Optional — Scoped Grant)"
+              placeholder="All / Default scope"
+              options={departments
+                .filter((d) => d.status === "ACTIVE")
+                .map((d) => ({
+                  value: d.id,
+                  label: `${d.name} (${d.category || d.code})`,
+                }))}
+              value={departmentId}
+              onChange={(e) => setDepartmentId(e.target.value)}
+            />
+            <InputField
+              type="datetime-local"
+              name="expiresAt"
+              label="Expires At (Optional)"
+              value={expiresAt}
+              onChange={(e) => setExpiresAt(e.target.value)}
+            />
           </div>
 
           {/* Results Summary */}
@@ -259,7 +298,7 @@ const AddEmployeeOperationModal = ({
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               disabled={loading}
               className="btn btn-outline whitespace-nowrap"
             >

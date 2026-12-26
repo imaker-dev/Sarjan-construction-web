@@ -44,8 +44,20 @@ const ACCRUAL_MODES = [
 
 export default function LeavePoliciesPanel() {
   const dispatch = useDispatch();
-  const { user } = useAccess();
-  const isCompanyAdmin = Boolean(user?.isCompanyScoped);
+  const { user, assignments = [] } = useAccess();
+  const userRoles = user?.roles?.length ? user.roles : user?.role ? [user.role] : [];
+  const isCompanyAdmin =
+    userRoles.includes("COMPANY_OWNER") ||
+    userRoles.includes("HO_ADMIN") ||
+    userRoles.includes("FINANCE_MANAGER");
+  const scopedProjectIds = useMemo(
+    () => new Set(assignments.map((a) => a.projectId).filter(Boolean)),
+    [assignments]
+  );
+  const scopedSiteIds = useMemo(
+    () => new Set(assignments.map((a) => a.siteId).filter(Boolean)),
+    [assignments]
+  );
 
   const {
     leaveTypes,
@@ -81,14 +93,24 @@ export default function LeavePoliciesPanel() {
     [leaveTypes]
   );
 
-  const deptOptions = useMemo(
-    () =>
-      extractList(departmentsData).map((d) => ({
-        label: d.code ? `${d.name} (${d.code})` : d.name,
+  const deptOptions = useMemo(() => {
+    const all = extractList(departmentsData);
+    const filtered = isCompanyAdmin
+      ? all
+      : all.filter(
+          (d) =>
+            (d.siteId && scopedSiteIds.has(d.siteId)) ||
+            (d.projectId && scopedProjectIds.has(d.projectId))
+        );
+    return filtered.map((d) => {
+      const scopeLabel = d.siteId ? "Site" : d.projectId ? "Project" : d.baseHeadOfficeId ? "HO" : "Company";
+      const base = d.code ? `${d.name} (${d.code})` : d.name;
+      return {
+        label: `${base} — ${scopeLabel}`,
         value: d.id,
-      })),
-    [departmentsData]
-  );
+      };
+    });
+  }, [departmentsData, isCompanyAdmin, scopedSiteIds, scopedProjectIds]);
 
   const employeeOptions = useMemo(
     () =>
@@ -322,8 +344,13 @@ export default function LeavePoliciesPanel() {
     []
   );
 
-  const actions = useMemo(
-    () => [
+  const actions = useMemo(() => {
+    const isCompanyLocked = (p) =>
+      !isCompanyAdmin && (p.scopeType === "COMPANY" || p.scopeType === "EMPLOYEE");
+    const lockMsg =
+      "Company/Employee-level policies can only be modified by Company Admin or Finance.";
+
+    return [
       {
         label: "Versions",
         icon: IconVersions,
@@ -335,12 +362,16 @@ export default function LeavePoliciesPanel() {
       {
         label: "Tune Rules",
         icon: IconSettings,
+        locked: isCompanyLocked,
+        lockReason: lockMsg,
         onClick: (p) => setRulesTarget(p),
       },
       {
         label: "Archive",
         icon: IconArchive,
         hidden: (p) => p.isActive === false,
+        locked: isCompanyLocked,
+        lockReason: lockMsg,
         onClick: async (p) => {
           try {
             await dispatch(
@@ -352,9 +383,8 @@ export default function LeavePoliciesPanel() {
           }
         },
       },
-    ],
-    [dispatch, loadPolicies]
-  );
+    ];
+  }, [dispatch, isCompanyAdmin, loadPolicies]);
 
   return (
     <div className="space-y-4">

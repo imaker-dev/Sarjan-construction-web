@@ -79,6 +79,7 @@ export default function StatusBadge({
   dot = false,
   size = "sm",
   bordered = true,
+  pop = false,
   className = "",
 }) {
   const palette = TONE_CLASSES[tone] || TONE_CLASSES.slate;
@@ -86,9 +87,10 @@ export default function StatusBadge({
 
   return (
     <span
+      key={pop ? String(label) : undefined}
       className={`inline-flex items-center rounded-md font-semibold whitespace-nowrap ${sizing.pill} ${palette.pill} ${
         bordered ? palette.border : ""
-      } ${className}`}
+      } ${pop ? "motion-badge-pop" : ""} ${className}`}
     >
       {dot && (
         <span className={`h-1.5 w-1.5 rounded-full animate-pulse ${palette.dot}`} />

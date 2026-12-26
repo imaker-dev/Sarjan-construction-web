@@ -2,18 +2,25 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import {
+  IconBox,
+  IconEdit,
   IconEye,
+  IconFileText,
   IconPlus,
   IconQrcode,
   IconSearch,
+  IconShieldCheck,
   IconTractor,
+  IconTruck,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import DataTable from "@components/ui/DataTable";
 import ListFilterBar from "@components/ui/ListFilterBar";
 import ModalBasic from "@components/ui/ModalBasic";
 import RefreshButton from "@components/ui/RefreshButton";
+import StatCard from "@components/ui/StatCard";
 import StatusBadge from "@components/ui/StatusBadge";
+import PermissionLock from "@components/ui/PermissionLock";
 import { InputField } from "@components/fields/InputField";
 import { listMachines } from "@store/slices/machinery.slice";
 import { listSites } from "@store/slices/site.slice";
@@ -41,6 +48,7 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
   const navigate = useNavigate();
   const { can } = useAccess();
   const canCreate = can({ permissions: [PERMISSIONS.MACHINERY.MACHINE_CREATE] });
+  const canManage = can({ permissions: [PERMISSIONS.MACHINERY.MACHINE_MANAGE] });
 
   const { machines, machinesNextCursor, isLoadingMachines } = useSelector(
     (state) => state.machinery
@@ -111,7 +119,7 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
         navigate(`${ROUTES.MACHINERY.DETAILS}?machineId=${m.id}`);
       }
     } catch (err) {
-      toast.error(extractApiError(err, "QR code not found or outside your scope"));
+      toast.error(extractApiError(err, "QR code not found or you do not have access to this machine"));
     } finally {
       setScanLoading(false);
     }
@@ -155,9 +163,33 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
               <span className="font-semibold text-xs block text-slate-800 dark:text-slate-100">
                 {m.name}
               </span>
-              <span className="text-[11px] font-mono text-slate-400">
+              <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 block">
                 {m.code} {m.serialNumber ? `• S/N: ${m.serialNumber}` : ""}
               </span>
+              {(m.capacityValue || m.initialCondition) && (
+                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
+                  {m.capacityValue && (
+                    <span>{`${m.capacityValue} ${m.capacityUnit || ""}`.trim()}</span>
+                  )}
+                  {m.capacityValue && m.initialCondition && <span>•</span>}
+                  {m.initialCondition && (
+                    <span className="inline-flex items-center gap-1">
+                      <span>Condition:</span>
+                      <StatusBadge
+                        label={formatText(m.initialCondition)}
+                        tone={
+                          m.initialCondition === "NEW" || m.initialCondition === "GOOD"
+                            ? "emerald"
+                            : m.initialCondition === "FAIR"
+                            ? "amber"
+                            : "rose"
+                        }
+                        size="xs"
+                      />
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         ),
@@ -187,7 +219,7 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
       },
       {
         key: "status",
-        header: "Onboarding Status",
+        header: "Registration Status",
         render: (m) => (
           <div className="flex flex-col gap-1 items-start">
             <StatusBadge
@@ -197,7 +229,13 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
             />
             {m.registerState && (
               <StatusBadge
-                label={formatText(m.registerState)}
+                label={
+                  m.registerState === "ACTIVE_ENTRY"
+                    ? "Active in Fleet"
+                    : m.registerState === "DEACTIVATED_ENTRY"
+                    ? "Deactivated"
+                    : formatText(m.registerState)
+                }
                 tone={REGISTER_STATE_TONES[m.registerState] || "slate"}
                 size="xs"
               />
@@ -216,9 +254,52 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
         icon: IconEye,
         onClick: (m) => navigate(`${ROUTES.MACHINERY.DETAILS}?machineId=${m.id}`),
       },
+      {
+        label: "Edit Draft",
+        icon: IconEdit,
+        hidden: (m) => !canManage || !["DRAFT", "RETURNED"].includes(m.status),
+        onClick: (m) => navigate(`${ROUTES.MACHINERY.EDIT}?machineId=${m.id}`),
+      },
     ],
-    [navigate]
+    [canManage, navigate]
   );
+
+  const stats = useMemo(() => {
+    const total = machines.length;
+    const registered = machines.filter((m) => m.status === "REGISTERED").length;
+    const draft = machines.filter((m) => m.status === "DRAFT").length;
+    const active = machines.filter((m) => m.registerState === "ACTIVE_ENTRY").length;
+    return [
+      {
+        key: "total",
+        label: "Total Machines",
+        value: total,
+        icon: IconBox,
+        color: "sky",
+      },
+      {
+        key: "registered",
+        label: "Registered",
+        value: registered,
+        icon: IconShieldCheck,
+        color: "teal",
+      },
+      {
+        key: "draft",
+        label: "Draft",
+        value: draft,
+        icon: IconFileText,
+        color: "amber",
+      },
+      {
+        key: "active",
+        label: "Active in Fleet",
+        value: active,
+        icon: IconTruck,
+        color: "blue",
+      },
+    ];
+  }, [machines]);
 
   const filterList = [
     ...(!fixedSiteId
@@ -253,6 +334,20 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
 
   return (
     <div className="space-y-4">
+      {/* 4 Soft KPI Summary Cards (shared StatCard component) */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {stats.map((s) => (
+          <StatCard
+            key={s.key}
+            color={s.color}
+            label={s.label}
+            value={s.value}
+            icon={s.icon}
+          />
+        ))}
+      </div>
+
+      {/* Action Buttons Row */}
       <div className="flex flex-wrap items-center justify-end gap-2">
         <button
           type="button"
@@ -260,9 +355,13 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
           className="btn btn-outline btn-sm h-9 inline-flex items-center gap-1.5"
         >
           <IconQrcode size={15} />
-          <span>Scan QR / Lookup</span>
+          <span>Find by QR or Serial</span>
         </button>
-        {canCreate && (
+        <PermissionLock
+          allowed={canCreate}
+          permission={PERMISSIONS.MACHINERY.MACHINE_CREATE}
+          reason="Requires permission to register new machines."
+        >
           <button
             type="button"
             onClick={() =>
@@ -277,14 +376,19 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
             <IconPlus size={15} />
             <span>Register Machine</span>
           </button>
-        )}
-        <RefreshButton onClick={() => loadMachines()} loading={isLoadingMachines} />
+        </PermissionLock>
+        <RefreshButton
+          onClick={() => loadMachines()}
+          loading={isLoadingMachines}
+          className="h-9 w-9 inline-flex items-center justify-center border border-slate-200 dark:border-slate-700/60"
+        />
       </div>
 
+      {/* Full-width single-row Filter Bar */}
       <ListFilterBar
         searchValue={searchTerm}
         onSearchChange={setSearchTerm}
-        searchPlaceholder="Search by machine code, name, make, model, or serial..."
+        searchPlaceholder="Search by code, name, make, or serial..."
         filters={filterList}
       />
 
@@ -297,7 +401,7 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
         empty={{
           icon: IconTractor,
           title: "No Machines Found",
-          description: "No equipment is registered in this scope yet.",
+          description: "No equipment is registered at this site yet.",
         }}
       />
 
@@ -329,7 +433,7 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
               id="qrValue"
               name="qrValue"
               label="Scan / Paste QR Value"
-              placeholder="mq_..."
+              placeholder="Paste code from the machine's QR label"
               value={qrInput}
               onChange={(e) => setQrInput(e.target.value)}
             />

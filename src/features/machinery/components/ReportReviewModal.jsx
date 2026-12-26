@@ -253,7 +253,7 @@ export default function ReportReviewModal({
                   <p className="text-slate-400">No answers recorded in this revision.</p>
                 ) : (
                   <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700/60">
-                    <table className="w-full text-left text-xs">
+                    <table className="w-full min-w-[560px] text-left text-xs">
                       <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500">
                         <tr>
                           <th className="px-3 py-2">Check Item</th>
@@ -437,6 +437,7 @@ export default function ReportReviewModal({
               />
               <TextareaField
                 label="Review Notes (min 10 characters)"
+                helperText={`${notes.trim().length}/10 characters minimum`}
                 rows={3}
                 required
                 placeholder="Explain your verification findings or required corrections..."
@@ -457,7 +458,16 @@ export default function ReportReviewModal({
               </div>
             </form>
           ) : (
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-700/60 pt-3">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {!canReview
+                  ? "Review decisions are available to authorized reviewers only."
+                  : report.status === "ACCEPTED"
+                  ? "This report has already been accepted."
+                  : report.status === "IN_PROGRESS" || !revisions.length
+                  ? "Decision actions will appear once the inspector submits this report."
+                  : "No review decision is currently available."}
+              </p>
               <button type="button" onClick={handleClose} className="btn btn-outline btn-sm">
                 Close
               </button>

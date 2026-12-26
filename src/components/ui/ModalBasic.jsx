@@ -41,24 +41,24 @@ const ModalBasic = ({
 
   const placementAnimation = {
     top: {
-      enterFrom: "opacity-0 -translate-y-4 scale-[0.97]",
+      enterFrom: "opacity-0 -translate-y-3 scale-[0.95]",
       enterTo: "opacity-100 translate-y-0 scale-100",
       leaveFrom: "opacity-100 translate-y-0 scale-100",
-      leaveTo: "opacity-0 -translate-y-2 scale-[0.98]",
+      leaveTo: "opacity-0 -translate-y-1.5 scale-[0.96]",
     },
 
     center: {
-      enterFrom: "opacity-0 translate-y-4 scale-[0.97]",
+      enterFrom: "opacity-0 translate-y-3 scale-[0.95]",
       enterTo: "opacity-100 translate-y-0 scale-100",
       leaveFrom: "opacity-100 translate-y-0 scale-100",
-      leaveTo: "opacity-0 translate-y-2 scale-[0.98]",
+      leaveTo: "opacity-0 translate-y-1.5 scale-[0.96]",
     },
 
     bottom: {
-      enterFrom: "opacity-0 translate-y-4 scale-[0.97]",
+      enterFrom: "opacity-0 translate-y-3 scale-[0.95]",
       enterTo: "opacity-100 translate-y-0 scale-100",
       leaveFrom: "opacity-100 translate-y-0 scale-100",
-      leaveTo: "opacity-0 translate-y-2 scale-[0.98]",
+      leaveTo: "opacity-0 translate-y-1.5 scale-[0.96]",
     },
   };
 
@@ -86,10 +86,10 @@ const ModalBasic = ({
         {/* Backdrop */}
         <TransitionChild
           as={React.Fragment}
-          enter="ease-out duration-300"
+          enter="ease-[cubic-bezier(0.22,1,0.36,1)] duration-[220ms]"
           enterFrom="opacity-0"
           enterTo="opacity-100"
-          leave="ease-in duration-200"
+          leave="ease-[cubic-bezier(0.22,1,0.36,1)] duration-[150ms]"
           leaveFrom="opacity-100"
           leaveTo="opacity-0"
         >
@@ -117,10 +117,10 @@ const ModalBasic = ({
           >
             <TransitionChild
               as={React.Fragment}
-              enter="ease-out duration-300"
+              enter="ease-[cubic-bezier(0.22,1,0.36,1)] duration-[220ms]"
               enterFrom={animation.enterFrom}
               enterTo={animation.enterTo}
-              leave="ease-in duration-200"
+              leave="ease-[cubic-bezier(0.22,1,0.36,1)] duration-[150ms]"
               leaveFrom={animation.leaveFrom}
               leaveTo={animation.leaveTo}
             >

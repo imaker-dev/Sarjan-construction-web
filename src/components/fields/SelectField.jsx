@@ -17,6 +17,7 @@ export function SelectField({
   placeholder = "Select",
   emptyText = "No options available",
   disabledText = "Disabled",
+  className = "",
 }) {
   const inputId = id || name;
   const isDisabled = disabled || loading;
@@ -38,7 +39,7 @@ export function SelectField({
         onBlur={onBlur}
         disabled={isDisabled}
         aria-invalid={!!error}
-        className="form-select w-full"
+        className={`form-select w-full truncate ${className}`.trim()}
       >
         {loading ? (
           <option value="">Loading...</option>

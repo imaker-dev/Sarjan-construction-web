@@ -15,7 +15,9 @@ import ListFilterBar from "@components/ui/ListFilterBar";
 import ModalBasic from "@components/ui/ModalBasic";
 import RefreshButton from "@components/ui/RefreshButton";
 import StatusBadge from "@components/ui/StatusBadge";
+import PermissionLock from "@components/ui/PermissionLock";
 import { InputField } from "@components/fields/InputField";
+import MachineryActionConfirmModal from "../components/MachineryActionConfirmModal";
 import {
   createMachineryProvider,
   listMachineryProviders,
@@ -40,6 +42,7 @@ export default function MachineryProvidersPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProvider, setEditingProvider] = useState(null);
+  const [statusTarget, setStatusTarget] = useState(null);
 
   const loadProviders = useCallback(
     (cursor = null) => {
@@ -143,25 +146,24 @@ export default function MachineryProvidersPage() {
     [formik]
   );
 
-  const toggleStatus = useCallback(
-    async (p) => {
-      const next = p.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
-      try {
-        await dispatch(
-          updateMachineryProviderStatus({
-            id: p.id,
-            status: next,
-            expectedVersion: p.version ?? 0,
-          })
-        ).unwrap();
-        toast.success(`Provider marked ${next}`);
-        loadProviders();
-      } catch {
-        // handled in slice
-      }
-    },
-    [dispatch, loadProviders]
-  );
+  const confirmToggleStatus = useCallback(async () => {
+    if (!statusTarget) return;
+    const next = statusTarget.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
+    try {
+      await dispatch(
+        updateMachineryProviderStatus({
+          id: statusTarget.id,
+          status: next,
+          expectedVersion: statusTarget.version ?? 0,
+        })
+      ).unwrap();
+      toast.success(`Provider marked ${next}`);
+      setStatusTarget(null);
+      loadProviders();
+    } catch {
+      // handled in slice
+    }
+  }, [dispatch, loadProviders, statusTarget]);
 
   const columns = useMemo(
     () => [
@@ -195,7 +197,7 @@ export default function MachineryProvidersPage() {
           <div className="text-xs">
             <span className="block">{p.contactName || "—"}</span>
             <span className="text-[11px] text-slate-400 tabular-nums">
-              {p.contactPhone || "Restricted / Not set"}
+              {p.contactPhone || "Not entered"}
             </span>
           </div>
         ),
@@ -215,7 +217,7 @@ export default function MachineryProvidersPage() {
         header: "Status",
         render: (p) => (
           <StatusBadge
-            label={p.status || "ACTIVE"}
+            label={formatText(p.status || "ACTIVE")}
             tone={p.status === "ACTIVE" ? "emerald" : "slate"}
             size="xs"
           />
@@ -225,23 +227,51 @@ export default function MachineryProvidersPage() {
     []
   );
 
-  const actions = useMemo(() => {
-    if (!canManage) return [];
-    return [
-      { label: "Edit Provider", icon: IconEdit, onClick: openEdit },
-      { label: "Toggle Active / Inactive", icon: IconPower, onClick: toggleStatus },
-    ];
-  }, [canManage, openEdit, toggleStatus]);
+  const actions = useMemo(
+    () => [
+      {
+        label: "Edit Provider",
+        icon: IconEdit,
+        locked: () => !canManage,
+        lockReason: "Requires permission to manage equipment providers.",
+        onClick: openEdit,
+      },
+      {
+        label: "Activate Provider",
+        icon: IconPower,
+        hidden: (p) => p.status === "ACTIVE",
+        locked: () => !canManage,
+        lockReason: "Requires permission to manage equipment providers.",
+        onClick: (p) => setStatusTarget(p),
+      },
+      {
+        label: "Deactivate Provider",
+        icon: IconPower,
+        hidden: (p) => p.status !== "ACTIVE",
+        locked: () => !canManage,
+        lockReason: "Requires permission to manage equipment providers.",
+        onClick: (p) => setStatusTarget(p),
+      },
+    ],
+    [canManage, openEdit]
+  );
 
   return (
     <div className="space-y-6 pb-12">
       <PageHeaderBanner
         title="Equipment Providers"
-        description="Manage suppliers, rental vendors, and client equipment providers."
+        breadcrumbs={[
+          { label: "Machinery", to: "/machinery" },
+          { label: "Providers" },
+        ]}
       />
 
       <div className="flex items-center justify-end gap-2">
-        {canManage && (
+        <PermissionLock
+          allowed={canManage}
+          permission={PERMISSIONS.MACHINERY.PROVIDER_MANAGE}
+          reason="Requires permission to manage equipment providers."
+        >
           <button
             type="button"
             onClick={openCreate}
@@ -250,7 +280,7 @@ export default function MachineryProvidersPage() {
             <IconPlus size={15} />
             <span>Add Provider</span>
           </button>
-        )}
+        </PermissionLock>
         <RefreshButton
           onClick={() => loadProviders()}
           loading={isLoadingProviders}
@@ -323,6 +353,7 @@ export default function MachineryProvidersPage() {
               label="Provider Code"
               placeholder="e.g. ABC-EQUIP"
               required
+              disabled={Boolean(editingProvider)}
               value={formik.values.code}
               onChange={formik.handleChange}
               error={formik.touched.code && formik.errors.code}
@@ -417,6 +448,29 @@ export default function MachineryProvidersPage() {
           </div>
         </form>
       </ModalBasic>
+
+      <MachineryActionConfirmModal
+        isOpen={Boolean(statusTarget)}
+        onClose={() => setStatusTarget(null)}
+        onConfirm={confirmToggleStatus}
+        title={
+          statusTarget?.status === "ACTIVE"
+            ? "Deactivate Provider"
+            : "Activate Provider"
+        }
+        description={
+          statusTarget
+            ? statusTarget.status === "ACTIVE"
+              ? `Deactivate "${statusTarget.name}"? It will no longer appear for new machine onboarding.`
+              : `Activate "${statusTarget.name}" so it can be selected for equipment records?`
+            : ""
+        }
+        confirmLabel={
+          statusTarget?.status === "ACTIVE" ? "Deactivate" : "Activate"
+        }
+        tone={statusTarget?.status === "ACTIVE" ? "danger" : "primary"}
+        loading={isMutating}
+      />
     </div>
   );
 }

@@ -19,9 +19,12 @@ import DataTable from "@components/ui/DataTable";
 import ModalBasic from "@components/ui/ModalBasic";
 import RefreshButton from "@components/ui/RefreshButton";
 import StatusBadge from "@components/ui/StatusBadge";
+import EntityLink from "@components/ui/EntityLink";
+import PermissionLock from "@components/ui/PermissionLock";
 import { InputField } from "@components/fields/InputField";
 import { SelectField } from "@components/fields/SelectField";
 import { TextareaField } from "@components/fields/TextareaField";
+import MachineryActionConfirmModal from "../components/MachineryActionConfirmModal";
 import {
   listDepartmentInboxTasks,
   listInspectionPlans,
@@ -88,6 +91,9 @@ export default function InspectionsPlansPage() {
   }, [isCompanyAdmin, employeesData, firstProjectId, projectTeam, siteTeam]);
 
   const [tab, setTab] = useState("plans");
+  const [retirePlanTarget, setRetirePlanTarget] = useState(null);
+  const [cancelTaskTarget, setCancelTaskTarget] = useState(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   // Plan Create Modal
   const [planModal, setPlanModal] = useState(false);
@@ -417,97 +423,103 @@ export default function InspectionsPlansPage() {
     [dispatch]
   );
 
-  const planActions = useMemo(() => {
-    const list = [{ label: "Occurrences", icon: IconEye, onClick: openOccurrences }];
-    if (canConfigure) {
-      list.push(
-        {
-          label: "Activate",
-          icon: IconCheck,
-          onClick: (p) => runPlanLifecycle(machineryInspectionApi.activatePlanApi, p, "activated"),
-        },
-        {
-          label: "Pause",
-          icon: IconPlayerPause,
-          onClick: (p) => runPlanLifecycle(machineryInspectionApi.pausePlanApi, p, "paused"),
-        },
-        {
-          label: "Resume",
-          icon: IconPlayerPlay,
-          onClick: (p) => runPlanLifecycle(machineryInspectionApi.resumePlanApi, p, "resumed"),
-        },
-        {
-          label: "Retire",
-          icon: IconX,
-          danger: true,
-          onClick: (p) =>
-            runPlanLifecycle(
-              ({ id, expectedVersion }) =>
-                machineryInspectionApi.retirePlanApi({ id, expectedVersion }),
-              p,
-              "retired"
-            ),
-        }
-      );
-    }
-    return list;
-  }, [canConfigure, openOccurrences, runPlanLifecycle]);
+  const planActions = useMemo(
+    () => [
+      { label: "Occurrences", icon: IconEye, onClick: openOccurrences },
+      {
+        label: "Activate",
+        icon: IconCheck,
+        hidden: (p) => p.status !== "DRAFT",
+        locked: () => !canConfigure,
+        lockReason: "Requires permission to activate inspection plans.",
+        onClick: (p) => runPlanLifecycle(machineryInspectionApi.activatePlanApi, p, "activated"),
+      },
+      {
+        label: "Pause",
+        icon: IconPlayerPause,
+        hidden: (p) => p.status !== "ACTIVE",
+        locked: () => !canConfigure,
+        lockReason: "Requires permission to pause inspection plans.",
+        onClick: (p) => runPlanLifecycle(machineryInspectionApi.pausePlanApi, p, "paused"),
+      },
+      {
+        label: "Resume",
+        icon: IconPlayerPlay,
+        hidden: (p) => p.status !== "PAUSED",
+        locked: () => !canConfigure,
+        lockReason: "Requires permission to resume inspection plans.",
+        onClick: (p) => runPlanLifecycle(machineryInspectionApi.resumePlanApi, p, "resumed"),
+      },
+      {
+        label: "Retire",
+        icon: IconX,
+        danger: true,
+        hidden: (p) => p.status === "RETIRED",
+        locked: () => !canConfigure,
+        lockReason: "Requires permission to retire inspection plans.",
+        onClick: (p) => setRetirePlanTarget(p),
+      },
+    ],
+    [canConfigure, openOccurrences, runPlanLifecycle]
+  );
 
-  const taskActions = useMemo(() => {
-    const list = [];
-    if (canReview) {
-      list.push({ label: "Review Report", icon: IconCheck, onClick: openReportReview });
-    }
-    if (canConfigure) {
-      list.push(
-        {
-          label: "Reassign",
-          icon: IconUserPlus,
-          onClick: (t) =>
-            setReassignModal({
-              open: true,
-              task: t,
-              employeeId: "",
-              assignedDepartmentId:
-                t.assignedDepartment?.id ||
-                t.assignedDepartmentId ||
-                t.backingDepartment?.id ||
-                t.departmentId ||
-                "",
-              reason: "",
-            }),
-        },
-        {
-          label: "Cancel Task",
-          icon: IconX,
-          danger: true,
-          onClick: async (t) => {
-            try {
-              await machineryInspectionApi.cancelTaskApi({
-                id: t.id,
-                values: { expectedVersion: t.version ?? 0, reason: "Cancelled via Admin Panel" },
-              });
-              toast.success("Task cancelled");
-              dispatch(listInspectionTasks({ limit: 50 }));
-            } catch (err) {
-              toast.error(extractApiError(err, "Failed to cancel task"));
-            }
-          },
-        }
-      );
-    }
-    return list;
-  }, [canConfigure, canReview, dispatch, openReportReview]);
+  const taskActions = useMemo(
+    () => [
+      {
+        label: "Review Report",
+        icon: IconCheck,
+        hidden: () => !canReview,
+        onClick: openReportReview,
+      },
+      {
+        label: "Reassign",
+        icon: IconUserPlus,
+        hidden: (t) => t.status === "COMPLETED" || t.status === "CANCELLED",
+        locked: () => !canConfigure,
+        lockReason: "Requires permission to reassign inspection tasks.",
+        onClick: (t) =>
+          setReassignModal({
+            open: true,
+            task: t,
+            employeeId: "",
+            assignedDepartmentId:
+              t.assignedDepartment?.id ||
+              t.assignedDepartmentId ||
+              t.backingDepartment?.id ||
+              t.departmentId ||
+              "",
+            reason: "",
+          }),
+      },
+      {
+        label: "Cancel Task",
+        icon: IconX,
+        danger: true,
+        hidden: (t) => t.status === "COMPLETED" || t.status === "CANCELLED",
+        locked: () => !canConfigure,
+        lockReason: "Requires permission to cancel inspection tasks.",
+        onClick: (t) => setCancelTaskTarget(t),
+      },
+    ],
+    [canConfigure, canReview, openReportReview]
+  );
 
   return (
     <div className="space-y-6 pb-12">
       <PageHeaderBanner
         title="Inspection Plans & Tasks"
-        description="Schedule recurring machinery inspections, monitor task fanouts, and review submitted reports."
+        breadcrumbs={[
+          { label: "Machinery", to: "/machinery" },
+          { label: "Inspections & Plans" },
+        ]}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60">
+        <div
+          role="tablist"
+          aria-label="Inspection plans and tasks sections"
+          className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60"
+        >
           {[
             { key: "plans", label: `Inspection Plans (${plans.length})`, icon: IconCalendarEvent },
             { key: "myTasks", label: `My Tasks (${myTasks.length})`, icon: IconPlayerPlay },
@@ -520,8 +532,10 @@ export default function InspectionsPlansPage() {
               <button
                 key={t.key}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setTab(t.key)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
+                className={`motion-underline inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
                   active
                     ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
                     : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
@@ -535,25 +549,37 @@ export default function InspectionsPlansPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          {canConfigure && tab === "plans" && (
-            <button
-              type="button"
-              onClick={() => setPlanModal(true)}
-              className="btn btn-primary btn-sm h-9 inline-flex items-center gap-1.5"
+          {tab === "plans" && (
+            <PermissionLock
+              allowed={canConfigure}
+              permission={PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE}
+              reason="Requires permission to create inspection plans."
             >
-              <IconPlus size={15} />
-              <span>New Plan</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setPlanModal(true)}
+                className="btn btn-primary btn-sm h-9 inline-flex items-center gap-1.5"
+              >
+                <IconPlus size={15} />
+                <span>New Plan</span>
+              </button>
+            </PermissionLock>
           )}
-          {canConfigure && tab !== "plans" && (
-            <button
-              type="button"
-              onClick={() => setTaskModal(true)}
-              className="btn btn-primary btn-sm h-9 inline-flex items-center gap-1.5"
+          {tab !== "plans" && (
+            <PermissionLock
+              allowed={canConfigure}
+              permission={PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE}
+              reason="Requires permission to create ad-hoc inspection tasks."
             >
-              <IconPlus size={15} />
-              <span>Ad-Hoc Task</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setTaskModal(true)}
+                className="btn btn-primary btn-sm h-9 inline-flex items-center gap-1.5"
+              >
+                <IconPlus size={15} />
+                <span>One-Time Inspection</span>
+              </button>
+            </PermissionLock>
           )}
           <RefreshButton
             onClick={loadAll}
@@ -577,6 +603,18 @@ export default function InspectionsPlansPage() {
                   </span>
                 </div>
               ),
+            },
+            {
+              key: "site",
+              header: "Site",
+              render: (p) =>
+                p.site?.id ? (
+                  <EntityLink type="site" id={p.site.id} className="text-xs font-medium">
+                    {p.site.name}
+                  </EntityLink>
+                ) : (
+                  <span className="text-xs text-slate-400">—</span>
+                ),
             },
             {
               key: "status",
@@ -1020,6 +1058,7 @@ export default function InspectionsPlansPage() {
           />
           <TextareaField
             label="Reason (min 10 characters)"
+            helperText={`${reassignModal.reason.trim().length}/10 characters minimum`}
             required
             rows={2}
             value={reassignModal.reason}
@@ -1071,6 +1110,64 @@ export default function InspectionsPlansPage() {
         loading={execModal.loading}
         reportPayload={execModal.payload}
         onCompleted={loadAll}
+      />
+
+      <MachineryActionConfirmModal
+        isOpen={Boolean(retirePlanTarget)}
+        onClose={() => setRetirePlanTarget(null)}
+        onConfirm={async () => {
+          if (!retirePlanTarget) return;
+          setConfirmBusy(true);
+          try {
+            await runPlanLifecycle(
+              ({ id, expectedVersion }) =>
+                machineryInspectionApi.retirePlanApi({ id, expectedVersion }),
+              retirePlanTarget,
+              "retired"
+            );
+            setRetirePlanTarget(null);
+          } finally {
+            setConfirmBusy(false);
+          }
+        }}
+        title="Retire Inspection Plan"
+        description={
+          retirePlanTarget
+            ? `Retire "${retirePlanTarget.name || "this inspection plan"}"? No future occurrences will be generated.`
+            : ""
+        }
+        confirmLabel="Retire Plan"
+        tone="danger"
+        loading={confirmBusy}
+      />
+
+      <MachineryActionConfirmModal
+        isOpen={Boolean(cancelTaskTarget)}
+        onClose={() => setCancelTaskTarget(null)}
+        onConfirm={async (reason) => {
+          if (!cancelTaskTarget) return;
+          setConfirmBusy(true);
+          try {
+            await machineryInspectionApi.cancelTaskApi({
+              id: cancelTaskTarget.id,
+              values: { expectedVersion: cancelTaskTarget.version ?? 0, reason },
+            });
+            toast.success("Task cancelled");
+            setCancelTaskTarget(null);
+            dispatch(listInspectionTasks({ limit: 50 }));
+          } catch (err) {
+            toast.error(extractApiError(err, "Failed to cancel task"));
+          } finally {
+            setConfirmBusy(false);
+          }
+        }}
+        title="Cancel Inspection Task"
+        description="Explain why this inspection task is being cancelled."
+        confirmLabel="Cancel Task"
+        tone="danger"
+        requireReason
+        reasonMinLength={5}
+        loading={confirmBusy}
       />
     </div>
   );

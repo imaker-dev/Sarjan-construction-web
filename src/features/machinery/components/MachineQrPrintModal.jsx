@@ -18,6 +18,17 @@ export default function MachineQrPrintModal({ isOpen, onClose, printData }) {
           </span>
           <h3 className="mt-1 text-lg font-bold text-slate-900">{printData.name}</h3>
           <p className="font-mono text-sm font-semibold text-indigo-600">{printData.code}</p>
+          {(printData.manufacturer || printData.model || printData.serialNumber) && (
+            <p className="mt-0.5 text-xs text-slate-600">
+              {[printData.manufacturer, printData.model].filter(Boolean).join(" ")}
+              {printData.serialNumber ? ` • S/N: ${printData.serialNumber}` : ""}
+            </p>
+          )}
+          {(printData.category?.name || printData.site?.name) && (
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              {[printData.category?.name, printData.site?.name].filter(Boolean).join(" • ")}
+            </p>
+          )}
 
           <div className="my-4 rounded-lg bg-white p-3 shadow-sm border border-slate-100">
             <QRCodeSVG value={printData.qrValue || ""} size={176} level="M" />

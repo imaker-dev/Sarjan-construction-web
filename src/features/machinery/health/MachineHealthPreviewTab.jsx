@@ -29,11 +29,13 @@ export default function MachineHealthPreviewTab({ machineId }) {
   const [purpose, setPurpose] = useState("PRE_USE");
   const [checklist, setChecklist] = useState(null);
   const [compliance, setCompliance] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const loadPreviews = useCallback(async () => {
     if (!machineId) return;
     setLoading(true);
+    setError(null);
     try {
       const [clRes, compRes] = await Promise.all([
         machineryHealthApi.getChecklistPreviewApi({ machineId, purpose }),
@@ -42,33 +44,24 @@ export default function MachineHealthPreviewTab({ machineId }) {
       setChecklist(clRes.data);
       setCompliance(compRes.data);
     } catch (err) {
-      toast.error(extractApiError(err, "Failed to load machine health previews"));
+      const msg = extractApiError(err, "Failed to load machine health previews");
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
   }, [machineId, purpose]);
 
   useEffect(() => {
-    if (!machineId) return;
+    if (!machineId) return undefined;
     let active = true;
-    Promise.all([
-      machineryHealthApi.getChecklistPreviewApi({ machineId, purpose }),
-      machineryHealthApi.getDocCompliancePreviewApi(machineId),
-    ])
-      .then(([clRes, compRes]) => {
-        if (!active) return;
-        setChecklist(clRes.data);
-        setCompliance(compRes.data);
-      })
-      .catch((err) => {
-        if (active) {
-          toast.error(extractApiError(err, "Failed to load machine health previews"));
-        }
-      });
+    Promise.resolve().then(() => {
+      if (active) loadPreviews();
+    });
     return () => {
       active = false;
     };
-  }, [machineId, purpose]);
+  }, [machineId, loadPreviews]);
 
   return (
     <div className="space-y-6">
@@ -77,10 +70,10 @@ export default function MachineHealthPreviewTab({ machineId }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-[15px] font-semibold text-slate-800 dark:text-white">
-              Checklist Resolution Preview
+              Applicable Inspection Checklists
             </h3>
-            <p className="text-xs text-slate-400">
-              Deterministic dry-run preview (Precedence: MACHINE &gt; SITE &gt; MODEL &gt; CATEGORY &gt; COMMON).
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Preview which checklist items apply to this machine (more specific rules override broader category and common templates).
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -105,11 +98,30 @@ export default function MachineHealthPreviewTab({ machineId }) {
           </div>
         </div>
 
+        {error && (
+          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 flex items-center justify-between gap-2">
+            <span>{error}</span>
+            <button type="button" onClick={loadPreviews} className="underline font-medium">
+              Retry
+            </button>
+          </div>
+        )}
+
+        {loading && !checklist && (
+          <p className="text-xs text-slate-500 dark:text-slate-400 py-2">
+            Loading checklist preview...
+          </p>
+        )}
+
         {checklist && (
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <StatusBadge
-                label={formatText(checklist.status || "RESOLVED")}
+                label={
+                  checklist.status === "AMBIGUOUS_CONFIGURATION"
+                    ? "Conflicting Rules — Needs Setup"
+                    : formatText(checklist.status || "RESOLVED")
+                }
                 tone={
                   checklist.status === "RESOLVED"
                     ? "emerald"
@@ -140,10 +152,10 @@ export default function MachineHealthPreviewTab({ machineId }) {
                       <span className="font-semibold text-slate-800 dark:text-slate-100">
                         {entry.item?.check || entry.item?.key}
                       </span>
-                      <span className="block text-[11px] text-slate-400">
-                        Origin: {entry.originScopeLevel ?? entry.origin?.scopeLevel ?? "—"} (r
-                        {entry.originRevision ?? entry.origin?.revision ?? "—"}) • Severity:{" "}
-                        {entry.item?.severity}
+                      <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                        From: {formatText(entry.originScopeLevel ?? entry.origin?.scopeLevel ?? "COMMON")} (Version{" "}
+                        {entry.originRevision ?? entry.origin?.revision ?? 1}) • Priority:{" "}
+                        {formatText(entry.item?.severity || "MAJOR")}
                       </span>
                     </div>
                     <StatusBadge
@@ -164,8 +176,12 @@ export default function MachineHealthPreviewTab({ machineId }) {
         <h3 className="text-[15px] font-semibold text-slate-800 dark:text-white">
           Document Compliance Preview
         </h3>
-        {!compliance?.requirements?.length ? (
-          <p className="text-xs text-slate-400">No active document requirements match this machine.</p>
+        {loading && !compliance ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Loading document compliance preview...
+          </p>
+        ) : !compliance?.requirements?.length ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">No active document requirements match this machine.</p>
         ) : (
           <div className="space-y-2.5">
             {compliance.requirements.map((req, idx) => (
@@ -180,10 +196,17 @@ export default function MachineHealthPreviewTab({ machineId }) {
                     <IconAlertTriangle size={16} className="text-amber-500" />
                   )}
                   <div>
-                    <span className="font-semibold font-mono">{req.documentTypeKey}</span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-100">
+                      {req.documentTypeName || req.documentType?.name || formatText(req.documentTypeKey)}
+                    </span>
+                    {req.documentTypeKey && (
+                      <span className="ml-2 text-[11px] font-mono text-slate-400">
+                        ({req.documentTypeKey})
+                      </span>
+                    )}
                     {req.accessRestricted && (
-                      <span className="ml-2 inline-flex items-center gap-1 text-[11px] text-slate-400">
-                        <IconLock size={12} /> Restricted identity
+                      <span className="ml-2 inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        <IconLock size={12} /> Access restricted
                       </span>
                     )}
                   </div>

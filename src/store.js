@@ -26,6 +26,7 @@ import machinerySlice from './store/slices/machinery.slice';
 import machineryHealthSlice from './store/slices/machineryHealth.slice';
 import machineryComplianceSlice from './store/slices/machineryCompliance.slice';
 import machineryInspectionSlice from './store/slices/machineryInspection.slice';
+import machineryBookingSlice from './store/slices/machineryBooking.slice';
 
 const reducer = {
   auth: authSlice,
@@ -55,6 +56,7 @@ const reducer = {
   machineryHealth: machineryHealthSlice,
   machineryCompliance: machineryComplianceSlice,
   machineryInspection: machineryInspectionSlice,
+  machineryBooking: machineryBookingSlice,
 };
 
 const store = configureStore({

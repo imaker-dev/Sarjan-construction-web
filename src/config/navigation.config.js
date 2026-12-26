@@ -4,45 +4,42 @@ import { ROUTES } from "@constants/routes";
 
 import {
   IconLayoutDashboard,
+  IconChartBar,
   IconUsers,
   IconListCheck,
   IconBuilding,
   IconBuildingSkyscraper,
   IconBriefcase,
   IconMapPin,
+  IconHierarchy2,
+  IconSettings,
   IconClockCheck,
   IconReportAnalytics,
   IconClipboardList,
-  IconShieldCog,
   IconCalendarTime,
-  IconShieldCheck,
   IconBellRinging,
   IconWallet,
   IconBuildingBank,
   IconUsersGroup,
   IconAlertTriangle,
   IconTractor,
-  IconCategory,
-  IconTruckDelivery,
-  IconHeartbeat,
   IconCalendarEvent,
-  IconCertificate,
+  IconHeartbeat,
+  IconHelmet,
 } from "@tabler/icons-react";
 
 export const NAV_CONFIG = [
   {
     section: "HOME",
-
     items: [
       {
         title: "Dashboard",
         icon: IconLayoutDashboard,
         path: ROUTES.HOME.ROOT,
       },
-
       {
         title: "Analytical",
-        icon: IconLayoutDashboard,
+        icon: IconChartBar,
         path: ROUTES.HOME.ANALYTICAL,
       },
     ],
@@ -89,7 +86,7 @@ export const NAV_CONFIG = [
       },
       {
         title: "Departments",
-        icon: IconBuilding,
+        icon: IconHierarchy2,
         path: ROUTES.DEPARTMENTS.ROOT,
         permissions: [PERMISSIONS.DEPARTMENT.READ],
       },
@@ -98,10 +95,6 @@ export const NAV_CONFIG = [
         icon: IconUsers,
         path: ROUTES.EMPLOYEES.ROOT,
         permissions: [PERMISSIONS.EMPLOYEE.READ],
-        //  badge: {
-        //   text: "New",
-        //   color: "primary",
-        // },
       },
       {
         title: "Work Schedules",
@@ -110,33 +103,49 @@ export const NAV_CONFIG = [
         permissions: [PERMISSIONS.WORK_SCHEDULE.READ],
       },
       {
-        title: "Company Settings",
-        icon: IconBuilding,
-        path: ROUTES.COMPANIES.SETTINGS,
+        title: "Settings",
+        icon: IconSettings,
         permissions: [PERMISSIONS.COMPANY.UPDATE],
-      },
-      {
-        title: "Delegation Settings",
-        icon: IconShieldCog,
-        path: ROUTES.COMPANIES.DELEGATIONS,
-        permissions: [PERMISSIONS.COMPANY.UPDATE],
-      },
-      {
-        title: "Sequence Manager",
-        icon: IconListCheck,
-        path: ROUTES.COMPANIES.SEQUENCES,
-        permissions: [PERMISSIONS.COMPANY.UPDATE],
+        children: [
+          {
+            title: "Company Settings",
+            path: ROUTES.COMPANIES.SETTINGS,
+            permissions: [PERMISSIONS.COMPANY.UPDATE],
+          },
+          {
+            title: "Delegation Settings",
+            path: ROUTES.COMPANIES.DELEGATIONS,
+            permissions: [PERMISSIONS.COMPANY.UPDATE],
+          },
+          {
+            title: "Sequence Manager",
+            path: ROUTES.COMPANIES.SEQUENCES,
+            permissions: [PERMISSIONS.COMPANY.UPDATE],
+          },
+        ],
       },
     ],
   },
+
   {
-    section: "ATTENDANCE & REPORTING",
+    section: "ATTENDANCE & LEAVE",
     items: [
       {
         title: "Attendance",
         icon: IconClockCheck,
-        path: ROUTES.ATTENDANCE.ROOT,
-        permissions: [PERMISSIONS.ATTENDANCE.READ],
+        permissions: [PERMISSIONS.ATTENDANCE.READ, PERMISSIONS.ATTENDANCE.MANAGE],
+        children: [
+          {
+            title: "Attendance Log",
+            path: ROUTES.ATTENDANCE.ROOT,
+            permissions: [PERMISSIONS.ATTENDANCE.READ],
+          },
+          {
+            title: "Attendance Policies",
+            path: ROUTES.ATTENDANCE.POLICIES,
+            permissions: [PERMISSIONS.ATTENDANCE.MANAGE],
+          },
+        ],
       },
       {
         title: "Daily Reports",
@@ -150,23 +159,27 @@ export const NAV_CONFIG = [
         path: ROUTES.LEAVE.ROOT,
         permissions: [PERMISSIONS.LEAVE.READ, PERMISSIONS.LEAVE.APPLY],
       },
+    ],
+  },
+
+  {
+    section: "SAFETY",
+    items: [
       {
-        title: "Attendance Policies",
-        icon: IconShieldCheck,
-        path: ROUTES.ATTENDANCE.POLICIES,
-        permissions: [PERMISSIONS.ATTENDANCE.MANAGE],
+        title: "Safety Hazards",
+        icon: IconAlertTriangle,
+        path: ROUTES.SAFETY.HAZARDS,
+        permissions: [
+          PERMISSIONS.SAFETY.HAZARD_READ,
+          PERMISSIONS.SITE.READ,
+          PERMISSIONS.PROJECT.READ,
+        ],
       },
       {
         title: "TVT Sessions",
         icon: IconBellRinging,
         path: ROUTES.TVT.ROOT,
         permissions: [PERMISSIONS.TVT.SESSION_READ, PERMISSIONS.ATTENDANCE.READ],
-      },
-      {
-        title: "Safety Hazards",
-        icon: IconAlertTriangle,
-        path: ROUTES.SAFETY.HAZARDS,
-        permissions: [PERMISSIONS.SAFETY.HAZARD_READ, PERMISSIONS.SITE.READ, PERMISSIONS.PROJECT.READ],
       },
     ],
   },
@@ -194,7 +207,7 @@ export const NAV_CONFIG = [
     items: [
       {
         title: "Labour Directory",
-        icon: IconUsers,
+        icon: IconUsersGroup,
         path: ROUTES.LABOUR.ROOT,
         permissions: [
           PERMISSIONS.EMPLOYEE.READ,
@@ -204,7 +217,7 @@ export const NAV_CONFIG = [
       },
       {
         title: "Contractors",
-        icon: IconUsersGroup,
+        icon: IconHelmet,
         path: ROUTES.LABOUR.CONTRACTORS,
         permissions: [
           PERMISSIONS.EMPLOYEE.MANAGE,
@@ -224,48 +237,129 @@ export const NAV_CONFIG = [
     section: "MACHINERY",
     items: [
       {
-        title: "Machines",
+        title: "Fleet",
         icon: IconTractor,
-        path: ROUTES.MACHINERY.ROOT,
-        permissions: [PERMISSIONS.MACHINERY.MACHINE_READ],
-      },
-      {
-        title: "Providers",
-        icon: IconTruckDelivery,
-        path: ROUTES.MACHINERY.PROVIDERS,
-        permissions: [PERMISSIONS.MACHINERY.PROVIDER_READ, PERMISSIONS.MACHINERY.PROVIDER_MANAGE],
-      },
-      {
-        title: "Categories & Doc Types",
-        icon: IconCategory,
-        path: ROUTES.MACHINERY.CATEGORIES,
-        permissions: [PERMISSIONS.MACHINERY.CATEGORY_READ, PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE],
-      },
-      {
-        title: "Machine Health",
-        icon: IconHeartbeat,
-        path: ROUTES.MACHINERY.HEALTH,
         permissions: [
-          PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE,
           PERMISSIONS.MACHINERY.MACHINE_READ,
+          PERMISSIONS.MACHINERY.PROVIDER_READ,
+          PERMISSIONS.MACHINERY.PROVIDER_MANAGE,
+        ],
+        children: [
+          {
+            title: "Machines",
+            path: ROUTES.MACHINERY.ROOT,
+            permissions: [PERMISSIONS.MACHINERY.MACHINE_READ],
+          },
+          {
+            title: "Providers",
+            path: ROUTES.MACHINERY.PROVIDERS,
+            permissions: [
+              PERMISSIONS.MACHINERY.PROVIDER_READ,
+              PERMISSIONS.MACHINERY.PROVIDER_MANAGE,
+            ],
+          },
+          {
+            title: "Operators",
+            path: ROUTES.MACHINERY.OPERATORS,
+            permissions: [
+              PERMISSIONS.MACHINERY.REQUEST_PORTAL,
+              PERMISSIONS.MACHINERY.MACHINE_READ,
+            ],
+          },
         ],
       },
       {
-        title: "Inspections & Plans",
+        title: "Booking & Custody",
         icon: IconCalendarEvent,
-        path: ROUTES.MACHINERY.INSPECTIONS,
         permissions: [
+          PERMISSIONS.MACHINERY.REQUEST_PORTAL,
           PERMISSIONS.MACHINERY.MACHINE_READ,
-          PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE,
+        ],
+        children: [
+          {
+            title: "Availability",
+            path: ROUTES.MACHINERY.AVAILABILITY,
+            permissions: [
+              PERMISSIONS.MACHINERY.REQUEST_PORTAL,
+              PERMISSIONS.MACHINERY.MACHINE_READ,
+            ],
+          },
+          {
+            title: "Requests",
+            path: ROUTES.MACHINERY.REQUESTS,
+            permissions: [
+              PERMISSIONS.MACHINERY.REQUEST_PORTAL,
+              PERMISSIONS.MACHINERY.MACHINE_READ,
+            ],
+          },
+          {
+            title: "Bookings",
+            path: ROUTES.MACHINERY.ALLOCATIONS,
+            permissions: [
+              PERMISSIONS.MACHINERY.REQUEST_PORTAL,
+              PERMISSIONS.MACHINERY.MACHINE_READ,
+            ],
+          },
+          {
+            title: "Fleet Oversight",
+            path: ROUTES.MACHINERY.OVERSIGHT,
+            permissions: [
+              PERMISSIONS.MACHINERY.REQUEST_PORTAL,
+              PERMISSIONS.MACHINERY.MACHINE_READ,
+            ],
+          },
+          {
+            title: "7-Day Schedule",
+            path: ROUTES.MACHINERY.SCHEDULE_WEEK,
+            permissions: [
+              PERMISSIONS.MACHINERY.REQUEST_PORTAL,
+              PERMISSIONS.MACHINERY.MACHINE_READ,
+            ],
+          },
         ],
       },
       {
-        title: "Competency & Clearance",
-        icon: IconCertificate,
-        path: ROUTES.MACHINERY.COMPETENCY_CLEARANCE,
+        title: "Health & Setup",
+        icon: IconHeartbeat,
         permissions: [
           PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE,
+          PERMISSIONS.MACHINERY.CATEGORY_READ,
           PERMISSIONS.MACHINERY.MACHINE_READ,
+        ],
+        children: [
+          {
+            title: "Health Checklists",
+            path: ROUTES.MACHINERY.HEALTH,
+            permissions: [
+              PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE,
+              PERMISSIONS.MACHINERY.MACHINE_READ,
+            ],
+          },
+          {
+            title: "Inspections",
+            path: ROUTES.MACHINERY.INSPECTIONS,
+            permissions: [
+              PERMISSIONS.MACHINERY.MACHINE_READ,
+              PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE,
+            ],
+          },
+          {
+            title: "Competency",
+            path: ROUTES.MACHINERY.COMPETENCY_CLEARANCE,
+            permissions: [
+              PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE,
+              PERMISSIONS.MACHINERY.MACHINE_READ,
+            ],
+          },
+          {
+            title: "Categories & Docs",
+            path: ROUTES.MACHINERY.CATEGORIES,
+            matchPrefixes: ["/machinery/setup/categories"],
+            permissions: [
+              PERMISSIONS.MACHINERY.CATEGORY_READ,
+              PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE,
+            ],
+          },
         ],
       },
     ],

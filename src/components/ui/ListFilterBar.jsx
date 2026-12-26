@@ -55,11 +55,13 @@ export default function ListFilterBar({
     typeof totalCount === "number" && typeof filteredCount === "number";
 
   const filterGridCols =
-    filters.length >= 2
-      ? "md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]"
-      : filters.length === 1
-        ? "md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
-        : "grid-cols-1";
+    filters.length >= 3
+      ? "md:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]"
+      : filters.length === 2
+        ? "md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]"
+        : filters.length === 1
+          ? "md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
+          : "grid-cols-1";
 
   const advancedGridCols =
     advancedFilters.length >= 3

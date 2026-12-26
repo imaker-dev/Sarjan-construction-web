@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Inbox, Loader2, Search, X } from "lucide-react";
-import RowActionsMenu from "./RowActionsMenu";
+import RowActionsMenu from "./Rowactionsmenu";
 import Pagination from "./Pagination";
 
 /**
@@ -295,7 +295,7 @@ export default function DataTable({
                   </th>
                 ))}
                 {hasActions && (
-                  <th scope="col" className="w-14 px-4 py-3">
+                  <th scope="col" className="w-[1%] whitespace-nowrap px-4 py-3 text-right">
                     <span className="sr-only">Actions</span>
                   </th>
                 )}
@@ -328,7 +328,10 @@ export default function DataTable({
                 : rowsToRender.map((row, i) => (
                     <tr
                       key={getRowKey(row, i, rowKey)}
-                      className="border-t border-slate-100 transition-colors hover:bg-slate-50/60 dark:border-slate-700/70 dark:hover:bg-slate-700/20"
+                      style={
+                        i < 8 ? { animationDelay: `${i * 30}ms` } : undefined
+                      }
+                      className="motion-row-enter border-t border-slate-100 transition-colors hover:bg-slate-50/60 dark:border-slate-700/70 dark:hover:bg-slate-700/20"
                     >
                       {columns.map((col) => (
                         <td

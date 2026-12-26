@@ -11,9 +11,13 @@ import {
 import { toast } from "sonner";
 import ModalBasic from "@components/ui/ModalBasic";
 import StatusBadge from "@components/ui/StatusBadge";
+import PermissionLock from "@components/ui/PermissionLock";
 import { InputField } from "@components/fields/InputField";
 import { SelectField } from "@components/fields/SelectField";
 import { TextareaField } from "@components/fields/TextareaField";
+import MachineryActionConfirmModal from "./MachineryActionConfirmModal";
+import useAccess from "@hooks/useAccess";
+import { PERMISSIONS } from "@constants/permissions";
 import machineryComplianceApi from "@store/api/machineryCompliance.api";
 import { extractApiError } from "@utils/error.handlers";
 import { extractList } from "@utils/api.utils";
@@ -24,12 +28,19 @@ const makeIdempotencyKey = (prefix) =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 export default function MachineMaintenanceClearanceTab({ machineId }) {
-  const [loading, setLoading] = useState(false);
+  const { can } = useAccess();
+  const canManage = can({ permissions: [PERMISSIONS.MACHINERY.MACHINE_MANAGE] });
+  const canReview = can({ permissions: [PERMISSIONS.MACHINERY.MACHINE_REVIEW] });
+  const [loading, setLoading] = useState(true);
+  const [loadErrors, setLoadErrors] = useState([]);
   const [readiness, setReadiness] = useState(null);
   const [exams, setExams] = useState([]);
   const [episodes, setEpisodes] = useState([]);
   const [rtsRequests, setRtsRequests] = useState([]);
   const [history, setHistory] = useState([]);
+  // { type: "verifyExam" | "closeEpisode" | "acceptRts" | "rejectRts", target }
+  const [confirmAction, setConfirmAction] = useState(null);
+  const [confirmLoading, setConfirmLoading] = useState(false);
 
   const [examModal, setExamModal] = useState(false);
   const [examForm, setExamForm] = useState({
@@ -51,6 +62,7 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
   const loadAll = useCallback(async () => {
     if (!machineId) return;
     setLoading(true);
+    setLoadErrors([]);
     try {
       const [rd, ex, ep, rts, hist] = await Promise.allSettled([
         machineryComplianceApi.getMachineReadinessApi(machineId),
@@ -59,37 +71,33 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
         machineryComplianceApi.listRtsRequestsApi(machineId, { limit: 25 }),
         machineryComplianceApi.getCombinedHealthHistoryApi(machineId, { limit: 30 }),
       ]);
+      const errs = [];
       if (rd.status === "fulfilled") setReadiness(rd.value.data);
+      else errs.push("readiness");
       if (ex.status === "fulfilled") setExams(extractList(ex.value.data, "examinations"));
+      else errs.push("external examinations");
       if (ep.status === "fulfilled") setEpisodes(extractList(ep.value.data, "episodes"));
+      else errs.push("maintenance episodes");
       if (rts.status === "fulfilled") setRtsRequests(extractList(rts.value.data, "requests"));
+      else errs.push("return-to-service requests");
       if (hist.status === "fulfilled") setHistory(extractList(hist.value.data, "events"));
+      else errs.push("health history");
+      setLoadErrors(errs);
     } finally {
       setLoading(false);
     }
   }, [machineId]);
 
   useEffect(() => {
-    if (!machineId) return;
+    if (!machineId) return undefined;
     let active = true;
-    Promise.allSettled([
-      machineryComplianceApi.getMachineReadinessApi(machineId),
-      machineryComplianceApi.listExternalExamsApi(machineId, { limit: 25 }),
-      machineryComplianceApi.listMaintenanceEpisodesApi(machineId, { limit: 25 }),
-      machineryComplianceApi.listRtsRequestsApi(machineId, { limit: 25 }),
-      machineryComplianceApi.getCombinedHealthHistoryApi(machineId, { limit: 30 }),
-    ]).then(([rd, ex, ep, rts, hist]) => {
-      if (!active) return;
-      if (rd.status === "fulfilled") setReadiness(rd.value.data);
-      if (ex.status === "fulfilled") setExams(extractList(ex.value.data, "examinations"));
-      if (ep.status === "fulfilled") setEpisodes(extractList(ep.value.data, "episodes"));
-      if (rts.status === "fulfilled") setRtsRequests(extractList(rts.value.data, "requests"));
-      if (hist.status === "fulfilled") setHistory(extractList(hist.value.data, "events"));
+    Promise.resolve().then(() => {
+      if (active) loadAll();
     });
     return () => {
       active = false;
     };
-  }, [machineId]);
+  }, [machineId, loadAll]);
 
   const handleRecordExam = async (e) => {
     e.preventDefault();
@@ -124,20 +132,6 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
     }
   };
 
-  const handleVerifyExam = async (ex) => {
-    try {
-      await machineryComplianceApi.verifyExternalExamApi({
-        machineId,
-        examinationId: ex.id,
-        values: { decision: "VERIFIED", notes: "Verified via Admin Panel" },
-      });
-      toast.success("External examination verified");
-      loadAll();
-    } catch (err) {
-      toast.error(extractApiError(err, "Failed to verify examination"));
-    }
-  };
-
   const handleOpenEpisode = async (e) => {
     e.preventDefault();
     if (epForm.reason.trim().length < 10) {
@@ -161,20 +155,6 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
     }
   };
 
-  const handleCloseEpisode = async (ep) => {
-    try {
-      await machineryComplianceApi.closeMaintenanceEpisodeApi({
-        machineId,
-        episodeId: ep.id,
-        values: { expectedVersion: ep.version ?? 1, closeNotes: "Closed via Admin Panel" },
-      });
-      toast.success("Maintenance episode closed");
-      loadAll();
-    } catch (err) {
-      toast.error(extractApiError(err, "Failed to close maintenance episode"));
-    }
-  };
-
   const handleCreateRts = async (e) => {
     e.preventDefault();
     if (rtsReason.trim().length < 10) {
@@ -194,24 +174,44 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
       setRtsReason("");
       loadAll();
     } catch (err) {
-      toast.error(extractApiError(err, "Failed to create RTS request"));
+      toast.error(extractApiError(err, "Failed to create return-to-service request"));
     }
   };
 
-  const handleDecideRts = async (req, decision) => {
+  const executeConfirmedAction = async (notes) => {
+    if (!confirmAction) return;
+    setConfirmLoading(true);
     try {
-      await machineryComplianceApi.decideRtsRequestApi({
-        machineId,
-        requestId: req.id,
-        values: {
-          decision,
-          notes: `${decision} via Admin Panel`,
-        },
-      });
-      toast.success(`Return-to-service ${decision.toLowerCase()}`);
+      const { type, target } = confirmAction;
+      if (type === "verifyExam") {
+        await machineryComplianceApi.verifyExternalExamApi({
+          machineId,
+          examinationId: target.id,
+          values: { decision: "VERIFIED", notes },
+        });
+        toast.success("External examination verified");
+      } else if (type === "closeEpisode") {
+        await machineryComplianceApi.closeMaintenanceEpisodeApi({
+          machineId,
+          episodeId: target.id,
+          values: { expectedVersion: target.version ?? 1, closeNotes: notes },
+        });
+        toast.success("Maintenance episode closed");
+      } else if (type === "acceptRts" || type === "rejectRts") {
+        const decision = type === "acceptRts" ? "ACCEPTED" : "REJECTED";
+        await machineryComplianceApi.decideRtsRequestApi({
+          machineId,
+          requestId: target.id,
+          values: { decision, notes },
+        });
+        toast.success(`Return-to-service ${decision.toLowerCase()}`);
+      }
+      setConfirmAction(null);
       loadAll();
     } catch (err) {
-      toast.error(extractApiError(err, "Failed to decide RTS request"));
+      toast.error(extractApiError(err, "Action failed"));
+    } finally {
+      setConfirmLoading(false);
     }
   };
 
@@ -219,6 +219,14 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
 
   return (
     <div className="space-y-6">
+      {loadErrors.length > 0 && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 flex items-center justify-between gap-2">
+          <span>Could not load {loadErrors.join(", ")}. Some data may be missing or restricted.</span>
+          <button type="button" onClick={loadAll} className="underline font-semibold shrink-0">
+            Retry
+          </button>
+        </div>
+      )}
       {/* Operational Readiness Card */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536] flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -227,17 +235,52 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
             className={isReady ? "text-emerald-500" : "text-amber-500"}
           />
           <div>
-            <h3 className="text-sm font-semibold">Effective Operational Readiness</h3>
-            <p className="text-xs text-slate-400">
+            <h3 className="text-sm font-semibold">Safety & Maintenance Readiness</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               {readiness?.blockers?.length
                 ? `${readiness.blockers.length} blocker(s) • ${readiness.activeHoldCount ?? 0} active hold(s)`
-                : readiness?.caveat || "Live clearance evaluation across exams, holds, and maintenance."}
+                : readiness?.caveat || (loading ? "Evaluating readiness..." : "Live clearance check across exams, holds, and maintenance.")}
             </p>
+            {readiness?.blockers?.length > 0 && (
+              <ul className="mt-1.5 space-y-0.5 text-[11px] text-rose-700 dark:text-rose-300">
+                {readiness.blockers.map((b, i) => (
+                  <li key={b.id || b.code || i}>
+                    • {typeof b === "string" ? b : b.message || b.reason || formatText(b.code || b.type || "Blocker")}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {readiness?.advisories?.length > 0 && (
+              <ul className="mt-1 space-y-0.5 text-[11px] text-amber-700 dark:text-amber-300">
+                {readiness.advisories.map((a, i) => (
+                  <li key={a.id || a.code || i}>
+                    • Advisory: {typeof a === "string" ? a : a.message || a.reason || formatText(a.code || a.type || "Advisory")}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {readiness?.configurationGaps?.length > 0 && (
+              <ul className="mt-1 space-y-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+                {readiness.configurationGaps.map((g, i) => (
+                  <li key={g.id || g.code || i}>
+                    • Setup gap: {typeof g === "string" ? g : g.message || formatText(g.code || "Configuration missing")}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
         <div className="flex items-center gap-2">
           <StatusBadge
-            label={formatText(readiness?.state || "CHECK_REQUIRED")}
+            label={
+              readiness?.state === "READY"
+                ? "Ready for Work"
+                : readiness?.state === "READY_WITH_ADVISORY"
+                ? "Ready (With Warnings)"
+                : readiness?.state
+                ? formatText(readiness.state)
+                : "Check Required"
+            }
             tone={isReady ? "emerald" : "amber"}
             size="sm"
           />
@@ -261,17 +304,25 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
               <IconCertificate size={16} className="text-indigo-500" />
               <span>External Examinations ({exams.length})</span>
             </h3>
-            <button
-              type="button"
-              onClick={() => setExamModal(true)}
-              className="btn btn-outline btn-xs inline-flex items-center gap-1"
+            <PermissionLock
+              allowed={canManage}
+              permission={PERMISSIONS.MACHINERY.MACHINE_MANAGE}
+              reason="Requires permission to record external examinations."
             >
-              <IconPlus size={13} />
-              <span>Record Exam</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setExamModal(true)}
+                className="btn btn-outline btn-xs inline-flex items-center gap-1"
+              >
+                <IconPlus size={13} />
+                <span>Record Safety Exam</span>
+              </button>
+            </PermissionLock>
           </div>
-          {!exams.length ? (
-            <p className="text-xs text-slate-400">No external examinations recorded.</p>
+          {loading && !exams.length ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400">Loading examinations...</p>
+          ) : !exams.length ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400">No external examinations recorded.</p>
           ) : (
             <div className="space-y-2 text-xs">
               {exams.map((ex) => (
@@ -291,10 +342,12 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
                       tone={ex.verificationStatus === "VERIFIED" ? "emerald" : "amber"}
                       size="xs"
                     />
-                    {ex.verificationStatus !== "VERIFIED" && (
+                    {ex.verificationStatus !== "VERIFIED" && canReview && (
                       <button
                         type="button"
-                        onClick={() => handleVerifyExam(ex)}
+                        title="Verify external examination"
+                        aria-label="Verify external examination"
+                        onClick={() => setConfirmAction({ type: "verifyExam", target: ex })}
                         className="btn btn-outline btn-xs text-emerald-600"
                       >
                         <IconCheck size={12} />
@@ -312,19 +365,27 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
           <div className="flex items-center justify-between">
             <h3 className="text-[15px] font-semibold flex items-center gap-2">
               <IconTool size={16} className="text-amber-500" />
-              <span>Maintenance Episodes ({episodes.length})</span>
+              <span>Repair & Maintenance Log ({episodes.length})</span>
             </h3>
-            <button
-              type="button"
-              onClick={() => setEpModal(true)}
-              className="btn btn-outline btn-xs inline-flex items-center gap-1"
+            <PermissionLock
+              allowed={canManage}
+              permission={PERMISSIONS.MACHINERY.MACHINE_MANAGE}
+              reason="Requires permission to open maintenance episodes."
             >
-              <IconPlus size={13} />
-              <span>Open Episode</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setEpModal(true)}
+                className="btn btn-outline btn-xs inline-flex items-center gap-1"
+              >
+                <IconPlus size={13} />
+                <span>Log Repair</span>
+              </button>
+            </PermissionLock>
           </div>
-          {!episodes.length ? (
-            <p className="text-xs text-slate-400">No maintenance episodes recorded.</p>
+          {loading && !episodes.length ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400">Loading maintenance episodes...</p>
+          ) : !episodes.length ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400">No maintenance episodes recorded.</p>
           ) : (
             <div className="space-y-2 text-xs">
               {episodes.map((ep) => (
@@ -344,10 +405,10 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
                       tone={ep.status === "CLOSED" ? "slate" : "amber"}
                       size="xs"
                     />
-                    {ep.status !== "CLOSED" && (
+                    {ep.status !== "CLOSED" && canManage && (
                       <button
                         type="button"
-                        onClick={() => handleCloseEpisode(ep)}
+                        onClick={() => setConfirmAction({ type: "closeEpisode", target: ep })}
                         className="btn btn-outline btn-xs"
                       >
                         Close
@@ -365,17 +426,25 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
       <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536] space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-[15px] font-semibold">Return-to-Service Requests ({rtsRequests.length})</h3>
-          <button
-            type="button"
-            onClick={() => setRtsModal(true)}
-            className="btn btn-outline btn-xs inline-flex items-center gap-1"
+          <PermissionLock
+            allowed={canManage}
+            permission={PERMISSIONS.MACHINERY.MACHINE_MANAGE}
+            reason="Requires permission to request return-to-service."
           >
-            <IconPlus size={13} />
-            <span>Request RTS</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setRtsModal(true)}
+              className="btn btn-outline btn-xs inline-flex items-center gap-1"
+            >
+              <IconPlus size={13} />
+              <span>Request Return to Service</span>
+            </button>
+          </PermissionLock>
         </div>
-        {!rtsRequests.length ? (
-          <p className="text-xs text-slate-400">No return-to-service requests.</p>
+        {loading && !rtsRequests.length ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">Loading return-to-service requests...</p>
+        ) : !rtsRequests.length ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">No return-to-service requests.</p>
         ) : (
           <div className="space-y-2 text-xs">
             {rtsRequests.map((r) => (
@@ -401,18 +470,22 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
                     }
                     size="xs"
                   />
-                  {r.status === "PENDING" && (
+                  {r.status === "PENDING" && canReview && (
                     <>
                       <button
                         type="button"
-                        onClick={() => handleDecideRts(r, "ACCEPTED")}
+                        title="Accept return-to-service request"
+                        aria-label="Accept return-to-service request"
+                        onClick={() => setConfirmAction({ type: "acceptRts", target: r })}
                         className="btn btn-outline btn-xs text-emerald-600"
                       >
                         <IconCheck size={12} />
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDecideRts(r, "REJECTED")}
+                        title="Reject return-to-service request"
+                        aria-label="Reject return-to-service request"
+                        onClick={() => setConfirmAction({ type: "rejectRts", target: r })}
                         className="btn btn-outline btn-xs text-rose-500"
                       >
                         <IconX size={12} />
@@ -453,11 +526,11 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
           <InputField
             label="Examination Type"
             required
-            placeholder="e.g. FORM_10_LOAD_TEST"
+            placeholder="e.g. Annual Load Test (Form 10)"
             value={examForm.examinationType}
             onChange={(e) => setExamForm((p) => ({ ...p, examinationType: e.target.value }))}
           />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <InputField
               label="Agency Name"
               required
@@ -471,7 +544,7 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
               onChange={(e) => setExamForm((p) => ({ ...p, examinerName: e.target.value }))}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <InputField
               label="Report Number"
               required
@@ -490,7 +563,7 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
               onChange={(e) => setExamForm((p) => ({ ...p, result: e.target.value }))}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <InputField
               type="date"
               label="Examination Date"
@@ -520,6 +593,7 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
         <form onSubmit={handleOpenEpisode} className="p-6 space-y-4">
           <TextareaField
             label="Reason (min 10 characters)"
+            helperText={`${epForm.reason.trim().length}/10 characters minimum`}
             required
             placeholder="e.g. Hydraulic hose leak observed during inspection"
             rows={3}
@@ -545,6 +619,7 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
         <form onSubmit={handleCreateRts} className="p-6 space-y-4">
           <TextareaField
             label="Justification / Verification Notes (min 10 characters)"
+            helperText={`${rtsReason.trim().length}/10 characters minimum`}
             required
             rows={3}
             value={rtsReason}
@@ -564,6 +639,44 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
           </div>
         </form>
       </ModalBasic>
+
+      <MachineryActionConfirmModal
+        isOpen={Boolean(confirmAction)}
+        onClose={() => setConfirmAction(null)}
+        onConfirm={executeConfirmedAction}
+        title={
+          confirmAction?.type === "verifyExam"
+            ? "Verify External Examination"
+            : confirmAction?.type === "closeEpisode"
+            ? "Close Maintenance Episode"
+            : confirmAction?.type === "acceptRts"
+            ? "Accept Return-to-Service Request"
+            : "Reject Return-to-Service Request"
+        }
+        description={
+          confirmAction?.type === "verifyExam"
+            ? "Record verification notes for this statutory examination."
+            : confirmAction?.type === "closeEpisode"
+            ? "Add closing notes summarizing the repair or outcome."
+            : confirmAction?.type === "acceptRts"
+            ? "Confirm this machine is safe and cleared to return to service."
+            : "Explain why this return-to-service request is being rejected."
+        }
+        confirmLabel={
+          confirmAction?.type === "verifyExam"
+            ? "Verify Exam"
+            : confirmAction?.type === "closeEpisode"
+            ? "Close Episode"
+            : confirmAction?.type === "acceptRts"
+            ? "Accept RTS"
+            : "Reject RTS"
+        }
+        tone={confirmAction?.type === "rejectRts" ? "danger" : "primary"}
+        requireReason
+        reasonLabel={confirmAction?.type === "closeEpisode" ? "Close Notes" : "Review Notes"}
+        reasonMinLength={5}
+        loading={confirmLoading}
+      />
     </div>
   );
 }

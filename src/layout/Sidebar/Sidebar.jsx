@@ -6,7 +6,7 @@ import { NAV_CONFIG } from "@config/navigation.config";
 import { APP_CONFIG } from "@config/app.config";
 import { ROUTES } from "@constants/routes";
 import { useSidebarPendingCounts } from "@hooks/useSidebarPendingCounts";
-import { IconChevronDown, IconPoint } from "@tabler/icons-react";
+import { IconChevronDown } from "@tabler/icons-react";
 import useAccess from "@hooks/useAccess";
 
 function Sidebar({ mobileOpen, setMobileOpen, collapsed, onLogout }) {
@@ -37,21 +37,60 @@ function Sidebar({ mobileOpen, setMobileOpen, collapsed, onLogout }) {
       .filter((item) => can(item))
       .map((item) => {
         const count = badgeByPath[item.path] || 0;
-        return count > 0 ? { ...item, badge: String(count) } : item;
-      }),
+        const visibleChildren = item.children
+          ? item.children.filter((child) => can(child))
+          : undefined;
+        return {
+          ...item,
+          ...(visibleChildren ? { children: visibleChildren } : {}),
+          ...(count > 0 ? { badge: String(count) } : {}),
+        };
+      })
+      .filter((item) => !item.children || item.children.length > 0),
   })).filter((group) => group.items.length > 0);
 
-  const isItemActive = (item) => {
-    if (item.path)
-      return pathname === item.path || pathname.startsWith(`${item.path}/`);
+  // Collect all registered nav paths/prefixes so longest matching route wins
+  // (e.g. /machinery/availability never also activates /machinery).
+  const allMatchPatterns = visibleNavConfig.flatMap((group) =>
+    group.items.flatMap((item) => {
+      const own = [
+        ...(item.path ? [item.path] : []),
+        ...(item.matchPrefixes || []),
+      ];
+      const kids = item.children
+        ? item.children.flatMap((c) => [
+            ...(c.path ? [c.path] : []),
+            ...(c.matchPrefixes || []),
+          ])
+        : [];
+      return [...own, ...kids];
+    }),
+  );
 
-    if (item.children) {
-      return item.children.some(
-        (child) =>
-          pathname === child.path || pathname.startsWith(`${child.path}/`),
-      );
+  const bestMatchLength = allMatchPatterns.reduce((best, p) => {
+    if (pathname === p || pathname.startsWith(`${p}/`)) {
+      return Math.max(best, p.length);
     }
+    return best;
+  }, 0);
 
+  const isTargetActive = (target) => {
+    const patterns = [
+      ...(target.path ? [target.path] : []),
+      ...(target.matchPrefixes || []),
+    ];
+    return patterns.some(
+      (p) =>
+        (pathname === p || pathname.startsWith(`${p}/`)) &&
+        p.length === bestMatchLength,
+    );
+  };
+
+  const isItemActive = (item) => {
+    if (item.path || item.matchPrefixes) return isTargetActive(item);
+    if (item.children) {
+      return item.children.some((child) => isTargetActive(child));
+    }
     return false;
   };
 
@@ -140,9 +179,11 @@ function Sidebar({ mobileOpen, setMobileOpen, collapsed, onLogout }) {
                                 e.preventDefault();
                                 handleClick();
                               }}
-                              className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-3 transition-colors duration-200 ${active || open
+                              className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 transition-colors duration-200 ${active
                                 ? "bg-primary-50 text-primary-600 dark:bg-primary-500/15 dark:text-primary-300"
-                                : "text-gray-600 hover:bg-gray-50 dark:text-slate-300 dark:hover:bg-slate-800/60"
+                                : open
+                                  ? "text-gray-900 hover:bg-gray-50 dark:text-white dark:hover:bg-slate-800/50"
+                                  : "text-gray-600 hover:bg-gray-50 dark:text-slate-300 dark:hover:bg-slate-800/60"
                                 } ${collapsed ? "lg:justify-center lg:gap-0 lg:px-0" : "justify-between"}`}
                             >
                               <span
@@ -176,43 +217,48 @@ function Sidebar({ mobileOpen, setMobileOpen, collapsed, onLogout }) {
                                 )}
 
                                 <IconChevronDown
-                                  className={`h-4 w-4 shrink-0 text-gray-400 transition-transform duration-300 dark:text-slate-500 ${open ? "rotate-180" : ""
+                                  className={`h-4 w-4 shrink-0 text-gray-400 transition-transform duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] dark:text-slate-500 ${open ? "rotate-180" : ""
                                     }`}
                                 />
                               </span>
                             </Link>
 
-                            <ul
-                              className={`mt-1 overflow-hidden transition-all duration-300 ${collapsed ? "lg:hidden" : ""
-                                } ${open ? "mb-1 max-h-[600px] opacity-100" : "max-h-0 opacity-0"}`}
+                            <div
+                              data-open={open ? "true" : "false"}
+                              className={`grid transition-[grid-template-rows,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${collapsed ? "lg:hidden" : ""
+                                } ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
                             >
-                              {item.children.map((child) => {
-                                const childActive =
-                                  pathname === child.path ||
-                                  pathname.startsWith(`${child.path}/`);
+                              <div className="overflow-hidden">
+                                <ul className="my-1.5 ml-[21px] space-y-0.5 border-l border-gray-200 pl-3 dark:border-slate-700/70">
+                                  {item.children.map((child) => {
+                                    const childActive = isTargetActive(child);
 
-                                return (
-                                  <li key={child.title}>
-                                    <NavLink
-                                      to={child.path}
-                                      onClick={() => setMobileOpen(false)}
-                                      className={`grid grid-cols-[20px_1fr] items-center gap-3 rounded-lg px-4 py-2 text-[14px] font-normal leading-5 transition-colors duration-200 ${childActive
-                                        ? "bg-primary-500 text-white shadow-sm shadow-primary-200/40 dark:shadow-primary-950/30"
-                                        : "text-gray-500 hover:bg-gray-50 hover:text-gray-800 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-200"
-                                        }`}
-                                    >
-                                      <IconPoint
-                                        className="h-5 w-5 shrink-0"
-                                        strokeWidth={1.75}
-                                      />
-                                      <span className="truncate">
-                                        {child.title}
-                                      </span>
-                                    </NavLink>
-                                  </li>
-                                );
-                              })}
-                            </ul>
+                                    return (
+                                      <li key={child.title}>
+                                        <NavLink
+                                          to={child.path}
+                                          onClick={() => setMobileOpen(false)}
+                                          className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] leading-5 transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${childActive
+                                            ? "bg-primary-500 font-medium text-white"
+                                            : "font-normal text-gray-500 hover:bg-gray-50 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100"
+                                            }`}
+                                        >
+                                          <span
+                                            className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-[180ms] ${childActive
+                                              ? "bg-white"
+                                              : "bg-gray-300 dark:bg-slate-600"
+                                              }`}
+                                          />
+                                          <span className="truncate">
+                                            {child.title}
+                                          </span>
+                                        </NavLink>
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              </div>
+                            </div>
                           </div>
                         )}
                       </SidebarLinkGroup>

@@ -70,10 +70,19 @@ const MachinesListPage = lazyLoad(() => import("@features/machinery/pages/Machin
 const CreateEditMachinePage = lazyLoad(() => import("@features/machinery/pages/CreateEditMachinePage"));
 const MachineDetailsPage = lazyLoad(() => import("@features/machinery/pages/MachineDetailsPage"));
 const MachinerySetupPage = lazyLoad(() => import("@features/machinery/pages/MachinerySetupPage"));
+const MachineryCategoryDetailsPage = lazyLoad(() => import("@features/machinery/pages/MachineryCategoryDetailsPage"));
 const MachineryProvidersPage = lazyLoad(() => import("@features/machinery/pages/MachineryProvidersPage"));
 const MachineHealthPage = lazyLoad(() => import("@features/machinery/health/MachineHealthPage"));
 const InspectionsPlansPage = lazyLoad(() => import("@features/machinery/pages/InspectionsPlansPage"));
 const CompetencyClearancePage = lazyLoad(() => import("@features/machinery/pages/CompetencyClearancePage"));
+const FleetAvailabilityPage = lazyLoad(() => import("@features/machinery/booking/pages/FleetAvailabilityPage"));
+const MachineRequestsPage = lazyLoad(() => import("@features/machinery/booking/pages/MachineRequestsPage"));
+const MachineRequestDetailsPage = lazyLoad(() => import("@features/machinery/booking/pages/MachineRequestDetailsPage"));
+const AllocationsCustodyPage = lazyLoad(() => import("@features/machinery/booking/pages/AllocationsCustodyPage"));
+const AllocationDetailsPage = lazyLoad(() => import("@features/machinery/booking/pages/AllocationDetailsPage"));
+const FleetOversightPage = lazyLoad(() => import("@features/machinery/booking/pages/FleetOversightPage"));
+const WeeklyScheduleGridPage = lazyLoad(() => import("@features/machinery/booking/pages/WeeklyScheduleGridPage"));
+const MachineryOperatorsPage = lazyLoad(() => import("@features/machinery/booking/pages/MachineryOperatorsPage"));
 
 
 /* -------------------------------------------------------------------------- */
@@ -208,9 +217,18 @@ export const privateRouteConfig = [
   { path: ROUTES.MACHINERY.EDIT, element: CreateEditMachinePage, permissions: [PERMISSIONS.MACHINERY.MACHINE_MANAGE] },
   { path: ROUTES.MACHINERY.DETAILS, element: MachineDetailsPage, permissions: [PERMISSIONS.MACHINERY.MACHINE_READ] },
   { path: ROUTES.MACHINERY.CATEGORIES, element: MachinerySetupPage, permissions: [PERMISSIONS.MACHINERY.CATEGORY_READ, PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE] },
+  { path: ROUTES.MACHINERY.CATEGORY_DETAILS, element: MachineryCategoryDetailsPage, permissions: [PERMISSIONS.MACHINERY.CATEGORY_READ, PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE, PERMISSIONS.MACHINERY.MACHINE_READ] },
   { path: ROUTES.MACHINERY.PROVIDERS, element: MachineryProvidersPage, permissions: [PERMISSIONS.MACHINERY.PROVIDER_READ, PERMISSIONS.MACHINERY.PROVIDER_MANAGE] },
   { path: ROUTES.MACHINERY.HEALTH, element: MachineHealthPage, permissions: [PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE, PERMISSIONS.MACHINERY.MACHINE_READ] },
   { path: ROUTES.MACHINERY.INSPECTIONS, element: InspectionsPlansPage, permissions: [PERMISSIONS.MACHINERY.MACHINE_READ, PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE] },
   { path: ROUTES.MACHINERY.COMPETENCY_CLEARANCE, element: CompetencyClearancePage, permissions: [PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE, PERMISSIONS.MACHINERY.MACHINE_READ] },
+  { path: ROUTES.MACHINERY.AVAILABILITY, element: FleetAvailabilityPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
+  { path: ROUTES.MACHINERY.REQUESTS, element: MachineRequestsPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
+  { path: ROUTES.MACHINERY.REQUEST_DETAILS, element: MachineRequestDetailsPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
+  { path: ROUTES.MACHINERY.ALLOCATIONS, element: AllocationsCustodyPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
+  { path: ROUTES.MACHINERY.ALLOCATION_DETAILS, element: AllocationDetailsPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
+  { path: ROUTES.MACHINERY.OVERSIGHT, element: FleetOversightPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
+  { path: ROUTES.MACHINERY.SCHEDULE_WEEK, element: WeeklyScheduleGridPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
+  { path: ROUTES.MACHINERY.OPERATORS, element: MachineryOperatorsPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
 
 ];

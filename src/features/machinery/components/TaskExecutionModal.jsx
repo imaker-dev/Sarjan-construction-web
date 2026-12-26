@@ -20,66 +20,59 @@ import { formatText } from "@utils/text.utils";
 
 const ANSWER_OPTIONS = ["PASS", "FAIL", "ATTENTION", "NOT_APPLICABLE"];
 
-export default function TaskExecutionModal({
-  isOpen,
-  onClose,
-  loading,
-  reportPayload,
-  onCompleted,
-}) {
-  const report = reportPayload?.report || (reportPayload?.id ? reportPayload : null);
-  const resolvedItems = useMemo(() => {
-    const raw = report?.resolutionJson?.items || [];
-    return raw.map((entry) => entry?.item || entry).filter((it) => it?.key);
-  }, [report]);
+function buildInitialAnswersMap(draft) {
+  const map = {};
+  const draftAnswers = Array.isArray(draft?.answers) ? draft.answers : [];
+  for (const a of draftAnswers) {
+    map[a.itemKey] = {
+      answer: a.answer || "PENDING",
+      remarks: a.remarks || "",
+      naExplanation: a.naExplanation || "",
+      measurementValue: a.measurementValue != null ? String(a.measurementValue) : "",
+      photoDocumentIds: Array.isArray(a.photoDocumentIds) ? a.photoDocumentIds : [],
+    };
+  }
+  return map;
+}
 
-  const initialDraft = report?.draftJson || {};
+function TaskExecutionForm({ report, resolvedItems, onClose, onCompleted }) {
+  const draft = report.draftJson || {};
 
-  const [answersMap, setAnswersMap] = useState({});
-  const [meterHours, setMeterHours] = useState("");
-  const [meterKm, setMeterKm] = useState("");
-  const [fuelMethod, setFuelMethod] = useState("UNKNOWN");
-  const [fuelValue, setFuelValue] = useState("");
-  const [conditionRating, setConditionRating] = useState("GOOD");
-  const [conditionSummary, setConditionSummary] = useState("");
-  const [damages, setDamages] = useState([]);
+  const [answersMap, setAnswersMap] = useState(() => buildInitialAnswersMap(draft));
+  const [meterHours, setMeterHours] = useState(draft.meterReadingHours ?? "");
+  const [meterKm, setMeterKm] = useState(draft.meterReadingKm ?? "");
+  const [fuelMethod, setFuelMethod] = useState(draft.fuelObservation?.method || "UNKNOWN");
+  const [fuelValue, setFuelValue] = useState(
+    draft.fuelObservation?.litres ??
+      draft.fuelObservation?.percentage ??
+      draft.fuelObservation?.gaugeText ??
+      ""
+  );
+  const [conditionRating, setConditionRating] = useState(
+    draft.generalCondition?.conditionRating || "GOOD"
+  );
+  const [conditionSummary, setConditionSummary] = useState(
+    draft.generalCondition?.summary || ""
+  );
+  const [damages, setDamages] = useState(
+    Array.isArray(draft.damageObservations) ? draft.damageObservations : []
+  );
   const [declaration, setDeclaration] = useState(
     "I confirm this inspection was conducted accurately on site to the best of my knowledge."
   );
-  const [initializedForId, setInitializedForId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [uploadingKey, setUploadingKey] = useState(null);
-  const [reportVersion, setReportVersion] = useState(0);
+  const [reportVersion, setReportVersion] = useState(report.version ?? 0);
 
-  if (report && initializedForId !== report.id) {
-    const map = {};
-    const draftAnswers = Array.isArray(initialDraft.answers) ? initialDraft.answers : [];
-    for (const a of draftAnswers) {
-      map[a.itemKey] = {
-        answer: a.answer || "PENDING",
-        remarks: a.remarks || "",
-        naExplanation: a.naExplanation || "",
-        measurementValue: a.measurementValue != null ? String(a.measurementValue) : "",
-        photoDocumentIds: Array.isArray(a.photoDocumentIds) ? a.photoDocumentIds : [],
-      };
-    }
-    setAnswersMap(map);
-    setMeterHours(initialDraft.meterReadingHours ?? "");
-    setMeterKm(initialDraft.meterReadingKm ?? "");
-    setFuelMethod(initialDraft.fuelObservation?.method || "UNKNOWN");
-    setFuelValue(
-      initialDraft.fuelObservation?.litres ??
-        initialDraft.fuelObservation?.percentage ??
-        initialDraft.fuelObservation?.gaugeText ??
-        ""
-    );
-    setConditionRating(initialDraft.generalCondition?.conditionRating || "GOOD");
-    setConditionSummary(initialDraft.generalCondition?.summary || "");
-    setDamages(Array.isArray(initialDraft.damageObservations) ? initialDraft.damageObservations : []);
-    setReportVersion(report.version ?? 0);
-    setInitializedForId(report.id);
-  }
+  const pendingCount = useMemo(
+    () =>
+      resolvedItems.filter((it) => {
+        const ans = answersMap[it.key]?.answer;
+        return !ans || ans === "PENDING";
+      }).length,
+    [answersMap, resolvedItems]
+  );
 
   const updateAnswer = (key, patch) => {
     setAnswersMap((prev) => ({
@@ -97,7 +90,11 @@ export default function TaskExecutionModal({
   };
 
   const handlePhotoUpload = async (itemKey, file) => {
-    if (!file || !report?.siteId) return;
+    if (!file) return;
+    if (!report?.siteId) {
+      toast.error("Cannot upload photo: this report is missing a linked site.");
+      return;
+    }
     setUploadingKey(itemKey);
     try {
       const formData = new FormData();
@@ -165,7 +162,7 @@ export default function TaskExecutionModal({
     };
   };
 
-  const handleSaveDraft = async () => {
+  const handleSaveDraft = async ({ silent = false } = {}) => {
     if (!report) return null;
     setSaving(true);
     try {
@@ -175,7 +172,7 @@ export default function TaskExecutionModal({
       });
       const nextVersion = res.data?.report?.version ?? res.data?.version ?? reportVersion + 1;
       setReportVersion(nextVersion);
-      toast.success("Inspection draft saved");
+      if (!silent) toast.success("Inspection draft saved");
       return nextVersion;
     } catch (err) {
       toast.error(extractApiError(err, "Failed to save inspection draft"));
@@ -190,7 +187,7 @@ export default function TaskExecutionModal({
     if (!report || declaration.trim().length < 10) return;
     setSubmitting(true);
     try {
-      const savedVersion = await handleSaveDraft();
+      const savedVersion = await handleSaveDraft({ silent: true });
       if (savedVersion === null) return;
       await machineryInspectionApi.submitReportApi({
         id: report.id,
@@ -228,20 +225,6 @@ export default function TaskExecutionModal({
   };
 
   return (
-    <ModalBasic
-      isOpen={isOpen}
-      onClose={() => {
-        setInitializedForId(null);
-        onClose();
-      }}
-      title={report ? `Execute Inspection — ${report.code}` : "Execute Inspection"}
-      size="xl"
-    >
-      {loading ? (
-        <div className="p-8 text-center text-xs text-slate-400">Loading checklist snapshot...</div>
-      ) : !report ? (
-        <div className="p-8 text-center text-xs text-slate-400">Report not available.</div>
-      ) : (
         <form onSubmit={handleSubmit} className="max-h-[82vh] overflow-y-auto p-6 space-y-5 text-xs">
           {/* Readings & Condition */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -295,10 +278,21 @@ export default function TaskExecutionModal({
 
           {/* Checklist Items */}
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h4 className="font-semibold text-slate-800 dark:text-white">
-                Checklist Items ({resolvedItems.length})
-              </h4>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h4 className="font-semibold text-slate-800 dark:text-white">
+                  Checklist Items ({resolvedItems.length})
+                </h4>
+                <StatusBadge
+                  label={
+                    pendingCount === 0
+                      ? "All answered"
+                      : `${pendingCount} unanswered`
+                  }
+                  tone={pendingCount === 0 ? "emerald" : "amber"}
+                  size="xs"
+                />
+              </div>
               <button
                 type="button"
                 onClick={handleMarkAllPass}
@@ -327,17 +321,20 @@ export default function TaskExecutionModal({
                         <span className="font-medium text-slate-800 dark:text-slate-100 block">
                           {it.check || it.description || it.key}
                         </span>
-                        <span className="text-[10px] text-slate-400">
-                          {it.section} • {it.severity} • {it.competency}
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                          {[it.section, it.severity, it.competency]
+                            .filter(Boolean)
+                            .map((part) => formatText(part))
+                            .join(" • ")}
                         </span>
                       </div>
-                      <div className="flex flex-wrap gap-1">
+                      <div className="flex flex-wrap gap-1.5">
                         {ANSWER_OPTIONS.map((opt) => (
                           <button
                             key={opt}
                             type="button"
                             onClick={() => updateAnswer(it.key, { answer: opt })}
-                            className={`rounded-md px-2 py-1 text-[11px] font-semibold border transition ${
+                            className={`min-h-[38px] sm:min-h-[30px] rounded-md px-3 py-2 sm:px-2.5 sm:py-1 text-[11px] font-semibold border transition ${
                               cur.answer === opt
                                 ? opt === "PASS"
                                   ? "bg-emerald-600 text-white border-emerald-600"
@@ -382,13 +379,13 @@ export default function TaskExecutionModal({
                         }
                       />
                       <div className="flex items-center gap-2">
-                        <label className="btn btn-outline btn-xs cursor-pointer inline-flex items-center gap-1">
+                        <label className="btn btn-outline btn-xs cursor-pointer inline-flex items-center gap-1 focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-1">
                           <IconPhoto size={13} />
                           <span>{uploadingKey === it.key ? "Uploading..." : "Add Photo"}</span>
                           <input
                             type="file"
                             accept="image/jpeg,image/png,image/webp,image/avif"
-                            className="hidden"
+                            className="sr-only"
                             onChange={(e) => {
                               const file = e.target.files?.[0];
                               if (file) handlePhotoUpload(it.key, file);
@@ -487,6 +484,9 @@ export default function TaskExecutionModal({
           {/* Declaration */}
           <TextareaField
             label="Signed Declaration (min 10 characters)"
+            helperText={`${declaration.trim().length}/10 characters minimum${
+              pendingCount > 0 ? ` • ${pendingCount} checklist item(s) still unanswered` : ""
+            }`}
             required
             rows={2}
             value={declaration}
@@ -496,7 +496,7 @@ export default function TaskExecutionModal({
           <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
             <button
               type="button"
-              onClick={handleSaveDraft}
+              onClick={() => handleSaveDraft()}
               disabled={saving || submitting}
               className="btn btn-outline btn-sm inline-flex items-center gap-1.5"
             >
@@ -513,6 +513,45 @@ export default function TaskExecutionModal({
             </button>
           </div>
         </form>
+  );
+}
+
+export default function TaskExecutionModal({
+  isOpen,
+  onClose,
+  loading,
+  reportPayload,
+  onCompleted,
+}) {
+  const report = reportPayload?.report || (reportPayload?.id ? reportPayload : null);
+  const resolvedItems = useMemo(() => {
+    const raw = report?.resolutionJson?.items || [];
+    return raw.map((entry) => entry?.item || entry).filter((it) => it?.key);
+  }, [report]);
+
+  return (
+    <ModalBasic
+      isOpen={isOpen}
+      onClose={onClose}
+      title={report ? `Execute Inspection — ${report.code}` : "Execute Inspection"}
+      size="xl"
+    >
+      {loading ? (
+        <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+          Loading checklist snapshot...
+        </div>
+      ) : !report ? (
+        <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+          Report not available.
+        </div>
+      ) : (
+        <TaskExecutionForm
+          key={`${report.id}-${report.version ?? 0}`}
+          report={report}
+          resolvedItems={resolvedItems}
+          onClose={onClose}
+          onCompleted={onCompleted}
+        />
       )}
     </ModalBasic>
   );

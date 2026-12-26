@@ -6,7 +6,7 @@ export default function MachinesListPage() {
     <div className="space-y-6 pb-12">
       <PageHeaderBanner
         title="Machine Register"
-        description="Browse, register, review, and manage site machinery and equipment."
+        breadcrumbs={[{ label: "Machinery" }]}
       />
       <SiteMachinesPanel />
     </div>

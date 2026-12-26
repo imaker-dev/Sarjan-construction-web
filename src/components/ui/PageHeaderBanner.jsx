@@ -1,10 +1,12 @@
 import { formatText } from "@utils/text.utils";
 import { House } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
+import Breadcrumbs from "./Breadcrumbs";
 
 export default function PageHeaderBanner({
   title,
   description = "",
+  breadcrumbs,
   image = "/Images/breadcrumb.webp",
   imageAlt = "",
   className = "",
@@ -50,7 +52,9 @@ export default function PageHeaderBanner({
         </h1>
 
         {/* Description / Breadcrumb */}
-        {description ? (
+        {Array.isArray(breadcrumbs) && breadcrumbs.length > 0 ? (
+          <Breadcrumbs items={breadcrumbs} className="mt-1" />
+        ) : description ? (
           <p
             className="
               mt-0.5 truncate

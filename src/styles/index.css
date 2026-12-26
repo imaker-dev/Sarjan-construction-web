@@ -494,3 +494,254 @@ button {
 .theme-glow {
    box-shadow: 0 0 0 1px var(--primary-500), 0 10px 30px color-mix(in srgb, var(--primary-500) 16%, transparent);
 }
+
+
+/* =======================================================
+   ERP MOTION TOKENS & UTILITIES (Bounce-Free, Crisp)
+   ======================================================= */
+
+:root {
+   --motion-enter: 220ms;
+   --motion-exit: 150ms;
+   --motion-dropdown: 250ms;
+   --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes motionRowEnter {
+   from {
+      opacity: 0;
+      transform: translateY(6px);
+   }
+   to {
+      opacity: 1;
+      transform: translateY(0);
+   }
+}
+
+@keyframes motionPopoverEnter {
+   from {
+      opacity: 0;
+      transform: scale(0.95) translateY(-4px);
+   }
+   to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+   }
+}
+
+@keyframes motionConfirmPulse {
+   0% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary-500) 42%, transparent);
+   }
+   70% {
+      box-shadow: 0 0 0 8px color-mix(in srgb, var(--primary-500) 0%, transparent);
+   }
+   100% {
+      box-shadow: 0 0 0 0 transparent;
+   }
+}
+
+@keyframes motionBadgePop {
+   0% {
+      opacity: 0.7;
+      transform: scale(0.92);
+   }
+   100% {
+      opacity: 1;
+      transform: scale(1);
+   }
+}
+
+@keyframes motionIconSwap {
+   from {
+      opacity: 0;
+      filter: blur(2px);
+      transform: scale(0.9);
+   }
+   to {
+      opacity: 1;
+      filter: blur(0);
+      transform: scale(1);
+   }
+}
+
+.motion-row-enter {
+   animation: motionRowEnter var(--motion-enter) var(--ease-standard) both;
+}
+
+.motion-popover-enter {
+   transform-origin: top right;
+   animation: motionPopoverEnter var(--motion-dropdown) var(--ease-standard) both;
+}
+
+.motion-confirm-pulse {
+   animation: motionConfirmPulse 520ms var(--ease-standard) 1;
+}
+
+.motion-badge-pop {
+   animation: motionBadgePop var(--motion-enter) var(--ease-standard) both;
+}
+
+.motion-icon-swap {
+   animation: motionIconSwap 180ms var(--ease-standard) both;
+}
+
+.motion-underline {
+   position: relative;
+   transition:
+      background-color var(--motion-enter) var(--ease-standard),
+      color var(--motion-enter) var(--ease-standard),
+      box-shadow var(--motion-enter) var(--ease-standard),
+      opacity var(--motion-exit) var(--ease-standard);
+}
+
+.motion-underline:active {
+   transform: scale(0.985);
+}
+
+.motion-accordion {
+   display: grid;
+   grid-template-rows: 0fr;
+   transition: grid-template-rows var(--motion-enter) var(--ease-standard);
+}
+
+.motion-accordion[data-open="true"] {
+   grid-template-rows: 1fr;
+}
+
+.motion-accordion > div {
+   overflow: hidden;
+}
+
+.motion-filter-reflow {
+   transition: transform var(--motion-enter) var(--ease-standard), opacity var(--motion-exit) var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .motion-row-enter,
+   .motion-popover-enter,
+   .motion-confirm-pulse,
+   .motion-badge-pop,
+   .motion-icon-swap,
+   .motion-underline,
+   .motion-accordion,
+   .motion-filter-reflow {
+      animation: none !important;
+      transition: none !important;
+   }
+}
+
+
+/* =======================================================
+   TOAST NOTIFICATIONS (Sonner — Crisp Dark Status Cards)
+   ======================================================= */
+
+[data-sonner-toast].sarjan-toast {
+   display: grid !important;
+   grid-template-columns: 20px minmax(0, 1fr) !important;
+   column-gap: 12px !important;
+   row-gap: 4px !important;
+   align-items: start !important;
+   width: min(360px, calc(100vw - 24px)) !important;
+   padding: 14px 36px 14px 16px !important;
+   border-radius: 10px !important;
+   background: #252626 !important;
+   border: 1px solid rgba(255, 255, 255, 0.08) !important;
+   color: #f4f4f5 !important;
+   box-shadow: none !important;
+}
+
+[data-sonner-toast].sarjan-toast .sarjan-toast-icon {
+   margin: 1px 0 0 0 !important;
+   grid-column: 1 !important;
+   grid-row: 1 / span 3 !important;
+   display: inline-flex !important;
+   align-items: center !important;
+   justify-content: center !important;
+}
+
+[data-sonner-toast].sarjan-toast [data-content] {
+   grid-column: 2 !important;
+   display: flex !important;
+   flex-direction: column !important;
+   gap: 4px !important;
+   min-width: 0 !important;
+}
+
+[data-sonner-toast].sarjan-toast .sarjan-toast-title {
+   font-size: 13.5px !important;
+   font-weight: 600 !important;
+   line-height: 1.35 !important;
+   color: #f4f4f5 !important;
+}
+
+[data-sonner-toast].sarjan-toast .sarjan-toast-description {
+   font-size: 12px !important;
+   line-height: 1.45 !important;
+   color: #b4b4b4 !important;
+   display: -webkit-box !important;
+   -webkit-line-clamp: 3 !important;
+   -webkit-box-orient: vertical !important;
+   overflow: hidden !important;
+}
+
+[data-sonner-toast].sarjan-toast .sarjan-toast-action,
+[data-sonner-toast].sarjan-toast .sarjan-toast-cancel {
+   grid-column: 2 !important;
+   justify-self: start !important;
+   margin: 8px 14px 0 0 !important;
+   padding: 0 !important;
+   height: auto !important;
+   border: none !important;
+   border-radius: 0 !important;
+   background: transparent !important;
+   box-shadow: none !important;
+   font-size: 12px !important;
+   font-weight: 600 !important;
+   color: #f4f4f5 !important;
+   transition: opacity var(--motion-exit) var(--ease-standard) !important;
+}
+
+[data-sonner-toast].sarjan-toast .sarjan-toast-action:hover,
+[data-sonner-toast].sarjan-toast .sarjan-toast-cancel:hover {
+   background: transparent !important;
+   opacity: 0.78 !important;
+}
+
+[data-sonner-toast].sarjan-toast .sarjan-toast-cancel {
+   color: #e4e4e7 !important;
+}
+
+[data-sonner-toast].sarjan-toast .sarjan-toast-close {
+   left: auto !important;
+   right: 10px !important;
+   top: 10px !important;
+   transform: none !important;
+   width: 24px !important;
+   height: 24px !important;
+   border: none !important;
+   background: transparent !important;
+   box-shadow: none !important;
+   color: #9ca3af !important;
+   border-radius: 4px !important;
+   transition: color var(--motion-exit) var(--ease-standard) !important;
+}
+
+[data-sonner-toast].sarjan-toast .sarjan-toast-close:hover {
+   background: transparent !important;
+   color: #ffffff !important;
+}
+
+/* Hide scrollbars everywhere while keeping scrolling fully functional */
+*,
+*::before,
+*::after {
+   scrollbar-width: none;
+   -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+   display: none;
+   width: 0;
+   height: 0;
+}

@@ -37,7 +37,7 @@ export const RECEIPT_SOURCE_OPTIONS = [
   { value: "RENTAL_START", label: "Rental Start" },
   { value: "CLIENT_HANDOVER", label: "Client Handover" },
   { value: "TRANSFER_IN", label: "Transfer In" },
-  { value: "EXISTING_ASSET", label: "Existing / Legacy Asset" },
+  { value: "EXISTING_ASSET", label: "Existing / Previously Owned Asset" },
   { value: "OTHER", label: "Other" },
 ];
 
@@ -67,7 +67,7 @@ export const BILLING_BASIS_OPTIONS = [
   { value: "MONTHLY", label: "Monthly" },
   { value: "PER_KM", label: "Per KM" },
   { value: "PER_TRIP", label: "Per Trip" },
-  { value: "LUMPSUM", label: "Lumpsum" },
+  { value: "LUMPSUM", label: "Lump Sum" },
 ];
 
 export const RESPONSIBILITY_OPTIONS = [

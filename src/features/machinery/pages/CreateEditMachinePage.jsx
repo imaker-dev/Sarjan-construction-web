@@ -4,7 +4,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import {
-  IconArrowLeft,
   IconCurrencyRupee,
   IconGauge,
   IconTractor,
@@ -41,9 +40,10 @@ export default function CreateEditMachinePage() {
   const [searchParams] = useSearchParams();
   const machineId = searchParams.get("machineId");
   const initialSiteId = searchParams.get("siteId") || "";
+  const initialCategoryId = searchParams.get("categoryId") || "";
   const isEdit = Boolean(machineId);
 
-  const { categories, providers, machineDetails, isMutating } = useSelector(
+  const { categories, providers, machineDetails, isLoadingDetails, isMutating } = useSelector(
     (state) => state.machinery
   );
   const { sitesData } = useSelector((state) => state.site);
@@ -67,7 +67,7 @@ export default function CreateEditMachinePage() {
     initialValues: {
       siteId: m?.siteId || initialSiteId || "",
       departmentId: m?.departmentId || "",
-      categoryId: m?.categoryId || "",
+      categoryId: m?.categoryId || initialCategoryId || "",
       ownershipType: m?.ownershipType || "COMPANY_OWNED",
       name: m?.name || "",
       manufacturer: m?.manufacturer || "",
@@ -127,6 +127,33 @@ export default function CreateEditMachinePage() {
       categoryId: Yup.string().required("Category is required"),
       ownershipType: Yup.string().required("Ownership type is required"),
       name: Yup.string().trim().required("Machine name is required"),
+      manufacturingYear: Yup.number()
+        .transform((v, orig) => (orig === "" || orig === null ? undefined : v))
+        .integer("Enter a valid year")
+        .min(1950, "Year must be 1950 or later")
+        .max(new Date().getFullYear() + 1, "Year cannot be in the far future")
+        .nullable(),
+      initialHourMeterReading: Yup.number()
+        .transform((v, orig) => (orig === "" || orig === null ? undefined : v))
+        .min(0, "Reading cannot be negative")
+        .nullable(),
+      initialOdometerReading: Yup.number()
+        .transform((v, orig) => (orig === "" || orig === null ? undefined : v))
+        .min(0, "Reading cannot be negative")
+        .nullable(),
+      tankCapacityLitres: Yup.number()
+        .transform((v, orig) => (orig === "" || orig === null ? undefined : v))
+        .min(0, "Capacity cannot be negative")
+        .nullable(),
+      readingAt: Yup.string().when(
+        ["initialHourMeterReading", "initialOdometerReading"],
+        {
+          is: (hm, odo) =>
+            Boolean(String(hm ?? "").trim() || String(odo ?? "").trim()),
+          then: (s) => s.required("Reading date is required when an initial reading is entered"),
+          otherwise: (s) => s.notRequired(),
+        }
+      ),
     }),
     onSubmit: async (values) => {
       const selectedCat = categories.find((c) => c.id === values.categoryId);
@@ -270,25 +297,41 @@ export default function CreateEditMachinePage() {
     tank: true,
   };
 
+  if (isEdit && (isLoadingDetails || !m || m.id !== machineId)) {
+    return (
+      <div className="space-y-6 pb-12">
+        <PageHeaderBanner
+          title="Edit Machine Draft"
+          breadcrumbs={[
+            { label: "Machinery", to: "/machinery" },
+            { label: "Edit Draft" },
+          ]}
+        />
+        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center dark:border-slate-700/60 dark:bg-[#1C2536]">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {isLoadingDetails ? "Loading machine draft..." : "Machine draft not found."}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 pb-12">
-      <button
-        type="button"
-        onClick={() => navigate(-1)}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
-      >
-        <IconArrowLeft size={16} />
-        <span>Back</span>
-      </button>
-
       <PageHeaderBanner
         title={isEdit ? `Edit Machine Draft (${m?.code || ""})` : "Register New Machine"}
-        description="Create a machine onboarding draft (permanent MCH code is allocated automatically)."
+        breadcrumbs={[
+          { label: "Machinery", to: "/machinery" },
+          ...(isEdit && m?.id
+            ? [{ label: m.name || m.code || "Details", to: `/machinery/details?machineId=${m.id}` }]
+            : []),
+          { label: isEdit ? "Edit Draft" : "Register Machine" },
+        ]}
       />
 
       <form onSubmit={formik.handleSubmit} className="space-y-6">
         <FormSection
-          title="Identity & Backing Scope"
+          title="Basic Details & Location"
           description="Select the site, backing Machinery department, and equipment category."
           icon={IconTractor}
         >
@@ -326,7 +369,7 @@ export default function CreateEditMachinePage() {
               disabled={isEdit}
               options={publishedCategories.map((c) => ({
                 value: c.id,
-                label: `${c.name} (${c.key})`,
+                label: c.name,
               }))}
               value={formik.values.categoryId}
               onChange={formik.handleChange}

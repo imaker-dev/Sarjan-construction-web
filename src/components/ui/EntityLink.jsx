@@ -45,6 +45,15 @@ const ENTITY_LINK_CONFIG = {
     buildTo: (id) => `${ROUTES.TVT.SESSION_DETAILS}?sessionId=${id}`,
     permissions: [PERMISSIONS.TVT.SESSION_READ, PERMISSIONS.ATTENDANCE.READ],
   },
+  machine: {
+    buildTo: (id) => `${ROUTES.MACHINERY.DETAILS}?machineId=${id}`,
+    permissions: [PERMISSIONS.MACHINERY.MACHINE_READ],
+  },
+  machineryCategory: {
+    buildTo: (id) =>
+      ROUTES.MACHINERY.CATEGORY_DETAILS.replace(":id", encodeURIComponent(id)),
+    permissions: [PERMISSIONS.MACHINERY.CATEGORY_READ],
+  },
 };
 
 export default function EntityLink({

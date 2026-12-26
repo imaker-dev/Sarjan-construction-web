@@ -14,8 +14,11 @@ import DataTable from "@components/ui/DataTable";
 import ModalBasic from "@components/ui/ModalBasic";
 import RefreshButton from "@components/ui/RefreshButton";
 import StatusBadge from "@components/ui/StatusBadge";
+import EntityLink from "@components/ui/EntityLink";
+import PermissionLock from "@components/ui/PermissionLock";
 import { InputField } from "@components/fields/InputField";
 import { SelectField } from "@components/fields/SelectField";
+import MachineryActionConfirmModal from "../components/MachineryActionConfirmModal";
 import {
   listCompetencies,
   listExamRequirements,
@@ -70,6 +73,9 @@ export default function CompetencyClearancePage() {
 
   const [tab, setTab] = useState("competency");
   const [compModal, setCompModal] = useState(false);
+  const [compAction, setCompAction] = useState(null); // { type: "APPROVE" | "REJECT" | "REVOKE", row }
+  const [deactivateExamTarget, setDeactivateExamTarget] = useState(null);
+  const [actionLoading, setActionLoading] = useState(false);
   const [empDocs, setEmpDocs] = useState([]);
   const [loadingEmpDocs, setLoadingEmpDocs] = useState(false);
   const [compForm, setCompForm] = useState({
@@ -161,40 +167,35 @@ export default function CompetencyClearancePage() {
     }
   };
 
-  const handleReviewCompetency = useCallback(
-    async (row, decision) => {
+  const executeCompAction = useCallback(
+    async (reason) => {
+      if (!compAction) return;
+      setActionLoading(true);
       try {
-        await machineryComplianceApi.reviewCompetencyApi({
-          id: row.id,
-          values: {
-            decision,
-            expectedVersion: row.version ?? 0,
-            reason: `${decision} via Admin Panel`,
-          },
-        });
-        toast.success(`Competency ${decision.toLowerCase()}`);
+        const { type, row } = compAction;
+        if (type === "REVOKE") {
+          await machineryComplianceApi.revokeCompetencyApi({
+            id: row.id,
+            values: { expectedVersion: row.version ?? 0, reason },
+          });
+          toast.success("Competency rule revoked");
+        } else {
+          const decision = type === "APPROVE" ? "APPROVED" : "REJECTED";
+          await machineryComplianceApi.reviewCompetencyApi({
+            id: row.id,
+            values: { decision, expectedVersion: row.version ?? 0, reason },
+          });
+          toast.success(`Competency ${decision.toLowerCase()}`);
+        }
+        setCompAction(null);
         dispatch(listCompetencies({ limit: 50 }));
       } catch (err) {
-        toast.error(extractApiError(err, "Failed to review competency"));
+        toast.error(extractApiError(err, "Failed to update competency rule"));
+      } finally {
+        setActionLoading(false);
       }
     },
-    [dispatch]
-  );
-
-  const handleRevokeCompetency = useCallback(
-    async (row) => {
-      try {
-        await machineryComplianceApi.revokeCompetencyApi({
-          id: row.id,
-          values: { expectedVersion: row.version ?? 0, reason: "Revoked via Admin Panel" },
-        });
-        toast.success("Competency rule revoked");
-        dispatch(listCompetencies({ limit: 50 }));
-      } catch (err) {
-        toast.error(extractApiError(err, "Failed to revoke competency"));
-      }
-    },
-    [dispatch]
+    [compAction, dispatch]
   );
 
   const handleEvaluate = async (e) => {
@@ -237,21 +238,23 @@ export default function CompetencyClearancePage() {
     }
   };
 
-  const handleDeactivateExamReq = useCallback(
-    async (req) => {
-      try {
-        await machineryComplianceApi.deactivateExamRequirementApi({
-          requirementId: req.id,
-          values: {},
-        });
-        toast.success("Requirement deactivated");
-        dispatch(listExamRequirements({ limit: 50 }));
-      } catch (err) {
-        toast.error(extractApiError(err, "Failed to deactivate requirement"));
-      }
-    },
-    [dispatch]
-  );
+  const confirmDeactivateExamReq = useCallback(async () => {
+    if (!deactivateExamTarget) return;
+    setActionLoading(true);
+    try {
+      await machineryComplianceApi.deactivateExamRequirementApi({
+        requirementId: deactivateExamTarget.id,
+        values: {},
+      });
+      toast.success("Requirement deactivated");
+      setDeactivateExamTarget(null);
+      dispatch(listExamRequirements({ limit: 50 }));
+    } catch (err) {
+      toast.error(extractApiError(err, "Failed to deactivate requirement"));
+    } finally {
+      setActionLoading(false);
+    }
+  }, [deactivateExamTarget, dispatch]);
 
   const competencyColumns = useMemo(
     () => [
@@ -261,8 +264,24 @@ export default function CompetencyClearancePage() {
         render: (r) => (
           <div>
             <span className="font-semibold text-xs block">{formatText(r.competency)}</span>
-            <span className="text-[11px] text-slate-400">
-              {r.category?.name || r.categoryId || "Company-wide"}
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              {r.employee?.id ? (
+                <>
+                  <EntityLink type="employee" id={r.employee.id} className="font-medium">
+                    {r.employee.displayName}
+                  </EntityLink>
+                  {" • "}
+                </>
+              ) : r.employee?.displayName ? (
+                `${r.employee.displayName} • `
+              ) : null}
+              {r.category?.id ? (
+                <EntityLink type="machineryCategory" id={r.category.id} className="font-medium">
+                  {r.category.name}
+                </EntityLink>
+              ) : (
+                r.category?.name || (r.categoryId ? "Category-scoped" : "Company-wide")
+              )}
             </span>
           </div>
         ),
@@ -301,11 +320,18 @@ export default function CompetencyClearancePage() {
     <div className="space-y-6 pb-12">
       <PageHeaderBanner
         title="Competency Rules & Statutory Clearance"
-        description="Configure operator/inspector competency rules and statutory examination requirements."
+        breadcrumbs={[
+          { label: "Machinery", to: "/machinery" },
+          { label: "Competency & Clearance" },
+        ]}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60">
+        <div
+          role="tablist"
+          aria-label="Competency and clearance sections"
+          className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60"
+        >
           {[
             { key: "competency", label: `Competency Rules (${competencies.length})`, icon: IconUserCheck },
             { key: "exams", label: `Statutory Exam Requirements (${examRequirements.length})`, icon: IconCertificate },
@@ -316,8 +342,10 @@ export default function CompetencyClearancePage() {
               <button
                 key={t.key}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setTab(t.key)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
+                className={`motion-underline inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
                   active
                     ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
                     : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
@@ -344,7 +372,11 @@ export default function CompetencyClearancePage() {
                 <IconShieldCheck size={15} />
                 <span>Evaluate Employee</span>
               </button>
-              {canConfigure && (
+              <PermissionLock
+                allowed={canConfigure}
+                permission={PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE}
+                reason="Requires permission to manage competency rules."
+              >
                 <button
                   type="button"
                   onClick={() => setCompModal(true)}
@@ -353,18 +385,24 @@ export default function CompetencyClearancePage() {
                   <IconPlus size={15} />
                   <span>New Competency Rule</span>
                 </button>
-              )}
+              </PermissionLock>
             </>
           )}
-          {canConfigure && tab === "exams" && (
-            <button
-              type="button"
-              onClick={() => setExamModal(true)}
-              className="btn btn-primary btn-sm h-9 inline-flex items-center gap-1.5"
+          {tab === "exams" && (
+            <PermissionLock
+              allowed={canConfigure}
+              permission={PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE}
+              reason="Requires permission to manage statutory exam requirements."
             >
-              <IconPlus size={15} />
-              <span>New Exam Requirement</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setExamModal(true)}
+                className="btn btn-primary btn-sm h-9 inline-flex items-center gap-1.5"
+              >
+                <IconPlus size={15} />
+                <span>New Exam Requirement</span>
+              </button>
+            </PermissionLock>
           )}
           <RefreshButton
             onClick={loadAll}
@@ -378,28 +416,33 @@ export default function CompetencyClearancePage() {
         <DataTable
           columns={competencyColumns}
           data={competencies}
-          actions={
-            canConfigure
-              ? [
-                  {
-                    label: "Approve",
-                    icon: IconCheck,
-                    onClick: (r) => handleReviewCompetency(r, "APPROVED"),
-                  },
-                  {
-                    label: "Reject",
-                    icon: IconX,
-                    onClick: (r) => handleReviewCompetency(r, "REJECTED"),
-                  },
-                  {
-                    label: "Revoke",
-                    icon: IconX,
-                    danger: true,
-                    onClick: handleRevokeCompetency,
-                  },
-                ]
-              : []
-          }
+          actions={[
+            {
+              label: "Approve",
+              icon: IconCheck,
+              hidden: (r) => r.status === "APPROVED" || r.status === "ACTIVE" || r.status === "REVOKED",
+              locked: () => !canConfigure,
+              lockReason: "Requires permission to approve competency rules.",
+              onClick: (r) => setCompAction({ type: "APPROVE", row: r }),
+            },
+            {
+              label: "Reject",
+              icon: IconX,
+              hidden: (r) => r.status === "APPROVED" || r.status === "ACTIVE" || r.status === "REJECTED" || r.status === "REVOKED",
+              locked: () => !canConfigure,
+              lockReason: "Requires permission to reject competency rules.",
+              onClick: (r) => setCompAction({ type: "REJECT", row: r }),
+            },
+            {
+              label: "Revoke",
+              icon: IconX,
+              danger: true,
+              hidden: (r) => r.status === "REVOKED" || r.status === "REJECTED",
+              locked: () => !canConfigure,
+              lockReason: "Requires permission to revoke competency rules.",
+              onClick: (r) => setCompAction({ type: "REVOKE", row: r }),
+            },
+          ]}
           loading={isLoadingCompetencies}
           empty={{
             icon: IconUserCheck,
@@ -429,6 +472,18 @@ export default function CompetencyClearancePage() {
               ),
             },
             {
+              key: "category",
+              header: "Category",
+              render: (r) =>
+                r.category?.id ? (
+                  <EntityLink type="machineryCategory" id={r.category.id} className="text-xs font-medium">
+                    {r.category.name}
+                  </EntityLink>
+                ) : (
+                  <span className="text-xs text-slate-400">All Categories</span>
+                ),
+            },
+            {
               key: "blockingForReadiness",
               header: "Enforcement",
               render: (r) => (
@@ -452,18 +507,17 @@ export default function CompetencyClearancePage() {
             },
           ]}
           data={examRequirements}
-          actions={
-            canConfigure
-              ? [
-                  {
-                    label: "Deactivate",
-                    icon: IconX,
-                    danger: true,
-                    onClick: handleDeactivateExamReq,
-                  },
-                ]
-              : []
-          }
+          actions={[
+            {
+              label: "Deactivate",
+              icon: IconX,
+              danger: true,
+              hidden: (r) => r.status !== "ACTIVE",
+              locked: () => !canConfigure,
+              lockReason: "Requires permission to deactivate exam requirements.",
+              onClick: (r) => setDeactivateExamTarget(r),
+            },
+          ]}
           loading={isLoadingExamRequirements}
           empty={{
             icon: IconCertificate,
@@ -635,11 +689,11 @@ export default function CompetencyClearancePage() {
           <InputField
             label="Examination Type"
             required
-            placeholder="e.g. FORM_10_LOAD_TEST"
+            placeholder="e.g. Annual Load Test (Form 10)"
             value={examForm.examinationType}
             onChange={(e) => setExamForm((p) => ({ ...p, examinationType: e.target.value }))}
           />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SelectField
               label="Category (Optional)"
               placeholder="All categories"
@@ -678,6 +732,52 @@ export default function CompetencyClearancePage() {
           </div>
         </form>
       </ModalBasic>
+
+      <MachineryActionConfirmModal
+        isOpen={Boolean(compAction)}
+        onClose={() => setCompAction(null)}
+        onConfirm={executeCompAction}
+        title={
+          compAction?.type === "APPROVE"
+            ? "Approve Competency Rule"
+            : compAction?.type === "REJECT"
+            ? "Reject Competency Rule"
+            : "Revoke Competency Rule"
+        }
+        description={
+          compAction?.type === "APPROVE"
+            ? "Provide an audit note for approving this competency rule."
+            : compAction?.type === "REJECT"
+            ? "Explain why this competency rule is being rejected."
+            : "Explain why this competency rule is being revoked."
+        }
+        confirmLabel={
+          compAction?.type === "APPROVE"
+            ? "Approve"
+            : compAction?.type === "REJECT"
+            ? "Reject"
+            : "Revoke"
+        }
+        tone={compAction?.type === "APPROVE" ? "primary" : "danger"}
+        requireReason
+        reasonMinLength={5}
+        loading={actionLoading}
+      />
+
+      <MachineryActionConfirmModal
+        isOpen={Boolean(deactivateExamTarget)}
+        onClose={() => setDeactivateExamTarget(null)}
+        onConfirm={confirmDeactivateExamReq}
+        title="Deactivate Exam Requirement"
+        description={
+          deactivateExamTarget
+            ? `Deactivate "${formatText(deactivateExamTarget.examinationType || "this requirement")}"? It will no longer be enforced for future readiness checks.`
+            : ""
+        }
+        confirmLabel="Deactivate"
+        tone="danger"
+        loading={actionLoading}
+      />
     </div>
   );
 }

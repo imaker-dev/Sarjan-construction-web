@@ -6,11 +6,16 @@ import {
   IconClipboardList,
   IconDownload,
   IconFileCheck,
+  IconFileText,
   IconGitBranch,
+  IconLayoutGrid,
   IconPlus,
   IconRefresh,
   IconSend,
   IconShieldCheck,
+  IconStack2,
+  IconTrendingUp,
+  IconUpload,
   IconX,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
@@ -19,9 +24,12 @@ import DataTable from "@components/ui/DataTable";
 import ModalBasic from "@components/ui/ModalBasic";
 import RefreshButton from "@components/ui/RefreshButton";
 import StatusBadge from "@components/ui/StatusBadge";
+import EntityLink from "@components/ui/EntityLink";
+import PermissionLock from "@components/ui/PermissionLock";
 import { InputField } from "@components/fields/InputField";
 import { SelectField } from "@components/fields/SelectField";
 import { TextareaField } from "@components/fields/TextareaField";
+import MachineryActionConfirmModal from "../components/MachineryActionConfirmModal";
 import {
   fetchHealthLibrary,
   listChecklistTemplates,
@@ -74,6 +82,9 @@ export default function MachineHealthPage() {
   const [tab, setTab] = useState("library");
   const [importing, setImporting] = useState(false);
   const [bulkPublishing, setBulkPublishing] = useState(false);
+  const [retireTemplateTarget, setRetireTemplateTarget] = useState(null);
+  const [overrideAction, setOverrideAction] = useState(null); // { ov, decision }
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   // Modals
   const [templateModal, setTemplateModal] = useState(false);
@@ -257,22 +268,50 @@ export default function MachineHealthPage() {
     }
   };
 
-  const handleReviewOverride = useCallback(
-    async (ov, decision) => {
+  const confirmReviewOverride = useCallback(
+    async (notes) => {
+      if (!overrideAction) return;
+      setConfirmBusy(true);
       try {
+        const { ov, decision } = overrideAction;
         await machineryHealthApi.reviewOverrideApi({
           id: ov.id,
           decision,
-          notes: `${decision} via Admin Panel`,
+          notes,
           expectedVersion: ov.version ?? 0,
         });
         toast.success(`Override ${decision.toLowerCase()}`);
+        setOverrideAction(null);
         dispatch(listHealthOverrides({ limit: 50 }));
       } catch (err) {
         toast.error(extractApiError(err, "Failed to review override"));
+      } finally {
+        setConfirmBusy(false);
       }
     },
-    [dispatch]
+    [dispatch, overrideAction]
+  );
+
+  const confirmRetireTemplate = useCallback(
+    async (reason) => {
+      if (!retireTemplateTarget) return;
+      setConfirmBusy(true);
+      try {
+        await machineryHealthApi.retireTemplateApi({
+          id: retireTemplateTarget.id,
+          expectedVersion: retireTemplateTarget.version ?? 0,
+          reason,
+        });
+        toast.success("Template retired");
+        setRetireTemplateTarget(null);
+        dispatch(listChecklistTemplates({ limit: 50 }));
+      } catch (err) {
+        toast.error(extractApiError(err, "Failed to retire template"));
+      } finally {
+        setConfirmBusy(false);
+      }
+    },
+    [dispatch, retireTemplateTarget]
   );
 
   const handleCreateDocReq = async (e) => {
@@ -326,16 +365,30 @@ export default function MachineHealthPage() {
         key: "purpose",
         header: "Purpose & Scope",
         render: (t) => (
-          <div className="flex gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <StatusBadge label={formatText(t.purpose)} tone="indigo" size="xs" />
             <StatusBadge label={formatText(t.scopeLevel)} tone="blue" size="xs" />
           </div>
         ),
       },
       {
+        key: "category",
+        header: "Category",
+        render: (t) =>
+          t.category?.id ? (
+            <EntityLink type="machineryCategory" id={t.category.id} className="text-xs font-medium">
+              {t.category.name}
+            </EntityLink>
+          ) : (
+            <span className="text-xs text-slate-400">All / Global</span>
+          ),
+      },
+      {
         key: "revision",
-        header: "Revision",
-        render: (t) => <span className="font-mono text-xs">r{t.latestRevision ?? 1}</span>,
+        header: "Version",
+        render: (t) => (
+          <span className="font-mono text-xs">Version {t.latestRevision ?? 1}</span>
+        ),
       },
       {
         key: "status",
@@ -352,13 +405,22 @@ export default function MachineHealthPage() {
     []
   );
 
-  const templateActions = useMemo(() => {
-    if (!canConfigure) return [];
-    return [
-      { label: "Publish", icon: IconCheck, onClick: handlePublishTemplate },
+  const templateActions = useMemo(
+    () => [
       {
-        label: "Open Revision Draft",
+        label: "Publish",
+        icon: IconCheck,
+        hidden: (t) => t.status !== "DRAFT",
+        locked: () => !canConfigure,
+        lockReason: "Requires permission to publish checklist templates.",
+        onClick: handlePublishTemplate,
+      },
+      {
+        label: "Create New Draft Version",
         icon: IconGitBranch,
+        hidden: (t) => t.status !== "PUBLISHED",
+        locked: () => !canConfigure,
+        lockReason: "Requires permission to edit checklist templates.",
         onClick: async (t) => {
           try {
             await machineryHealthApi.openRevisionApi({ id: t.id, expectedVersion: t.version ?? 0 });
@@ -373,22 +435,14 @@ export default function MachineHealthPage() {
         label: "Retire Template",
         icon: IconX,
         danger: true,
-        onClick: async (t) => {
-          try {
-            await machineryHealthApi.retireTemplateApi({
-              id: t.id,
-              expectedVersion: t.version ?? 0,
-              reason: "Retired via Admin Panel",
-            });
-            toast.success("Template retired");
-            dispatch(listChecklistTemplates({ limit: 50 }));
-          } catch (err) {
-            toast.error(extractApiError(err, "Failed to retire template"));
-          }
-        },
+        hidden: (t) => t.status === "RETIRED",
+        locked: () => !canConfigure,
+        lockReason: "Requires permission to retire checklist templates.",
+        onClick: (t) => setRetireTemplateTarget(t),
       },
-    ];
-  }, [canConfigure, dispatch, handlePublishTemplate]);
+    ],
+    [canConfigure, dispatch, handlePublishTemplate]
+  );
 
   const overrideColumns = useMemo(
     () => [
@@ -438,6 +492,7 @@ export default function MachineHealthPage() {
       {
         label: "Submit for Review",
         icon: IconSend,
+        hidden: (o) => o.status !== "DRAFT",
         onClick: async (o) => {
           try {
             await machineryHealthApi.submitOverrideApi({
@@ -454,32 +509,41 @@ export default function MachineHealthPage() {
       {
         label: "Approve",
         icon: IconCheck,
-        onClick: (o) => handleReviewOverride(o, "APPROVED"),
+        hidden: (o) => o.status === "APPROVED" || o.status === "REJECTED",
+        onClick: (o) => setOverrideAction({ ov: o, decision: "APPROVED" }),
       },
       {
         label: "Reject",
         icon: IconX,
         danger: true,
-        onClick: (o) => handleReviewOverride(o, "REJECTED"),
+        hidden: (o) => o.status === "APPROVED" || o.status === "REJECTED",
+        onClick: (o) => setOverrideAction({ ov: o, decision: "REJECTED" }),
       },
     ],
-    [dispatch, handleReviewOverride]
+    [dispatch]
   );
 
   return (
     <div className="space-y-6 pb-12">
       <PageHeaderBanner
-        title="Machine Health Configuration (Phase A)"
-        description="Starter library, versioned checklist templates, weakening protection, overrides, and document requirements."
+        title="Machine Health Configuration"
+        breadcrumbs={[
+          { label: "Machinery", to: "/machinery" },
+          { label: "Health & Checklists" },
+        ]}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60">
+      <div className="space-y-4">
+        <div
+          role="tablist"
+          aria-label="Machine health sections"
+          className="flex max-w-full items-center gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-700/60"
+        >
           {[
-            { key: "library", label: "Starter Library", icon: IconBook },
+            { key: "library", label: "Built-in Templates", icon: IconBook },
             { key: "templates", label: `Checklist Templates (${templates.length})`, icon: IconClipboardList },
-            { key: "overrides", label: `Overrides (${overrides.length})`, icon: IconShieldCheck },
-            { key: "docReqs", label: `Doc Requirements (${docRequirements.length})`, icon: IconFileCheck },
+            { key: "overrides", label: `Checklist Exceptions (${overrides.length})`, icon: IconShieldCheck },
+            { key: "docReqs", label: `Document Requirements (${docRequirements.length})`, icon: IconFileCheck },
           ].map((t) => {
             const Icon = t.icon;
             const active = tab === t.key;
@@ -487,11 +551,13 @@ export default function MachineHealthPage() {
               <button
                 key={t.key}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setTab(t.key)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
+                className={`inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-colors ${
                   active
-                    ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
-                    : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
+                    ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400"
+                    : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
                 }`}
               >
                 <Icon size={15} />
@@ -501,7 +567,7 @@ export default function MachineHealthPage() {
           })}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {canConfigure && tab === "library" && (
             <>
               <button
@@ -518,7 +584,7 @@ export default function MachineHealthPage() {
                 className="btn btn-outline btn-sm h-9 inline-flex items-center gap-1.5"
               >
                 <IconRefresh size={15} />
-                <span>Reconcile</span>
+                <span>Sync Default Rules</span>
               </button>
               <button
                 type="button"
@@ -527,13 +593,13 @@ export default function MachineHealthPage() {
                 className="btn btn-primary btn-sm h-9 inline-flex items-center gap-1.5"
               >
                 <IconDownload size={15} />
-                <span>{importing ? "Importing..." : "Import Starter Drafts"}</span>
+                <span>{importing ? "Importing..." : "Import Built-in Templates"}</span>
               </button>
             </>
           )}
-          {canConfigure && tab === "templates" && (
+          {tab === "templates" && (
             <>
-              {draftTemplates.length > 0 && (
+              {canConfigure && draftTemplates.length > 0 && (
                 <button
                   type="button"
                   onClick={handleBulkPublish}
@@ -548,14 +614,20 @@ export default function MachineHealthPage() {
                   </span>
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => setTemplateModal(true)}
-                className="btn btn-primary btn-sm h-9 inline-flex items-center gap-1.5"
+              <PermissionLock
+                allowed={canConfigure}
+                permission={PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE}
+                reason="Requires permission to create checklist templates."
               >
-                <IconPlus size={15} />
-                <span>New Template</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setTemplateModal(true)}
+                  className="btn btn-primary btn-sm h-9 inline-flex items-center gap-1.5"
+                >
+                  <IconPlus size={15} />
+                  <span>New Template</span>
+                </button>
+              </PermissionLock>
             </>
           )}
           {canConfigure && tab === "docReqs" && (
@@ -576,108 +648,184 @@ export default function MachineHealthPage() {
         </div>
       </div>
 
-      {tab === "library" && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
-              <h3 className="text-[15px] font-semibold mb-3">Starter Sources & Provenance</h3>
-              {(() => {
-                const sourceEntries = Array.isArray(library?.sources)
-                  ? library.sources.map((s, i) => [s.key || i, s])
-                  : library?.sources && typeof library.sources === "object"
-                  ? Object.entries(library.sources)
-                  : [];
-                if (!sourceEntries.length) {
-                  return <p className="text-xs text-slate-400">No starter sources loaded.</p>;
-                }
-                return (
+      {tab === "library" && (() => {
+        const sourceEntries = Array.isArray(library?.sources)
+          ? library.sources.map((s, i) => [s.key || i, s])
+          : library?.sources && typeof library.sources === "object"
+          ? Object.entries(library.sources)
+          : [];
+        const coverageRows = coverageMatrix?.matrix || coverageMatrix?.rows || [];
+
+        return (
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <section className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <h3 className="flex items-center gap-2 text-[15px] font-bold text-slate-900 dark:text-white">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+                      <IconStack2 size={16} />
+                    </span>
+                    <span>Starter Sources & Provenance</span>
+                  </h3>
+                  {sourceEntries.length > 0 && (
+                    <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+                      {sourceEntries.length} Sources
+                    </span>
+                  )}
+                </div>
+
+                {!sourceEntries.length ? (
+                  <p className="text-xs text-slate-400">No starter sources loaded.</p>
+                ) : (
                   <div className="space-y-2 text-xs">
-                    {sourceEntries.map(([key, s]) => (
-                      <div
-                        key={key}
-                        className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-700/60 p-3"
+                    {sourceEntries.map(([key, s]) => {
+                      const status = String(s.verificationStatus || "UNVERIFIED").toUpperCase();
+                      const isVerified = status.includes("VERIFIED");
+                      return (
+                        <div
+                          key={key}
+                          className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2.5 dark:border-slate-700/60 dark:bg-slate-800/40"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-500 dark:bg-indigo-500/15 dark:text-indigo-300">
+                              <IconFileText size={14} />
+                            </span>
+                            <span className="font-medium text-slate-700 dark:text-slate-200 leading-snug">
+                              {s.title || s.name || key}
+                            </span>
+                          </div>
+                          <StatusBadge
+                            label={s.verificationStatus || "UNVERIFIED"}
+                            tone={isVerified ? "emerald" : "amber"}
+                            size="xs"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              <section className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536] flex flex-col">
+                <div className="mb-3">
+                  <h3 className="flex items-center gap-2 text-[15px] font-bold text-slate-900 dark:text-white">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+                      <IconTrendingUp size={16} />
+                    </span>
+                    <span>Library Upgrade Status</span>
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 pl-9">
+                    Import starter templates to track upgrades.
+                  </p>
+                </div>
+
+                {!upgrades.length ? (
+                  <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
+                    <div className="relative mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-500 dark:bg-indigo-500/15 dark:text-indigo-300">
+                      <IconFileText size={28} />
+                      <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 text-white">
+                        <IconUpload size={14} />
+                      </span>
+                    </div>
+                    <h4 className="text-sm font-bold text-slate-800 dark:text-white">
+                      No upgrades in progress
+                    </h4>
+                    <p className="mt-1 max-w-[230px] text-xs text-slate-500 dark:text-slate-400">
+                      Import starter templates to track library upgrades and version changes.
+                    </p>
+                    {canConfigure && (
+                      <button
+                        type="button"
+                        onClick={handleImportLibrary}
+                        disabled={importing}
+                        className="btn btn-primary btn-sm mt-4 inline-flex items-center gap-1.5"
                       >
-                        <span className="font-medium">{s.title || s.name || key}</span>
+                        <IconUpload size={14} />
+                        <span>{importing ? "Importing..." : "Import Starter Templates"}</span>
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-2 text-xs">
+                    {upgrades.map((u, i) => (
+                      <div
+                        key={u.templateId || i}
+                        className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/60 p-3 dark:border-slate-700/60 dark:bg-slate-800/40"
+                      >
+                        <span className="font-mono font-medium">{u.templateKey || u.libraryKey}</span>
                         <StatusBadge
-                          label={s.verificationStatus || "UNVERIFIED"}
-                          tone={s.verificationStatus === "VERIFIED" ? "emerald" : "amber"}
+                          label={
+                            u.currentLibraryVersion && u.importedVersion
+                              ? `v${u.importedVersion} → v${u.currentLibraryVersion}`
+                              : u.locallyModified
+                              ? "Modified"
+                              : "Up to date"
+                          }
+                          tone={u.itemsAddedInLibrary || u.itemsRemovedInLibrary ? "amber" : "indigo"}
                           size="xs"
                         />
                       </div>
                     ))}
                   </div>
-                );
-              })()}
-            </section>
+                )}
+              </section>
+            </div>
 
-            <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
-              <h3 className="text-[15px] font-semibold mb-3">Library Upgrade Status</h3>
-              {!upgrades.length ? (
-                <p className="text-xs text-slate-400">Import starter templates to track upgrades.</p>
-              ) : (
-                <div className="space-y-2 text-xs">
-                  {upgrades.map((u, i) => (
-                    <div
-                      key={u.templateId || i}
-                      className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-700/60 p-3"
-                    >
-                      <span className="font-mono">{u.templateKey || u.libraryKey}</span>
-                      <StatusBadge
-                        label={
-                          u.currentLibraryVersion && u.importedVersion
-                            ? `v${u.importedVersion} → v${u.currentLibraryVersion}`
-                            : u.locallyModified
-                            ? "Modified"
-                            : "Up to date"
-                        }
-                        tone={u.itemsAddedInLibrary || u.itemsRemovedInLibrary ? "amber" : "indigo"}
-                        size="xs"
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
-
-          {(coverageMatrix?.matrix?.length > 0 || coverageMatrix?.rows?.length > 0) && (
-            <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536] overflow-x-auto">
-              <h3 className="text-[15px] font-semibold mb-3">Category × Purpose Coverage Matrix</h3>
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-700/60 text-left">
-                    <th className="py-2 pr-4">Category</th>
-                    {PURPOSE_OPTIONS.map((p) => (
-                      <th key={p.value} className="py-2 px-2">
-                        {p.label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
-                  {(coverageMatrix.matrix || coverageMatrix.rows || []).map((r) => (
-                    <tr key={r.categoryKey}>
-                      <td className="py-2.5 pr-4 font-semibold">{r.name || r.categoryKey}</td>
-                      {PURPOSE_OPTIONS.map((p) => {
-                        const cell = r.purposeCoverage?.[p.value] || r.purposes?.[p.value] || "missing";
-                        return (
-                          <td key={p.value} className="py-2.5 px-2">
-                            <StatusBadge
-                              label={formatText(cell)}
-                              tone={cell === "supported" ? "emerald" : cell === "missing" ? "amber" : "slate"}
-                              size="xs"
-                            />
+            {coverageRows.length > 0 && (
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
+                <h3 className="flex items-center gap-2 text-[15px] font-bold text-slate-900 dark:text-white mb-4">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+                    <IconLayoutGrid size={16} />
+                  </span>
+                  <span>Checklist Coverage by Equipment Type</span>
+                </h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[640px] text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-200 dark:border-slate-700/60 text-left text-slate-500 dark:text-slate-400">
+                        <th className="py-2.5 pr-4 font-semibold">Category</th>
+                        {PURPOSE_OPTIONS.map((p) => (
+                          <th key={p.value} className="py-2.5 px-2 font-semibold">
+                            {p.label}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
+                      {coverageRows.map((r) => (
+                        <tr key={r.categoryKey} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
+                          <td className="py-2.5 pr-4 font-semibold text-slate-800 dark:text-slate-100">
+                            {r.name || r.categoryKey}
                           </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          )}
-        </div>
-      )}
+                          {PURPOSE_OPTIONS.map((p) => {
+                            const cell = r.purposeCoverage?.[p.value] || r.purposes?.[p.value] || "missing";
+                            const normalized = String(cell).toLowerCase();
+                            return (
+                              <td key={p.value} className="py-2.5 px-2">
+                                <StatusBadge
+                                  label={formatText(cell)}
+                                  tone={
+                                    normalized === "supported"
+                                      ? "emerald"
+                                      : normalized === "missing"
+                                      ? "amber"
+                                      : "slate"
+                                  }
+                                  size="xs"
+                                />
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+          </div>
+        );
+      })()}
 
       {tab === "templates" && (
         <DataTable
@@ -715,9 +863,21 @@ export default function MachineHealthPage() {
               header: "Document Type",
               render: (r) => (
                 <span className="font-semibold text-xs">
-                  {r.documentType?.name || r.documentTypeId}
+                  {r.documentType?.name || (r.documentTypeKey ? formatText(r.documentTypeKey) : "Document Type")}
                 </span>
               ),
+            },
+            {
+              key: "category",
+              header: "Category",
+              render: (r) =>
+                r.category?.id ? (
+                  <EntityLink type="machineryCategory" id={r.category.id} className="text-xs font-medium">
+                    {r.category.name}
+                  </EntityLink>
+                ) : (
+                  <span className="text-xs text-slate-400">All Categories</span>
+                ),
             },
             {
               key: "stage",
@@ -742,11 +902,16 @@ export default function MachineHealthPage() {
             },
           ]}
           data={docRequirements}
-          actions={
-            canConfigure
-              ? [{ label: "Activate", icon: IconCheck, onClick: handleActivateDocReq }]
-              : []
-          }
+          actions={[
+            {
+              label: "Activate",
+              icon: IconCheck,
+              hidden: (r) => r.status === "ACTIVE",
+              locked: () => !canConfigure,
+              lockReason: "Requires permission to activate document requirements.",
+              onClick: handleActivateDocReq,
+            },
+          ]}
           loading={isLoadingDocRequirements}
           empty={{
             icon: IconFileCheck,
@@ -807,17 +972,33 @@ export default function MachineHealthPage() {
             value={tplForm.intervalDays}
             onChange={(e) => setTplForm((p) => ({ ...p, intervalDays: e.target.value }))}
           />
-          <SelectField
-            label="Required Inspector Competency"
-            options={[
-              { value: "OPERATOR", label: "Operator" },
-              { value: "TRAINED_INSPECTOR", label: "Trained Inspector" },
-              { value: "COMPETENT_PERSON", label: "Competent Person" },
-              { value: "MANUFACTURER_TECHNICIAN", label: "Manufacturer Technician" },
-            ]}
-            value={tplForm.competency}
-            onChange={(e) => setTplForm((p) => ({ ...p, competency: e.target.value }))}
-          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <SelectField
+              label="Required Inspector Competency"
+              options={[
+                { value: "OPERATOR", label: "Operator" },
+                { value: "TRAINED_INSPECTOR", label: "Trained Inspector" },
+                { value: "COMPETENT_PERSON", label: "Competent Person" },
+                { value: "MANUFACTURER_TECHNICIAN", label: "Manufacturer Technician" },
+              ]}
+              value={tplForm.competency}
+              onChange={(e) => setTplForm((p) => ({ ...p, competency: e.target.value }))}
+            />
+            <SelectField
+              label="Default Item Severity"
+              options={[
+                { value: "CRITICAL", label: "Critical" },
+                { value: "MAJOR", label: "Major" },
+                { value: "HIGH", label: "High" },
+                { value: "MEDIUM", label: "Medium" },
+                { value: "MINOR", label: "Minor" },
+                { value: "LOW", label: "Low" },
+                { value: "INFO", label: "Info" },
+              ]}
+              value={tplForm.severity}
+              onChange={(e) => setTplForm((p) => ({ ...p, severity: e.target.value }))}
+            />
+          </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <InputField
               label="Initial Check Key"
@@ -847,16 +1028,16 @@ export default function MachineHealthPage() {
       <ModalBasic
         isOpen={weakeningModal.open}
         onClose={() => setWeakeningModal({ open: false, templateId: null, revision: 1, notes: "" })}
-        title="Independent Weakening Review"
+        title="Independent Safety Review"
         size="sm"
       >
         <form onSubmit={handleSubmitWeakeningReview} className="p-6 space-y-4">
-          <p className="text-xs text-slate-500">
-            Requires <code className="font-mono">MACHINERY_CHECKLIST_CRITICAL_OVERRIDE_REVIEW</code>{" "}
-            from a different user than the template editor.
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Independent review is required from a different authorized reviewer than the template editor.
           </p>
           <TextareaField
             label="Review Justification (min 10 chars)"
+            helperText={`${weakeningModal.notes.trim().length}/10 characters minimum`}
             required
             rows={3}
             value={weakeningModal.notes}
@@ -946,6 +1127,40 @@ export default function MachineHealthPage() {
           </div>
         </form>
       </ModalBasic>
+
+      <MachineryActionConfirmModal
+        isOpen={Boolean(retireTemplateTarget)}
+        onClose={() => setRetireTemplateTarget(null)}
+        onConfirm={confirmRetireTemplate}
+        title="Retire Checklist Template"
+        description={
+          retireTemplateTarget
+            ? `Retire "${retireTemplateTarget.name}"? It will no longer resolve for future inspections.`
+            : ""
+        }
+        confirmLabel="Retire Template"
+        tone="danger"
+        requireReason
+        reasonMinLength={5}
+        loading={confirmBusy}
+      />
+
+      <MachineryActionConfirmModal
+        isOpen={Boolean(overrideAction)}
+        onClose={() => setOverrideAction(null)}
+        onConfirm={confirmReviewOverride}
+        title={
+          overrideAction?.decision === "APPROVED"
+            ? "Approve Checklist Override"
+            : "Reject Checklist Override"
+        }
+        description="Provide review notes for this override decision."
+        confirmLabel={overrideAction?.decision === "APPROVED" ? "Approve" : "Reject"}
+        tone={overrideAction?.decision === "APPROVED" ? "primary" : "danger"}
+        requireReason
+        reasonMinLength={5}
+        loading={confirmBusy}
+      />
     </div>
   );
 }

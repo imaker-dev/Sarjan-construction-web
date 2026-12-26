@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import {
@@ -7,6 +8,7 @@ import {
   IconCategory,
   IconCheck,
   IconEdit,
+  IconEye,
   IconFileText,
   IconHistory,
   IconPlus,
@@ -18,6 +20,9 @@ import DataTable from "@components/ui/DataTable";
 import ModalBasic from "@components/ui/ModalBasic";
 import RefreshButton from "@components/ui/RefreshButton";
 import StatusBadge from "@components/ui/StatusBadge";
+import PermissionLock from "@components/ui/PermissionLock";
+import EntityLink from "@components/ui/EntityLink";
+import MachineryActionConfirmModal from "../components/MachineryActionConfirmModal";
 import { InputField } from "@components/fields/InputField";
 import { SelectField } from "@components/fields/SelectField";
 import { TextareaField } from "@components/fields/TextareaField";
@@ -56,6 +61,7 @@ const FIELD_TYPES = [
 
 export default function MachinerySetupPage() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { can } = useAccess();
   const canConfigure = can({ permissions: [PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE] });
 
@@ -70,6 +76,7 @@ export default function MachinerySetupPage() {
   const [tab, setTab] = useState("categories");
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [editingCat, setEditingCat] = useState(null);
+  const [archiveCatTarget, setArchiveCatTarget] = useState(null);
   const [versionsModal, setVersionsModal] = useState({ open: false, cat: null, list: [], loading: false });
   const [docTypeModalOpen, setDocTypeModalOpen] = useState(false);
   const [editingDocType, setEditingDocType] = useState(null);
@@ -120,8 +127,20 @@ export default function MachinerySetupPage() {
         )
         .required("Category key is required"),
       name: Yup.string().trim().required("Category name is required"),
+      scopeId: Yup.string().when("scopeType", {
+        is: (v) => v && v !== "COMPANY",
+        then: (s) => s.required("Select a target project or site"),
+        otherwise: (s) => s.notRequired(),
+      }),
     }),
     onSubmit: async (values) => {
+      const partialField = techFields.find(
+        (f) => (f.key.trim() && !f.label.trim()) || (!f.key.trim() && f.label.trim())
+      );
+      if (partialField) {
+        toast.error("Please fill both Key and Label for every technical field, or remove the incomplete row.");
+        return;
+      }
       const cleanFields = techFields
         .filter((f) => f.key.trim() && f.label.trim())
         .map((f) => ({
@@ -251,17 +270,22 @@ export default function MachinerySetupPage() {
     }
   }, [dispatch]);
 
-  const handleArchiveCat = useCallback(async (cat) => {
+  const confirmArchiveCat = useCallback(async () => {
+    if (!archiveCatTarget) return;
     try {
       await dispatch(
-        archiveMachineryCategory({ id: cat.id, expectedVersion: cat.version ?? 0 })
+        archiveMachineryCategory({
+          id: archiveCatTarget.id,
+          expectedVersion: archiveCatTarget.version ?? 0,
+        })
       ).unwrap();
-      toast.success(`Archived ${cat.name}`);
+      toast.success(`Archived ${archiveCatTarget.name}`);
+      setArchiveCatTarget(null);
       dispatch(listMachineryCategories());
     } catch {
       // handled in slice
     }
-  }, [dispatch]);
+  }, [archiveCatTarget, dispatch]);
 
   const openVersions = useCallback(async (cat) => {
     setVersionsModal({ open: true, cat, list: [], loading: true });
@@ -361,12 +385,14 @@ export default function MachinerySetupPage() {
         key: "name",
         header: "Category",
         render: (c) => (
-          <div>
+          <EntityLink type="machineryCategory" id={c.id}>
             <span className="font-semibold text-xs block text-slate-800 dark:text-slate-100">
               {c.name}
             </span>
-            <span className="text-[11px] font-mono text-slate-400">{c.key}</span>
-          </div>
+            <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              {c.key}
+            </span>
+          </EntityLink>
         ),
       },
       {
@@ -411,28 +437,42 @@ export default function MachinerySetupPage() {
     []
   );
 
-  const categoryActions = useMemo(() => {
-    const list = [
+  const categoryActions = useMemo(
+    () => [
+      {
+        label: "View Details",
+        icon: IconEye,
+        onClick: (c) => navigate(`/machinery/setup/categories/${c.id}`),
+      },
+      {
+        label: "Edit Fields & Settings",
+        icon: IconEdit,
+        hidden: (c) => c.status === "ARCHIVED",
+        locked: () => !canConfigure,
+        lockReason: "Requires permission to configure machinery categories.",
+        onClick: openEditCat,
+      },
+      {
+        label: "Publish",
+        icon: IconCheck,
+        hidden: (c) => c.status !== "DRAFT",
+        locked: () => !canConfigure,
+        lockReason: "Requires permission to publish machinery categories.",
+        onClick: handlePublishCat,
+      },
+      {
+        label: "Archive",
+        icon: IconArchive,
+        danger: true,
+        hidden: (c) => c.status === "ARCHIVED",
+        locked: () => !canConfigure,
+        lockReason: "Requires permission to archive machinery categories.",
+        onClick: (c) => setArchiveCatTarget(c),
+      },
       { label: "Version History", icon: IconHistory, onClick: openVersions },
-    ];
-    if (canConfigure) {
-      list.unshift(
-        { label: "Edit Descriptor", icon: IconEdit, onClick: openEditCat },
-        {
-          label: "Publish",
-          icon: IconCheck,
-          onClick: handlePublishCat,
-        },
-        {
-          label: "Archive",
-          icon: IconArchive,
-          danger: true,
-          onClick: handleArchiveCat,
-        }
-      );
-    }
-    return list;
-  }, [canConfigure, handleArchiveCat, handlePublishCat, openEditCat, openVersions]);
+    ],
+    [canConfigure, handlePublishCat, navigate, openEditCat, openVersions]
+  );
 
   const docTypeColumns = useMemo(
     () => [
@@ -495,11 +535,18 @@ export default function MachinerySetupPage() {
     <div className="space-y-6 pb-12">
       <PageHeaderBanner
         title="Machinery Categories & Document Types"
-        description="Configure equipment categories, technical descriptors, meter/tank applicability, and configurable document types."
+        breadcrumbs={[
+          { label: "Machinery", to: "/machinery" },
+          { label: "Categories & Setup" },
+        ]}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60">
+        <div
+          role="tablist"
+          aria-label="Machinery setup sections"
+          className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60"
+        >
           {[
             { key: "categories", label: `Categories (${categories.length})`, icon: IconCategory },
             { key: "docTypes", label: `Document Types (${documentTypes.length})`, icon: IconFileText },
@@ -510,8 +557,10 @@ export default function MachinerySetupPage() {
               <button
                 key={t.key}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setTab(t.key)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
+                className={`motion-underline inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
                   active
                     ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
                     : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
@@ -525,17 +574,23 @@ export default function MachinerySetupPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          {canConfigure && tab === "categories" && (
-            <button
-              type="button"
-              onClick={openCreateCat}
-              className="btn btn-primary btn-sm h-9 inline-flex items-center gap-1.5"
+          {tab === "categories" && (
+            <PermissionLock
+              allowed={canConfigure}
+              permission={PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE}
+              reason="Requires permission to configure machinery categories."
             >
-              <IconPlus size={15} />
-              <span>New Category</span>
-            </button>
+              <button
+                type="button"
+                onClick={openCreateCat}
+                className="btn btn-primary btn-sm h-9 inline-flex items-center gap-1.5"
+              >
+                <IconPlus size={15} />
+                <span>New Category</span>
+              </button>
+            </PermissionLock>
           )}
-          {canConfigure && tab === "docTypes" && (
+          {tab === "docTypes" && (
             <>
               <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer mr-2">
                 <input
@@ -545,14 +600,20 @@ export default function MachinerySetupPage() {
                 />
                 <span>Include Inactive</span>
               </label>
-              <button
-                type="button"
-                onClick={openCreateDocType}
-                className="btn btn-primary btn-sm h-9 inline-flex items-center gap-1.5"
+              <PermissionLock
+                allowed={canConfigure}
+                permission={PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE}
+                reason="Requires permission to configure document types."
               >
-                <IconPlus size={15} />
-                <span>New Document Type</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={openCreateDocType}
+                  className="btn btn-primary btn-sm h-9 inline-flex items-center gap-1.5"
+                >
+                  <IconPlus size={15} />
+                  <span>New Document Type</span>
+                </button>
+              </PermissionLock>
             </>
           )}
           <RefreshButton
@@ -581,11 +642,15 @@ export default function MachinerySetupPage() {
         <DataTable
           columns={docTypeColumns}
           data={documentTypes}
-          actions={
-            canConfigure
-              ? [{ label: "Edit Document Type", icon: IconEdit, onClick: openEditDocType }]
-              : []
-          }
+          actions={[
+            {
+              label: "Edit Document Type",
+              icon: IconEdit,
+              locked: () => !canConfigure,
+              lockReason: "Requires permission to configure document types.",
+              onClick: openEditDocType,
+            },
+          ]}
           loading={isLoadingDocumentTypes}
           empty={{
             icon: IconFileText,
@@ -609,7 +674,7 @@ export default function MachinerySetupPage() {
             <InputField
               id="key"
               name="key"
-              label="Category Key"
+              label="Category Code"
               placeholder="e.g. excavator-crawler"
               helperText="Lowercase letters, digits, and hyphens only"
               required
@@ -662,6 +727,7 @@ export default function MachinerySetupPage() {
                   options={projects.map((p) => ({ value: p.id, label: `${p.name} (${p.code})` }))}
                   value={catFormik.values.scopeId}
                   onChange={catFormik.handleChange}
+                  error={catFormik.touched.scopeId && catFormik.errors.scopeId}
                 />
               )}
               {catFormik.values.scopeType === "SITE" && (
@@ -673,6 +739,7 @@ export default function MachinerySetupPage() {
                   options={sites.map((s) => ({ value: s.id, label: `${s.name} (${s.code})` }))}
                   value={catFormik.values.scopeId}
                   onChange={catFormik.handleChange}
+                  error={catFormik.touched.scopeId && catFormik.errors.scopeId}
                 />
               )}
             </div>
@@ -689,7 +756,7 @@ export default function MachinerySetupPage() {
 
           <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
             <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-              Meter, Tank & Review Policy
+              Meter, Fuel & Approval Settings
             </p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 text-xs">
               <label className="inline-flex items-center gap-2 cursor-pointer">
@@ -735,7 +802,7 @@ export default function MachinerySetupPage() {
                   checked={catFormik.values.allowProvenanceExplanation}
                   onChange={catFormik.handleChange}
                 />
-                <span>Allow Legacy Provenance</span>
+                <span>Allow Missing Purchase Proof (Old Assets)</span>
               </label>
             </div>
           </div>
@@ -971,7 +1038,7 @@ export default function MachinerySetupPage() {
             <InputField
               id="sensitiveOperationKey"
               name="sensitiveOperationKey"
-              label="Required Sensitive Operation Key"
+              label="Access Rule (Optional)"
               value={docTypeFormik.values.sensitiveOperationKey}
               onChange={docTypeFormik.handleChange}
             />
@@ -991,6 +1058,21 @@ export default function MachinerySetupPage() {
           </div>
         </form>
       </ModalBasic>
+
+      <MachineryActionConfirmModal
+        isOpen={Boolean(archiveCatTarget)}
+        onClose={() => setArchiveCatTarget(null)}
+        onConfirm={confirmArchiveCat}
+        title="Archive Category"
+        description={
+          archiveCatTarget
+            ? `Archive "${archiveCatTarget.name}"? Existing machines remain unaffected, but this category will no longer be available for new onboarding.`
+            : ""
+        }
+        confirmLabel="Archive Category"
+        tone="danger"
+        loading={isMutating}
+      />
     </div>
   );
 }

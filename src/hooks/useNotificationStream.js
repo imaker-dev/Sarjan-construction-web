@@ -7,6 +7,8 @@ import {
   getUnreadNotificationCount,
   listNotifications,
 } from "@store/slices/notification.slice";
+import { setClockInReminder } from "@store/slices/auth.slice";
+import { ROUTES } from "@constants/routes";
 import { clearAuthStorage, getCompanyId } from "@utils/auth.utils";
 
 const NOTIFICATION_SOUND_URL = `${import.meta.env.BASE_URL}notfiaction.mp3`;
@@ -93,7 +95,35 @@ export function useNotificationStream(enabled = true) {
                 new CustomEvent("sarjan:realtime-notification", { detail: frame }),
               );
               playNotificationSound(audioRef);
-              if (frame.title) {
+
+              if (frame.eventType === "ATTENDANCE_CLOCK_IN_REMINDER") {
+                const businessDateMatch =
+                  typeof frame.title === "string"
+                    ? frame.title.match(/\b(\d{4}-\d{2}-\d{2})\b/)
+                    : null;
+                dispatch(
+                  setClockInReminder({
+                    required: true,
+                    businessDate:
+                      frame.businessDate ||
+                      (businessDateMatch ? businessDateMatch[1] : null),
+                    reason: "CLOCK_IN_MISSING",
+                    shiftStartAt: frame.shiftStartAt || null,
+                    message:
+                      frame.message ||
+                      frame.title ||
+                      "You have not clocked in yet for today. Please clock in to start your shift.",
+                  }),
+                );
+                toast.warning(frame.title || "Clock-in reminder", {
+                  action: {
+                    label: "Attendance",
+                    onClick: () => {
+                      window.location.assign(ROUTES.ATTENDANCE.ROOT);
+                    },
+                  },
+                });
+              } else if (frame.title) {
                 toast.info(frame.title);
               }
             }

@@ -245,5 +245,12 @@ export const ROUTES = {
     OVERSIGHT: "/machinery/oversight",
     SCHEDULE_WEEK: "/machinery/schedule-week",
     OPERATORS: "/machinery/operators",
+    FUEL_STORAGES: "/machinery/fuel/storages",
+    FUEL_STORAGE_DETAILS: "/machinery/fuel/storages/:storageId",
+    FUEL_RECEIPTS_TRANSFERS: "/machinery/fuel/receipts-transfers",
+    FUEL_REQUESTS_DISPENSE: "/machinery/fuel/requests-dispense",
+    FUEL_RECONCILIATION: "/machinery/fuel/reconciliation",
+    FUEL_CONSUMPTION: "/machinery/fuel/consumption",
+    FUEL_SETTINGS: "/machinery/fuel/settings",
   },
 };

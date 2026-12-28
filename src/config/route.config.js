@@ -66,23 +66,31 @@ const AllLaboursPage = lazyLoad(() => import("@features/labour/pages/AllLaboursP
 const LabourDetailsPage = lazyLoad(() => import("@features/labour/pages/LabourDetailsPage"));
 const ContractorsListPage = lazyLoad(() => import("@features/labour/pages/ContractorsListPage"));
 const ContractorDetailsPage = lazyLoad(() => import("@features/labour/pages/ContractorDetailsPage"));
-const MachinesListPage = lazyLoad(() => import("@features/machinery/pages/MachinesListPage"));
+import { withMachineryHub } from "@features/machinery/components/withMachineryHub";
+const MachinesListPage = withMachineryHub("fleet", lazyLoad(() => import("@features/machinery/pages/MachinesListPage")));
 const CreateEditMachinePage = lazyLoad(() => import("@features/machinery/pages/CreateEditMachinePage"));
 const MachineDetailsPage = lazyLoad(() => import("@features/machinery/pages/MachineDetailsPage"));
-const MachinerySetupPage = lazyLoad(() => import("@features/machinery/pages/MachinerySetupPage"));
+const MachinerySetupPage = withMachineryHub("health", lazyLoad(() => import("@features/machinery/pages/MachinerySetupPage")));
 const MachineryCategoryDetailsPage = lazyLoad(() => import("@features/machinery/pages/MachineryCategoryDetailsPage"));
-const MachineryProvidersPage = lazyLoad(() => import("@features/machinery/pages/MachineryProvidersPage"));
-const MachineHealthPage = lazyLoad(() => import("@features/machinery/health/MachineHealthPage"));
-const InspectionsPlansPage = lazyLoad(() => import("@features/machinery/pages/InspectionsPlansPage"));
-const CompetencyClearancePage = lazyLoad(() => import("@features/machinery/pages/CompetencyClearancePage"));
-const FleetAvailabilityPage = lazyLoad(() => import("@features/machinery/booking/pages/FleetAvailabilityPage"));
-const MachineRequestsPage = lazyLoad(() => import("@features/machinery/booking/pages/MachineRequestsPage"));
+const MachineryProvidersPage = withMachineryHub("fleet", lazyLoad(() => import("@features/machinery/pages/MachineryProvidersPage")));
+const MachineHealthPage = withMachineryHub("health", lazyLoad(() => import("@features/machinery/health/MachineHealthPage")));
+const InspectionsPlansPage = withMachineryHub("health", lazyLoad(() => import("@features/machinery/pages/InspectionsPlansPage")));
+const CompetencyClearancePage = withMachineryHub("health", lazyLoad(() => import("@features/machinery/pages/CompetencyClearancePage")));
+const FleetAvailabilityPage = withMachineryHub("booking", lazyLoad(() => import("@features/machinery/booking/pages/FleetAvailabilityPage")));
+const MachineRequestsPage = withMachineryHub("booking", lazyLoad(() => import("@features/machinery/booking/pages/MachineRequestsPage")));
 const MachineRequestDetailsPage = lazyLoad(() => import("@features/machinery/booking/pages/MachineRequestDetailsPage"));
-const AllocationsCustodyPage = lazyLoad(() => import("@features/machinery/booking/pages/AllocationsCustodyPage"));
+const AllocationsCustodyPage = withMachineryHub("booking", lazyLoad(() => import("@features/machinery/booking/pages/AllocationsCustodyPage")));
 const AllocationDetailsPage = lazyLoad(() => import("@features/machinery/booking/pages/AllocationDetailsPage"));
-const FleetOversightPage = lazyLoad(() => import("@features/machinery/booking/pages/FleetOversightPage"));
-const WeeklyScheduleGridPage = lazyLoad(() => import("@features/machinery/booking/pages/WeeklyScheduleGridPage"));
-const MachineryOperatorsPage = lazyLoad(() => import("@features/machinery/booking/pages/MachineryOperatorsPage"));
+const FleetOversightPage = withMachineryHub("booking", lazyLoad(() => import("@features/machinery/booking/pages/FleetOversightPage")));
+const WeeklyScheduleGridPage = withMachineryHub("booking", lazyLoad(() => import("@features/machinery/booking/pages/WeeklyScheduleGridPage")));
+const MachineryOperatorsPage = withMachineryHub("fleet", lazyLoad(() => import("@features/machinery/booking/pages/MachineryOperatorsPage")));
+const FuelStoragesPage = withMachineryHub("fuel", lazyLoad(() => import("@features/machinery/fuel/pages/FuelStoragesPage")));
+const FuelStorageDetailsPage = lazyLoad(() => import("@features/machinery/fuel/pages/FuelStorageDetailsPage"));
+const FuelReceiptsTransfersPage = withMachineryHub("fuel", lazyLoad(() => import("@features/machinery/fuel/pages/FuelReceiptsTransfersPage")));
+const FuelRequestsDispensePage = withMachineryHub("fuel", lazyLoad(() => import("@features/machinery/fuel/pages/FuelRequestsDispensePage")));
+const FuelReconciliationPage = withMachineryHub("fuel", lazyLoad(() => import("@features/machinery/fuel/pages/FuelReconciliationPage")));
+const FuelConsumptionPage = withMachineryHub("fuel", lazyLoad(() => import("@features/machinery/fuel/pages/FuelConsumptionPage")));
+const FuelSettingsPage = withMachineryHub("fuel", lazyLoad(() => import("@features/machinery/fuel/pages/FuelSettingsPage")));
 
 
 /* -------------------------------------------------------------------------- */
@@ -230,5 +238,14 @@ export const privateRouteConfig = [
   { path: ROUTES.MACHINERY.OVERSIGHT, element: FleetOversightPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
   { path: ROUTES.MACHINERY.SCHEDULE_WEEK, element: WeeklyScheduleGridPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
   { path: ROUTES.MACHINERY.OPERATORS, element: MachineryOperatorsPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
+
+  // Fuel & Diesel Module Routes
+  { path: ROUTES.MACHINERY.FUEL_STORAGES, element: FuelStoragesPage, permissions: [PERMISSIONS.MACHINERY.FUEL_READ, PERMISSIONS.MACHINERY.FUEL_MANAGE] },
+  { path: ROUTES.MACHINERY.FUEL_STORAGE_DETAILS, element: FuelStorageDetailsPage, permissions: [PERMISSIONS.MACHINERY.FUEL_READ, PERMISSIONS.MACHINERY.FUEL_MANAGE] },
+  { path: ROUTES.MACHINERY.FUEL_RECEIPTS_TRANSFERS, element: FuelReceiptsTransfersPage, permissions: [PERMISSIONS.MACHINERY.FUEL_READ, PERMISSIONS.MACHINERY.FUEL_MANAGE] },
+  { path: ROUTES.MACHINERY.FUEL_REQUESTS_DISPENSE, element: FuelRequestsDispensePage, permissions: [PERMISSIONS.MACHINERY.FUEL_READ, PERMISSIONS.MACHINERY.FUEL_MANAGE] },
+  { path: ROUTES.MACHINERY.FUEL_RECONCILIATION, element: FuelReconciliationPage, permissions: [PERMISSIONS.MACHINERY.FUEL_READ, PERMISSIONS.MACHINERY.FUEL_MANAGE] },
+  { path: ROUTES.MACHINERY.FUEL_CONSUMPTION, element: FuelConsumptionPage, permissions: [PERMISSIONS.MACHINERY.FUEL_READ, PERMISSIONS.MACHINERY.FUEL_MANAGE] },
+  { path: ROUTES.MACHINERY.FUEL_SETTINGS, element: FuelSettingsPage, permissions: [PERMISSIONS.MACHINERY.FUEL_READ, PERMISSIONS.MACHINERY.FUEL_MANAGE] },
 
 ];

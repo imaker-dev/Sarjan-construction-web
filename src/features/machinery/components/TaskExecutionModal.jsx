@@ -432,7 +432,7 @@ function TaskExecutionForm({ report, resolvedItems, onClose, onCompleted }) {
             {damages.map((d, idx) => (
               <div
                 key={idx}
-                className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 dark:border-slate-700/60 p-3 sm:grid-cols-4 items-end"
+                className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 dark:border-slate-700/60 p-3 sm:grid-cols-2 lg:grid-cols-4 items-end"
               >
                 <SelectField
                   label="Severity"
@@ -521,9 +521,12 @@ export default function TaskExecutionModal({
   onClose,
   loading,
   reportPayload,
+  machine,
   onCompleted,
 }) {
   const report = reportPayload?.report || (reportPayload?.id ? reportPayload : null);
+  const resolvedMachine =
+    machine || reportPayload?.machine || report?.machine || null;
   const resolvedItems = useMemo(() => {
     const raw = report?.resolutionJson?.items || [];
     return raw.map((entry) => entry?.item || entry).filter((it) => it?.key);
@@ -545,13 +548,92 @@ export default function TaskExecutionModal({
           Report not available.
         </div>
       ) : (
-        <TaskExecutionForm
-          key={`${report.id}-${report.version ?? 0}`}
-          report={report}
-          resolvedItems={resolvedItems}
-          onClose={onClose}
-          onCompleted={onCompleted}
-        />
+        <>
+          {resolvedMachine && (
+            <div className="mx-6 mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700/60 dark:bg-slate-800/40">
+              {resolvedMachine.primaryPhotoUrl ? (
+                <img
+                  src={resolvedMachine.primaryPhotoUrl}
+                  alt={resolvedMachine.name || "Machine"}
+                  className="h-12 w-12 shrink-0 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+                />
+              ) : (
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-200/70 text-[10px] font-mono text-slate-500 dark:bg-slate-700 dark:text-slate-300">
+                  {resolvedMachine.code?.slice(-3) || "—"}
+                </div>
+              )}
+              <div className="min-w-0 flex-1 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-slate-800 dark:text-slate-100">
+                    {resolvedMachine.name || resolvedMachine.code}
+                  </span>
+                  {resolvedMachine.code && (
+                    <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                      {resolvedMachine.code}
+                    </span>
+                  )}
+                  {resolvedMachine.categoryName && (
+                    <StatusBadge
+                      label={resolvedMachine.categoryName}
+                      tone="indigo"
+                      size="xs"
+                    />
+                  )}
+                  {resolvedMachine.energyType && (
+                    <StatusBadge
+                      label={formatText(resolvedMachine.energyType)}
+                      tone="slate"
+                      size="xs"
+                    />
+                  )}
+                  {resolvedMachine.initialCondition && (
+                    <StatusBadge
+                      label={formatText(resolvedMachine.initialCondition)}
+                      tone={
+                        resolvedMachine.initialCondition === "GOOD" ||
+                        resolvedMachine.initialCondition === "NEW"
+                          ? "emerald"
+                          : resolvedMachine.initialCondition === "FAIR"
+                          ? "amber"
+                          : "rose"
+                      }
+                      size="xs"
+                    />
+                  )}
+                </div>
+                <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  {[
+                    [resolvedMachine.manufacturer, resolvedMachine.model]
+                      .filter(Boolean)
+                      .join(" "),
+                    resolvedMachine.serialNumber
+                      ? `S/N: ${resolvedMachine.serialNumber}`
+                      : null,
+                    resolvedMachine.registrationNumber
+                      ? `Reg: ${resolvedMachine.registrationNumber}`
+                      : null,
+                    [
+                      resolvedMachine.workArea,
+                      resolvedMachine.zone,
+                      resolvedMachine.storageLocation,
+                    ]
+                      .filter(Boolean)
+                      .join(" / "),
+                  ]
+                    .filter(Boolean)
+                    .join(" • ") || "—"}
+                </p>
+              </div>
+            </div>
+          )}
+          <TaskExecutionForm
+            key={`${report.id}-${report.version ?? 0}`}
+            report={report}
+            resolvedItems={resolvedItems}
+            onClose={onClose}
+            onCompleted={onCompleted}
+          />
+        </>
       )}
     </ModalBasic>
   );

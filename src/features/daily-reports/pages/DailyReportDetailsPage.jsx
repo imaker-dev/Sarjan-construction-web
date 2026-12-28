@@ -212,7 +212,7 @@ export default function DailyReportDetailsPage() {
         <DailyReportHeaderCard report={currentReport} isLocked={isLocked} />
 
         {/* Aggregate Metrics Bar using shared StatCard */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             color="blue"
             icon={IconUsers}

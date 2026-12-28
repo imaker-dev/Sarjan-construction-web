@@ -572,11 +572,17 @@ export default function CompetencyClearancePage() {
             />
             {compForm.employeeId && !loadingEmpDocs && empDocs.length === 0 && (
               <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">
-                Upload a license/certificate in this employee&apos;s profile first to select it here.
+                Upload a license/certificate in this employee&apos;s profile first to select it here.{" "}
+                <a
+                  href={`/employees/documents?employeeId=${compForm.employeeId}`}
+                  className="font-semibold underline hover:text-amber-700 dark:hover:text-amber-300"
+                >
+                  Open Employee Documents →
+                </a>
               </p>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <InputField
               type="date"
               label="Valid From"
@@ -760,7 +766,7 @@ export default function CompetencyClearancePage() {
         }
         tone={compAction?.type === "APPROVE" ? "primary" : "danger"}
         requireReason
-        reasonMinLength={5}
+        reasonMinLength={10}
         loading={actionLoading}
       />
 

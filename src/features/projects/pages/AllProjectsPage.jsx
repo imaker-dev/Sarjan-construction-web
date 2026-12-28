@@ -288,7 +288,7 @@ const AllProjectsPage = () => {
 
   return (
     <div className="space-y-5">
-      <PageHeaderBanner title="All Projects" />
+      <PageHeaderBanner title="All Projects" image="/Images/banner-projects.webp" />
 
       <DataTable
         title="Projects"

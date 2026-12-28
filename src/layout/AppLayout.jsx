@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Sidebar from "./Sidebar/Sidebar";
 import Header from "./Header/Header";
+import ClockInReminderBanner from "./Header/ClockInReminderBanner";
 import LogoutModal from "./Header/LogoutModal";
 import { STORAGE_CONFIG } from "@config/storage.config";
 
@@ -34,6 +35,7 @@ function AppLayout({ children }) {
         mobileOpen={mobileOpen}
         setMobileOpen={setMobileOpen}
         collapsed={collapsed}
+        onToggleCollapse={() => setCollapsed((prev) => !prev)}
         onLogout={() => setShowLogoutModal(true)}
       />
 
@@ -42,6 +44,8 @@ function AppLayout({ children }) {
           onSidebarToggle={handleSidebarToggle}
           onLogout={() => setShowLogoutModal(true)}
         />
+
+        <ClockInReminderBanner />
 
         <main className="flex-1 w-full max-w-10xl mx-auto">
           <div className="w-full px-4 sm:px-6 py-6">

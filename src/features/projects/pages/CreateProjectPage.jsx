@@ -979,6 +979,7 @@ const ProjectForm = ({ project }) => {
       <div className="space-y-5">
         <PageHeaderBanner
           title={isEditMode ? "Edit Project" : "Create Project"}
+          image="/Images/banner-projects.webp"
         />
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_210px]">

@@ -42,6 +42,7 @@ import MachineHealthPreviewTab from "../health/MachineHealthPreviewTab";
 import MachineInspectionsHoldsTab from "../components/MachineInspectionsHoldsTab";
 import MachineMaintenanceClearanceTab from "../components/MachineMaintenanceClearanceTab";
 import MachineAvailabilityScheduleTab from "../booking/components/MachineAvailabilityScheduleTab";
+import MachineFuelTab from "../fuel/components/MachineFuelTab";
 import {
   getMachineDetails,
   listMachineEvents,
@@ -306,6 +307,7 @@ export default function MachineDetailsPage() {
     { key: "inspections", label: "Inspections & Holds", icon: IconCheck },
     { key: "clearance", label: "Maintenance & Clearance", icon: IconTool },
     { key: "schedule", label: "Availability & Schedule", icon: IconCalendarEvent },
+    { key: "fuel", label: "Fuel & Diesel", icon: IconGauge },
     { key: "history", label: "Submissions & Events", icon: IconHistory },
   ];
 
@@ -385,6 +387,7 @@ export default function MachineDetailsPage() {
                   {[
                     [m.manufacturer, m.model].filter(Boolean).join(" "),
                     m.manufacturingYear ? `Year: ${m.manufacturingYear}` : null,
+                    m.project?.name ? `Project: ${m.project.name}` : null,
                   ]
                     .filter(Boolean)
                     .join(" • ")}
@@ -507,7 +510,7 @@ export default function MachineDetailsPage() {
         </div>
 
         {/* 4-Column Metadata Strip */}
-        <div className="grid grid-cols-2 divide-y divide-slate-200/70 border-t border-slate-200/70 bg-white/60 sm:grid-cols-4 sm:divide-x sm:divide-y-0 dark:divide-slate-700/60 dark:border-slate-700/60 dark:bg-[#1C2536]/60">
+        <div className="grid grid-cols-1 divide-y divide-slate-200/70 border-t border-slate-200/70 bg-white/60 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0 dark:divide-slate-700/60 dark:border-slate-700/60 dark:bg-[#1C2536]/60">
           <div className="flex items-center gap-2.5 px-4 py-3 text-xs">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
               <IconShieldLock size={15} />
@@ -644,6 +647,7 @@ export default function MachineDetailsPage() {
           ["Transport Responsibility", (rented.transportResponsibility ?? m.transportResponsibility) ? formatText(rented.transportResponsibility ?? m.transportResponsibility) : null],
           ["Operating Limits", rented.includedOperatingLimits ?? m.includedOperatingLimits],
           ["Providing Vendor", provided.providingVendorName ?? m.providingVendor?.name],
+          ["Providing Contractor", provided.providingContractorName ?? m.providingContractor?.name],
           ["Authorization Ref", provided.authorizationReference ?? m.authorizationReference],
           ["Available From", (provided.availabilityStart ?? m.availabilityStart) ? formatDate(provided.availabilityStart ?? m.availabilityStart) : null],
           ["Available Until", (provided.availabilityEnd ?? m.availabilityEnd) ? formatDate(provided.availabilityEnd ?? m.availabilityEnd) : null],
@@ -769,6 +773,10 @@ export default function MachineDetailsPage() {
                       ["Received Date", m.receivedAt ? formatDate(m.receivedAt) : "—"],
                       ["Receipt Source", formatText(m.receiptSource || "—")],
                       ...(m.receiptReference ? [["Receipt Reference", m.receiptReference]] : []),
+                      ...(m.receivedByEmployee?.displayName
+                        ? [["Received By", m.receivedByEmployee.displayName]]
+                        : []),
+                      ...(m.project?.name ? [["Project", m.project.name]] : []),
                       [
                         "Initial Condition",
                         m.initialCondition ? (
@@ -823,6 +831,43 @@ export default function MachineDetailsPage() {
                       ))}
                     </dl>
                   )}
+                </section>
+
+                <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
+                  <h3 className="flex items-center gap-2 text-[15px] font-semibold text-slate-800 dark:text-white mb-3">
+                    <IconHistory size={17} className="text-indigo-500" />
+                    <span>Workflow & Record History</span>
+                  </h3>
+                  <dl className="divide-y divide-slate-100 dark:divide-slate-700/60 text-sm">
+                    {[
+                      ["Status", formatText(m.status || "DRAFT")],
+                      ...(m.registerState
+                        ? [
+                            [
+                              "Register State",
+                              m.registerState === "ACTIVE_ENTRY"
+                                ? "Active in Fleet"
+                                : m.registerState === "DEACTIVATED_ENTRY"
+                                ? "Deactivated"
+                                : formatText(m.registerState),
+                            ],
+                          ]
+                        : []),
+                      ["Submission Revision", `Rev ${m.latestSubmissionRevision ?? 0}`],
+                      ["Record Version", `v${m.version ?? 0}`],
+                      ...(m.returnCount > 0 ? [["Return Count", `${m.returnCount}×`]] : []),
+                      ...(m.returnReason ? [["Last Return Reason", m.returnReason]] : []),
+                      ...(m.createdAt ? [["Created", formatDate(m.createdAt)]] : []),
+                      ...(m.updatedAt ? [["Last Updated", formatDate(m.updatedAt)]] : []),
+                    ].map(([k, v]) => (
+                      <div key={k} className="flex justify-between py-2.5 gap-4">
+                        <dt className="text-slate-500 dark:text-slate-400">{k}</dt>
+                        <dd className="font-medium text-right text-slate-800 dark:text-slate-100 tabular-nums">
+                          {v}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
                 </section>
               </div>
             </div>
@@ -1031,6 +1076,8 @@ export default function MachineDetailsPage() {
           </section>
         </div>
       )}
+
+      {tab === "fuel" && <MachineFuelTab machineId={m.id} />}
 
       {tab === "qr" && (
         <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700/60 dark:bg-[#1C2536] space-y-4">

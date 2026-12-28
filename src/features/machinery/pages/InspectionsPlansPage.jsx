@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
+  IconBell,
   IconCalendarEvent,
   IconCheck,
   IconChecklist,
@@ -10,6 +11,7 @@ import {
   IconPlayerPlay,
   IconPlus,
   IconRefresh,
+  IconSettings,
   IconUserPlus,
   IconX,
 } from "@tabler/icons-react";
@@ -64,6 +66,8 @@ export default function InspectionsPlansPage() {
   const canConfigure = can({
     permissions: [PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE, PERMISSIONS.MACHINERY.MACHINE_MANAGE],
   });
+  const canManageSettings =
+    isCompanyAdmin && can({ permissions: [PERMISSIONS.MACHINERY.MACHINE_MANAGE] });
   const canReview = can({ permissions: [PERMISSIONS.MACHINERY.MACHINE_REVIEW] });
 
   const {
@@ -141,7 +145,28 @@ export default function InspectionsPlansPage() {
   const [execModal, setExecModal] = useState({
     open: false,
     payload: null,
+    machine: null,
     loading: false,
+  });
+
+  // Task Reminders Modal (uses enriched `machine` returned by /tasks/:id/reminders)
+  const [remindersModal, setRemindersModal] = useState({
+    open: false,
+    loading: false,
+    task: null,
+    machine: null,
+    reminders: [],
+    contract: "",
+  });
+
+  // Inspection Routing Settings (resolves INITIAL_RECEIPT_ROUTING_UNCONFIGURED)
+  const [settingsLoading, setSettingsLoading] = useState(false);
+  const [settingsSaving, setSettingsSaving] = useState(false);
+  const [settingsVersion, setSettingsVersion] = useState(undefined);
+  const [settingsForm, setSettingsForm] = useState({
+    initialReceiptRoutingMode: "",
+    initialReceiptDepartmentId: "",
+    initialReceiptScanSince: "",
   });
 
   const loadAll = useCallback(() => {
@@ -390,9 +415,105 @@ export default function InspectionsPlansPage() {
     }
   };
 
+  useEffect(() => {
+    if (tab !== "settings" || !canManageSettings) return;
+    let active = true;
+    const load = async () => {
+      try {
+        const res = await machineryInspectionApi.getInspectionSettingsApi();
+        if (!active) return;
+        const s = res.data;
+        if (s) {
+          setSettingsVersion(s.version);
+          setSettingsForm({
+            initialReceiptRoutingMode: s.initialReceiptRoutingMode || "",
+            initialReceiptDepartmentId: s.initialReceiptDepartmentId || "",
+            initialReceiptScanSince: s.initialReceiptScanSince
+              ? new Date(s.initialReceiptScanSince).toISOString().slice(0, 16)
+              : "",
+          });
+        } else {
+          setSettingsVersion(undefined);
+          setSettingsForm({
+            initialReceiptRoutingMode: "",
+            initialReceiptDepartmentId: "",
+            initialReceiptScanSince: "",
+          });
+        }
+      } catch (err) {
+        if (active) {
+          toast.error(extractApiError(err, "Failed to load inspection settings"));
+        }
+      } finally {
+        if (active) setSettingsLoading(false);
+      }
+    };
+    load();
+    return () => {
+      active = false;
+    };
+  }, [tab, canManageSettings]);
+
+  const handleSaveSettings = async (e) => {
+    e.preventDefault();
+    const mode = settingsForm.initialReceiptRoutingMode || null;
+    const deptId =
+      mode === "CONFIGURED_DEPARTMENT"
+        ? settingsForm.initialReceiptDepartmentId || null
+        : null;
+    if (mode === "CONFIGURED_DEPARTMENT" && !deptId) {
+      toast.error("Please select an active inspection department.");
+      return;
+    }
+    const payload = {
+      initialReceiptRoutingMode: mode,
+      initialReceiptDepartmentId: deptId,
+      initialReceiptScanSince: settingsForm.initialReceiptScanSince
+        ? new Date(settingsForm.initialReceiptScanSince).toISOString()
+        : null,
+      ...(settingsVersion !== undefined ? { expectedVersion: settingsVersion } : {}),
+    };
+    setSettingsSaving(true);
+    try {
+      const res = await machineryInspectionApi.putInspectionSettingsApi(payload);
+      if (res.data?.version !== undefined) setSettingsVersion(res.data.version);
+      toast.success("Inspection routing settings saved");
+    } catch (err) {
+      toast.error(extractApiError(err, "Failed to save inspection settings"));
+    } finally {
+      setSettingsSaving(false);
+    }
+  };
+
+  const openTaskReminders = useCallback(async (task) => {
+    setRemindersModal({
+      open: true,
+      loading: true,
+      task,
+      machine: task.machine || null,
+      reminders: [],
+      contract: "",
+    });
+    try {
+      const res = await machineryInspectionApi.listTaskRemindersApi(task.id);
+      setRemindersModal({
+        open: true,
+        loading: false,
+        task,
+        machine: res.data?.machine || task.machine || null,
+        reminders: Array.isArray(res.data?.reminders) ? res.data.reminders : [],
+        contract: res.data?.contract || "",
+      });
+    } catch (err) {
+      setRemindersModal((p) => ({ ...p, loading: false }));
+      toast.error(extractApiError(err, "Failed to load task reminders"));
+    }
+  }, []);
+
   const handleStartOrExecuteTask = useCallback(
     async (task) => {
       let reportId = task.reportId || task.report?.id;
+      let startedMachine = task.machine || null;
       try {
         if (task.status === "ASSIGNED" || !reportId) {
           const startRes = await machineryInspectionApi.startTaskApi({
@@ -404,6 +525,7 @@ export default function InspectionsPlansPage() {
             startRes.data?.reportId ||
             startRes.data?.task?.reportId ||
             reportId;
+          startedMachine = startRes.data?.machine || startedMachine;
           toast.success("Inspection started");
           dispatch(listMyInspectionTasks({ limit: 50 }));
           dispatch(listInspectionTasks({ limit: 50 }));
@@ -412,11 +534,16 @@ export default function InspectionsPlansPage() {
           toast.info("Task started — no report ID returned yet. Refresh and click Execute.");
           return;
         }
-        setExecModal({ open: true, payload: null, loading: true });
+        setExecModal({ open: true, payload: null, machine: startedMachine, loading: true });
         const repRes = await machineryInspectionApi.getReportApi(reportId);
-        setExecModal({ open: true, payload: repRes.data, loading: false });
+        setExecModal({
+          open: true,
+          payload: repRes.data,
+          machine: startedMachine || repRes.data?.machine || null,
+          loading: false,
+        });
       } catch (err) {
-        setExecModal({ open: false, payload: null, loading: false });
+        setExecModal({ open: false, payload: null, machine: null, loading: false });
         toast.error(extractApiError(err, "Failed to start/open inspection task"));
       }
     },
@@ -463,6 +590,173 @@ export default function InspectionsPlansPage() {
     [canConfigure, openOccurrences, runPlanLifecycle]
   );
 
+  const richTaskColumns = useMemo(
+    () => [
+      {
+        key: "machine",
+        header: "Machine & Purpose",
+        render: (t) => {
+          const m = t.machine || {};
+          const photoCount = m.photoUrls?.length || (m.primaryPhotoUrl ? 1 : 0);
+          const makeModel = [m.manufacturer, m.model].filter(Boolean).join(" ");
+          const metaParts = [
+            m.code,
+            m.categoryName || m.category?.name,
+            makeModel,
+            m.serialNumber ? `S/N: ${m.serialNumber}` : null,
+          ].filter(Boolean);
+          return (
+            <div className="flex items-center gap-3 min-w-[230px]">
+              {m.primaryPhotoUrl ? (
+                <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
+                  <img
+                    src={m.primaryPhotoUrl}
+                    alt={m.name || "Machine"}
+                    className="h-full w-full object-cover"
+                  />
+                  {photoCount > 1 && (
+                    <span className="absolute bottom-0 right-0 rounded-tl bg-slate-900/80 px-1 text-[9px] font-semibold text-white">
+                      +{photoCount - 1}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[10px] font-mono text-slate-400 dark:bg-slate-800">
+                  {m.code?.slice(-3) || "—"}
+                </div>
+              )}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-xs text-slate-800 dark:text-slate-100 truncate">
+                    {m.name || t.machineId}
+                  </span>
+                  <StatusBadge label={formatText(t.purpose)} tone="indigo" size="xs" />
+                  {m.energyType && (
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                      {formatText(m.energyType)}
+                    </span>
+                  )}
+                </div>
+                {metaParts.length > 0 && (
+                  <span
+                    className="block truncate text-[11px] text-slate-500 dark:text-slate-400 max-w-[280px]"
+                    title={metaParts.join(" • ")}
+                  >
+                    {metaParts.join(" • ")}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        key: "siteDept",
+        header: "Site & Departments",
+        render: (t) => (
+          <div className="text-xs min-w-[160px] max-w-[220px]">
+            <span className="block font-medium text-slate-800 dark:text-slate-100 truncate">
+              {t.site?.name || "—"}
+            </span>
+            <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              {t.assignedDepartment?.name
+                ? `Assigned: ${t.assignedDepartment.name}`
+                : "Unassigned"}
+              {t.backingDepartment?.name && t.backingDepartment.name !== t.assignedDepartment?.name
+                ? ` • ${t.backingDepartment.name}`
+                : ""}
+            </span>
+            {(t.storageLocation || t.machine?.workArea || t.machine?.zone) && (
+              <span className="block text-[10px] text-slate-400 truncate">
+                {[t.machine?.workArea, t.machine?.zone, t.storageLocation]
+                  .filter(Boolean)
+                  .join(" • ")}
+              </span>
+            )}
+          </div>
+        ),
+      },
+      {
+        key: "leadReport",
+        header: "Lead & Report",
+        render: (t) => (
+          <div className="text-xs min-w-[140px]">
+            <span className="block font-medium text-slate-700 dark:text-slate-200 truncate">
+              {t.lead?.displayName || "Unassigned"}
+            </span>
+            {t.report ? (
+              <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                <span className="font-mono text-[10px] text-slate-500">{t.report.code}</span>
+                <StatusBadge
+                  label={formatText(t.report.status)}
+                  tone={
+                    t.report.status === "ACCEPTED"
+                      ? "emerald"
+                      : t.report.status === "REINSPECTION_REQUIRED" || t.report.status === "RETURNED"
+                      ? "rose"
+                      : "sky"
+                  }
+                  size="xs"
+                />
+              </div>
+            ) : (
+              <span className="text-[10px] text-slate-400">No report yet</span>
+            )}
+          </div>
+        ),
+      },
+      {
+        key: "dueAt",
+        header: "Due & Alerts",
+        render: (t) => (
+          <div className="flex flex-col items-start gap-1 min-w-[115px] text-xs">
+            <span className="tabular-nums text-slate-700 dark:text-slate-300">
+              {t.dueAt ? formatDate(t.dueAt) : t.deadlineAt ? formatDate(t.deadlineAt) : "—"}
+            </span>
+            <div className="flex flex-wrap gap-1">
+              {t.overdue && <StatusBadge label="Overdue" tone="rose" size="xs" />}
+              {t.activeHoldCount > 0 && (
+                <StatusBadge
+                  label={`${t.activeHoldCount} Hold${t.activeHoldCount === 1 ? "" : "s"}`}
+                  tone="rose"
+                  size="xs"
+                />
+              )}
+              {t.configurationGap && (
+                <span
+                  title={t.configurationGap}
+                  className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 cursor-help"
+                >
+                  Config Gap
+                </span>
+              )}
+            </div>
+          </div>
+        ),
+      },
+      {
+        key: "status",
+        header: "Status",
+        render: (t) => (
+          <StatusBadge
+            label={formatText(t.status || "OPEN")}
+            tone={
+              t.status === "COMPLETED" || t.status === "APPROVED"
+                ? "emerald"
+                : t.status === "AWAITING_REVIEW" || t.status === "SUBMITTED"
+                ? "indigo"
+                : t.status === "RETURNED" || t.status === "CANCELLED" || t.status === "ESCALATED_UNASSIGNED"
+                ? "rose"
+                : "amber"
+            }
+            size="xs"
+          />
+        ),
+      },
+    ],
+    []
+  );
+
   const taskActions = useMemo(
     () => [
       {
@@ -492,6 +786,11 @@ export default function InspectionsPlansPage() {
           }),
       },
       {
+        label: "Reminders",
+        icon: IconBell,
+        onClick: openTaskReminders,
+      },
+      {
         label: "Cancel Task",
         icon: IconX,
         danger: true,
@@ -501,7 +800,7 @@ export default function InspectionsPlansPage() {
         onClick: (t) => setCancelTaskTarget(t),
       },
     ],
-    [canConfigure, canReview, openReportReview]
+    [canConfigure, canReview, openReportReview, openTaskReminders]
   );
 
   return (
@@ -525,6 +824,9 @@ export default function InspectionsPlansPage() {
             { key: "myTasks", label: `My Tasks (${myTasks.length})`, icon: IconPlayerPlay },
             { key: "tasks", label: `All Tasks (${tasks.length})`, icon: IconChecklist },
             { key: "inbox", label: `Department Inbox (${inboxTasks.length})`, icon: IconInbox },
+            ...(canManageSettings
+              ? [{ key: "settings", label: "Routing Settings", icon: IconSettings }]
+              : []),
           ].map((t) => {
             const Icon = t.icon;
             const active = tab === t.key;
@@ -534,7 +836,10 @@ export default function InspectionsPlansPage() {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setTab(t.key)}
+                onClick={() => {
+                  if (t.key === "settings") setSettingsLoading(true);
+                  setTab(t.key);
+                }}
                 className={`motion-underline inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
                   active
                     ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
@@ -649,48 +954,7 @@ export default function InspectionsPlansPage() {
 
       {tab === "myTasks" && (
         <DataTable
-          columns={[
-            {
-              key: "machine",
-              header: "Machine & Purpose",
-              render: (t) => (
-                <div>
-                  <span className="font-semibold text-xs block">
-                    {t.machine?.name || t.machineId}
-                  </span>
-                  <span className="text-[11px] text-slate-400">{formatText(t.purpose)}</span>
-                </div>
-              ),
-            },
-            {
-              key: "dueAt",
-              header: "Due",
-              render: (t) => (
-                <span className="text-xs tabular-nums">
-                  {t.dueAt ? formatDate(t.dueAt) : "—"}
-                </span>
-              ),
-            },
-            {
-              key: "status",
-              header: "Status",
-              render: (t) => (
-                <StatusBadge
-                  label={formatText(t.status || "ASSIGNED")}
-                  tone={
-                    t.status === "COMPLETED"
-                      ? "emerald"
-                      : t.status === "AWAITING_REVIEW"
-                      ? "indigo"
-                      : t.status === "RETURNED"
-                      ? "rose"
-                      : "amber"
-                  }
-                  size="xs"
-                />
-              ),
-            },
-          ]}
+          columns={richTaskColumns}
           data={myTasks}
           actions={[
             {
@@ -718,48 +982,7 @@ export default function InspectionsPlansPage() {
 
       {tab === "tasks" && (
         <DataTable
-          columns={[
-            {
-              key: "machine",
-              header: "Machine & Purpose",
-              render: (t) => (
-                <div>
-                  <span className="font-semibold text-xs block">
-                    {t.machine?.name || t.machineId}
-                  </span>
-                  <span className="text-[11px] text-slate-400">{formatText(t.purpose)}</span>
-                </div>
-              ),
-            },
-            {
-              key: "dueAt",
-              header: "Due",
-              render: (t) => (
-                <span className="text-xs tabular-nums">
-                  {t.dueAt ? formatDate(t.dueAt) : "—"}
-                </span>
-              ),
-            },
-            {
-              key: "status",
-              header: "Status",
-              render: (t) => (
-                <StatusBadge
-                  label={formatText(t.status || "OPEN")}
-                  tone={
-                    t.status === "COMPLETED" || t.status === "APPROVED"
-                      ? "emerald"
-                      : t.status === "SUBMITTED"
-                      ? "indigo"
-                      : t.status === "CANCELLED"
-                      ? "rose"
-                      : "amber"
-                  }
-                  size="xs"
-                />
-              ),
-            },
-          ]}
+          columns={richTaskColumns}
           data={tasks}
           actions={taskActions}
           loading={isLoadingTasks}
@@ -773,29 +996,7 @@ export default function InspectionsPlansPage() {
 
       {tab === "inbox" && (
         <DataTable
-          columns={[
-            {
-              key: "machine",
-              header: "Unclaimed Task",
-              render: (t) => (
-                <div>
-                  <span className="font-semibold text-xs block">
-                    {t.machine?.name || t.machineId}
-                  </span>
-                  <span className="text-[11px] text-slate-400">{formatText(t.purpose)}</span>
-                </div>
-              ),
-            },
-            {
-              key: "dueAt",
-              header: "Due",
-              render: (t) => (
-                <span className="text-xs tabular-nums">
-                  {t.dueAt ? formatDate(t.dueAt) : "—"}
-                </span>
-              ),
-            },
-          ]}
+          columns={richTaskColumns}
           data={inboxTasks}
           actions={[
             {
@@ -824,6 +1025,103 @@ export default function InspectionsPlansPage() {
         />
       )}
 
+      {tab === "settings" && canManageSettings && (
+        <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700/60 dark:bg-slate-900">
+          <div className="mb-5">
+            <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+              Initial Receipt Inspection Routing
+            </h2>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Configure which department automatically receives auto-created Initial Receipt
+              inspection tasks when a machine registration is accepted. Setting this resolves{" "}
+              <span className="font-mono text-[11px]">INITIAL_RECEIPT_ROUTING_UNCONFIGURED</span>{" "}
+              config gaps on future tasks.
+            </p>
+          </div>
+
+          {settingsLoading ? (
+            <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+              Loading settings...
+            </div>
+          ) : (
+            <form onSubmit={handleSaveSettings} className="max-w-xl space-y-4">
+              <SelectField
+                label="Initial Receipt Routing Mode"
+                placeholder="Not configured (flags Config Gap)"
+                options={[
+                  {
+                    value: "MACHINE_DEPARTMENT",
+                    label: "Machine's backing department",
+                  },
+                  {
+                    value: "CONFIGURED_DEPARTMENT",
+                    label: "Specific active department",
+                  },
+                ]}
+                value={settingsForm.initialReceiptRoutingMode}
+                onChange={(e) =>
+                  setSettingsForm((p) => ({
+                    ...p,
+                    initialReceiptRoutingMode: e.target.value,
+                    ...(e.target.value !== "CONFIGURED_DEPARTMENT"
+                      ? { initialReceiptDepartmentId: "" }
+                      : {}),
+                  }))
+                }
+              />
+
+              {settingsForm.initialReceiptRoutingMode === "CONFIGURED_DEPARTMENT" && (
+                <SelectField
+                  label="Initial Receipt Department"
+                  required
+                  placeholder="Select active department"
+                  options={departments
+                    .filter((d) => !d.status || d.status === "ACTIVE")
+                    .map((d) => ({ value: d.id, label: d.name }))}
+                  value={settingsForm.initialReceiptDepartmentId}
+                  onChange={(e) =>
+                    setSettingsForm((p) => ({
+                      ...p,
+                      initialReceiptDepartmentId: e.target.value,
+                    }))
+                  }
+                />
+              )}
+
+              <InputField
+                type="datetime-local"
+                label="Backstop Scan Boundary (Optional)"
+                helperText="Only machines created at or after this time are recovered by the backstop scan. Leave blank to disable."
+                value={settingsForm.initialReceiptScanSince}
+                onChange={(e) =>
+                  setSettingsForm((p) => ({
+                    ...p,
+                    initialReceiptScanSince: e.target.value,
+                  }))
+                }
+              />
+
+              <div className="flex items-center gap-3 pt-2">
+                <button
+                  type="submit"
+                  disabled={
+                    settingsSaving ||
+                    (settingsForm.initialReceiptRoutingMode === "CONFIGURED_DEPARTMENT" &&
+                      !settingsForm.initialReceiptDepartmentId)
+                  }
+                  className="btn btn-primary btn-sm"
+                >
+                  {settingsSaving ? "Saving..." : "Save Routing Settings"}
+                </button>
+                {settingsVersion !== undefined && (
+                  <span className="text-[11px] text-slate-400">Version {settingsVersion}</span>
+                )}
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+
       {/* Create Plan Modal */}
       <ModalBasic
         isOpen={planModal}
@@ -839,7 +1137,7 @@ export default function InspectionsPlansPage() {
             value={planForm.name}
             onChange={(e) => setPlanForm((p) => ({ ...p, name: e.target.value }))}
           />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SelectField
               label="Purpose"
               options={PURPOSE_OPTIONS.filter((o) => o.value !== "INITIAL_RECEIPT")}
@@ -855,7 +1153,7 @@ export default function InspectionsPlansPage() {
               onChange={(e) => setPlanForm((p) => ({ ...p, intervalDays: e.target.value }))}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <InputField
               type="date"
               label="Start Date"
@@ -1106,11 +1404,149 @@ export default function InspectionsPlansPage() {
 
       <TaskExecutionModal
         isOpen={execModal.open}
-        onClose={() => setExecModal({ open: false, payload: null, loading: false })}
+        onClose={() =>
+          setExecModal({ open: false, payload: null, machine: null, loading: false })
+        }
         loading={execModal.loading}
         reportPayload={execModal.payload}
+        machine={execModal.machine}
         onCompleted={loadAll}
       />
+
+      {/* Task Reminders Modal */}
+      <ModalBasic
+        isOpen={remindersModal.open}
+        onClose={() =>
+          setRemindersModal({
+            open: false,
+            loading: false,
+            task: null,
+            machine: null,
+            reminders: [],
+            contract: "",
+          })
+        }
+        title={
+          remindersModal.machine?.name
+            ? `Task Reminders — ${remindersModal.machine.name}`
+            : "Task Reminders"
+        }
+        size="lg"
+      >
+        <div className="space-y-4 p-6">
+          {remindersModal.machine && (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700/60 dark:bg-slate-800/40">
+              {remindersModal.machine.primaryPhotoUrl ? (
+                <img
+                  src={remindersModal.machine.primaryPhotoUrl}
+                  alt={remindersModal.machine.name || "Machine"}
+                  className="h-12 w-12 shrink-0 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+                />
+              ) : (
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-200/70 text-[10px] font-mono text-slate-500 dark:bg-slate-700 dark:text-slate-300">
+                  {remindersModal.machine.code?.slice(-3) || "—"}
+                </div>
+              )}
+              <div className="min-w-0 flex-1 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-slate-800 dark:text-slate-100">
+                    {remindersModal.machine.name || remindersModal.machine.code}
+                  </span>
+                  {remindersModal.machine.code && (
+                    <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                      {remindersModal.machine.code}
+                    </span>
+                  )}
+                  {remindersModal.machine.categoryName && (
+                    <StatusBadge
+                      label={remindersModal.machine.categoryName}
+                      tone="indigo"
+                      size="xs"
+                    />
+                  )}
+                </div>
+                <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  {[
+                    [
+                      remindersModal.machine.manufacturer,
+                      remindersModal.machine.model,
+                    ]
+                      .filter(Boolean)
+                      .join(" "),
+                    remindersModal.machine.serialNumber
+                      ? `S/N: ${remindersModal.machine.serialNumber}`
+                      : null,
+                    remindersModal.machine.registrationNumber
+                      ? `Reg: ${remindersModal.machine.registrationNumber}`
+                      : null,
+                    remindersModal.machine.energyType
+                      ? formatText(remindersModal.machine.energyType)
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" • ") || "—"}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {remindersModal.loading ? (
+            <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+              Loading reminders...
+            </div>
+          ) : remindersModal.reminders.length === 0 ? (
+            <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+              No reminders scheduled for this task.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 dark:divide-slate-700/60 dark:border-slate-700/60">
+              {remindersModal.reminders.map((r) => (
+                <div
+                  key={r.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusBadge
+                        label={formatText(r.status || "PENDING")}
+                        tone={
+                          r.status === "SENT"
+                            ? "emerald"
+                            : r.status === "SUPERSEDED"
+                            ? "slate"
+                            : "amber"
+                        }
+                        size="xs"
+                      />
+                      {r.kind && (
+                        <span className="font-medium text-slate-700 dark:text-slate-200">
+                          {formatText(r.kind)}
+                        </span>
+                      )}
+                      {r.offsetLabel && (
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                          ({r.offsetLabel})
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                      Scheduled:{" "}
+                      {r.scheduledForUtc ? formatDate(r.scheduledForUtc) : "—"}
+                      {r.sentAt ? ` • Sent: ${formatDate(r.sentAt)}` : ""}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {remindersModal.contract && (
+            <p className="text-[11px] text-slate-400 dark:text-slate-500">
+              {remindersModal.contract}
+            </p>
+          )}
+        </div>
+      </ModalBasic>
 
       <MachineryActionConfirmModal
         isOpen={Boolean(retirePlanTarget)}

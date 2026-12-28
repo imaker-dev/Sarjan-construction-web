@@ -3,20 +3,75 @@ import { House } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import Breadcrumbs from "./Breadcrumbs";
 
+const DEFAULT_BANNER = "/Images/breadcrumb.webp";
+
+/**
+ * Longest-prefix route map for per-page header illustrations.
+ * Any page can still override via the `image` prop (or pass `image={null}` to hide).
+ */
+const BANNER_BY_ROUTE = [
+  // Machinery — specific hubs first (longest match wins)
+  { prefix: "/machinery/fuel", image: "/Images/banner-machine-fuel.webp" },
+  { prefix: "/machinery/availability", image: "/Images/banner-machine-booking.webp" },
+  { prefix: "/machinery/schedule-week", image: "/Images/banner-machine-booking.webp" },
+  { prefix: "/machinery/requests", image: "/Images/banner-machine-booking.webp" },
+  { prefix: "/machinery/allocations", image: "/Images/banner-machine-booking.webp" },
+  { prefix: "/machinery/oversight", image: "/Images/banner-machine-booking.webp" },
+  { prefix: "/machinery/inspections", image: "/Images/banner-machine-health.webp" },
+  { prefix: "/machinery/competency-clearance", image: "/Images/banner-machine-health.webp" },
+  { prefix: "/machinery/setup/categories", image: "/Images/banner-machine-health.webp" },
+  { prefix: "/machinery-health", image: "/Images/banner-machine-health.webp" },
+  { prefix: "/machinery-categories", image: "/Images/banner-machine-health.webp" },
+  { prefix: "/machinery-providers", image: "/Images/banner-machinery.webp" },
+  { prefix: "/machinery", image: "/Images/banner-machinery.webp" },
+
+  // Core ERP Modules
+  { prefix: "/projects", image: "/Images/banner-projects.webp" },
+  { prefix: "/sites", image: "/Images/banner-sites.webp" },
+  { prefix: "/departments", image: "/Images/banner-departments.webp" },
+  { prefix: "/schedules", image: "/Images/banner-schedules.webp" },
+  { prefix: "/employees", image: "/Images/banner-employees.webp" },
+  { prefix: "/labour", image: "/Images/banner-labour.webp" },
+  { prefix: "/contractors", image: "/Images/banner-labour.webp" },
+  { prefix: "/attendance", image: "/Images/banner-attendance.webp" },
+  { prefix: "/policies", image: "/Images/banner-attendance.webp" },
+  { prefix: "/daily-reports", image: "/Images/banner-daily-reports.webp" },
+  { prefix: "/leave", image: "/Images/banner-leave.webp" },
+  { prefix: "/safety", image: "/Images/banner-safety.webp" },
+  { prefix: "/tvt", image: "/Images/banner-tvt.webp" },
+  { prefix: "/site-wallet", image: "/Images/banner-wallet.webp" },
+  { prefix: "/finance/wallets", image: "/Images/banner-wallet.webp" },
+  { prefix: "/themes", image: "/Images/banner-themes.webp" },
+];
+
+function resolveBannerImage(pathname) {
+  let best = null;
+  for (const entry of BANNER_BY_ROUTE) {
+    if (pathname === entry.prefix || pathname.startsWith(`${entry.prefix}/`)) {
+      if (!best || entry.prefix.length > best.prefix.length) {
+        best = entry;
+      }
+    }
+  }
+  return best?.image ?? DEFAULT_BANNER;
+}
+
 export default function PageHeaderBanner({
   title,
   description = "",
   breadcrumbs,
-  image = "/Images/breadcrumb.webp",
+  image,
   imageAlt = "",
   className = "",
 }) {
   const { pathname } = useLocation();
   const segments = pathname.split("/").filter(Boolean);
   const showHomeIcon = segments.length >= 2;
+  const resolvedImage = image === undefined ? resolveBannerImage(pathname) : image;
 
   return (
     <section
+      data-page-banner="true"
       className={`
         relative h-[70px] overflow-hidden rounded-md
         bg-gradient-to-r
@@ -151,7 +206,7 @@ export default function PageHeaderBanner({
       </div>
 
       {/* Illustration */}
-      {image && (
+      {resolvedImage && (
         <div
           className="
             pointer-events-none
@@ -167,7 +222,7 @@ export default function PageHeaderBanner({
           aria-hidden={!imageAlt}
         >
           <img
-            src={image}
+            src={resolvedImage}
             alt={imageAlt}
             className="
               h-full

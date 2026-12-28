@@ -3,15 +3,34 @@ import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import {
   IconBox,
+  IconBuilding,
+  IconCalendar,
+  IconChevronLeft,
+  IconChevronRight,
+  IconClock,
+  IconDroplet,
   IconEdit,
+  IconExternalLink,
   IconEye,
   IconFileText,
+  IconFlame,
+  IconGauge,
+  IconHistory,
+  IconId,
+  IconLayersSubtract,
+  IconMapPin,
+  IconPaperclip,
+  IconPhoto,
   IconPlus,
   IconQrcode,
   IconSearch,
+  IconSettings,
   IconShieldCheck,
   IconTractor,
   IconTruck,
+  IconUser,
+  IconUsersGroup,
+  IconBolt,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import DataTable from "@components/ui/DataTable";
@@ -32,6 +51,7 @@ import { ROUTES } from "@constants/routes";
 import { MACHINE_STATUS_TONES, OWNERSHIP_TYPE_OPTIONS, REGISTER_STATE_TONES } from "../machinery.constants";
 import { extractApiError } from "@utils/error.handlers";
 import { formatText } from "@utils/text.utils";
+import { formatDate } from "@utils/date.utils";
 
 const STATUS_OPTIONS = [
   { value: "ALL", label: "All Statuses" },
@@ -68,6 +88,19 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
   const [scanLoading, setScanLoading] = useState(false);
   const [lookupResults, setLookupResults] = useState([]);
 
+  // Multi-photo lightbox & inline row expansion
+  const [galleryModal, setGalleryModal] = useState({ open: false, machine: null, index: 0 });
+  const [expandedMachineId, setExpandedMachineId] = useState(null);
+  const [expandedTabById, setExpandedTabById] = useState({});
+
+  const toggleExpandRow = useCallback((machineId) => {
+    setExpandedMachineId((prev) => (prev === machineId ? null : machineId));
+  }, []);
+
+  const setExpandedTab = useCallback((machineId, tab) => {
+    setExpandedTabById((prev) => ({ ...prev, [machineId]: tab }));
+  }, []);
+
   useEffect(() => {
     if (!fixedSiteId && !sites.length) {
       dispatch(listSites());
@@ -100,7 +133,21 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
     return machines.filter((m) => {
       if (ownershipFilter !== "ALL" && m.ownershipType !== ownershipFilter) return false;
       if (!q) return true;
-      return [m.code, m.name, m.manufacturer, m.model, m.serialNumber]
+      return [
+        m.code,
+        m.name,
+        m.manufacturer,
+        m.model,
+        m.serialNumber,
+        m.registrationNumber,
+        m.subcategory,
+        m.category?.name,
+        m.site?.name,
+        m.supplier?.name,
+        m.rentalVendor?.name,
+        m.providingVendor?.name,
+        m.providingContractor?.name,
+      ]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q));
     });
@@ -146,105 +193,444 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
       {
         key: "name",
         header: "Machine",
-        render: (m) => (
-          <div className="flex items-center gap-3">
-            {m.primaryPhotoUrl ? (
-              <img
-                src={m.primaryPhotoUrl}
-                alt={m.name}
-                className="h-9 w-9 shrink-0 rounded-lg object-cover border border-slate-200 dark:border-slate-700"
-              />
-            ) : (
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400 dark:bg-slate-800">
-                <IconTractor size={16} />
-              </div>
-            )}
-            <div>
-              <span className="font-semibold text-xs block text-slate-800 dark:text-slate-100">
-                {m.name}
-              </span>
-              <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 block">
-                {m.code} {m.serialNumber ? `• S/N: ${m.serialNumber}` : ""}
-              </span>
-              {(m.capacityValue || m.initialCondition) && (
-                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
-                  {m.capacityValue && (
-                    <span>{`${m.capacityValue} ${m.capacityUnit || ""}`.trim()}</span>
-                  )}
-                  {m.capacityValue && m.initialCondition && <span>•</span>}
-                  {m.initialCondition && (
-                    <span className="inline-flex items-center gap-1">
-                      <span>Condition:</span>
-                      <StatusBadge
-                        label={formatText(m.initialCondition)}
-                        tone={
-                          m.initialCondition === "NEW" || m.initialCondition === "GOOD"
-                            ? "emerald"
-                            : m.initialCondition === "FAIR"
-                            ? "amber"
-                            : "rose"
-                        }
-                        size="xs"
-                      />
+        render: (m) => {
+          const urls = m.photoUrls?.length
+            ? m.photoUrls
+            : m.primaryPhotoUrl
+            ? [m.primaryPhotoUrl]
+            : [];
+          const photoCount = urls.length;
+          return (
+            <div className="flex items-center gap-3 min-w-[200px]">
+              {m.primaryPhotoUrl ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setGalleryModal({ open: true, machine: m, index: 0 });
+                  }}
+                  title={`Preview ${photoCount} photo${photoCount === 1 ? "" : "s"}`}
+                  aria-label={`Preview ${photoCount} photo${photoCount === 1 ? "" : "s"} for ${m.name}`}
+                  className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700 hover:ring-2 hover:ring-primary-400 transition"
+                >
+                  <img
+                    src={m.primaryPhotoUrl}
+                    alt={m.name}
+                    className="h-full w-full object-cover"
+                  />
+                  {photoCount > 1 && (
+                    <span className="absolute bottom-0 right-0 flex items-center gap-0.5 rounded-tl bg-slate-900/80 px-1 py-0.5 text-[9px] font-semibold text-white">
+                      <IconPhoto size={9} />
+                      {photoCount}
                     </span>
                   )}
+                </button>
+              ) : (
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400 dark:bg-slate-800">
+                  <IconTractor size={17} />
                 </div>
               )}
+              <div className="min-w-0">
+                <span className="font-semibold text-[13px] text-slate-800 dark:text-slate-100 block truncate">
+                  {m.name}
+                </span>
+                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 block truncate">
+                  {m.code}
+                  {m.serialNumber ? ` • S/N: ${m.serialNumber}` : ""}
+                </span>
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        key: "categorySite",
+        header: "Category & Site",
+        render: (m) => (
+          <div className="space-y-0.5 text-xs min-w-[155px] max-w-[220px]">
+            <div className="flex items-center gap-1.5 text-slate-800 dark:text-slate-100 font-medium">
+              <IconLayersSubtract size={14} className="shrink-0 text-slate-400" />
+              <span className="truncate">{m.category?.name || "Uncategorized"}</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-[11.5px] text-slate-500 dark:text-slate-400">
+              <IconMapPin size={13} className="shrink-0 text-slate-400" />
+              <span className="truncate">{m.site?.name || "—"}</span>
             </div>
           </div>
         ),
       },
       {
-        key: "make",
-        header: "Make / Model",
-        render: (m) => (
-          <div className="text-xs">
-            <span>{[m.manufacturer, m.model].filter(Boolean).join(" ") || "—"}</span>
-            {m.manufacturingYear && (
-              <span className="block text-[11px] text-slate-400">{m.manufacturingYear}</span>
-            )}
-          </div>
-        ),
+        key: "meter",
+        header: "Meter (Hours)",
+        render: (m) => {
+          const meterText =
+            m.hasHourMeter && m.initialHourMeterReading != null
+              ? `${Number(m.initialHourMeterReading).toLocaleString()} hrs`
+              : m.hasOdometer && m.initialOdometerReading != null
+              ? `${Number(m.initialOdometerReading).toLocaleString()} km`
+              : "—";
+          const dateText = m.readingAt
+            ? formatDate(m.readingAt)
+            : m.receivedAt
+            ? formatDate(m.receivedAt)
+            : "—";
+          return (
+            <div className="space-y-0.5 text-xs min-w-[125px] tabular-nums">
+              <div className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-100">
+                <IconGauge size={14} className="shrink-0 text-slate-400" />
+                <span>{meterText}</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-[11.5px] text-slate-500 dark:text-slate-400">
+                <IconCalendar size={13} className="shrink-0 text-slate-400" />
+                <span>{dateText}</span>
+              </div>
+            </div>
+          );
+        },
       },
       {
         key: "ownershipType",
         header: "Ownership",
-        render: (m) => (
-          <StatusBadge
-            label={formatText(m.ownershipType || "COMPANY_OWNED")}
-            tone="indigo"
-            size="xs"
-          />
-        ),
+        render: (m) => {
+          const isRented = m.ownershipType === "RENTED";
+          const isClient = m.ownershipType === "CLIENT_PROVIDED";
+          const pillCls = isRented
+            ? "bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30"
+            : isClient
+            ? "bg-sky-50 text-sky-700 border-sky-200/80 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30"
+            : "bg-primary-50 text-primary-700 border-primary-200/80 dark:bg-primary-500/15 dark:text-primary-300 dark:border-primary-500/30";
+          const OwnIcon = isRented ? IconTruck : isClient ? IconUsersGroup : IconBuilding;
+          return (
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap ${pillCls}`}
+            >
+              <OwnIcon size={13} className="shrink-0" />
+              <span>{formatText(m.ownershipType || "COMPANY_OWNED")}</span>
+            </span>
+          );
+        },
       },
       {
-        key: "status",
-        header: "Registration Status",
-        render: (m) => (
-          <div className="flex flex-col gap-1 items-start">
-            <StatusBadge
-              label={formatText(m.status || "DRAFT")}
-              tone={MACHINE_STATUS_TONES[m.status] || "slate"}
-              size="xs"
-            />
-            {m.registerState && (
-              <StatusBadge
-                label={
-                  m.registerState === "ACTIVE_ENTRY"
-                    ? "Active in Fleet"
-                    : m.registerState === "DEACTIVATED_ENTRY"
-                    ? "Deactivated"
-                    : formatText(m.registerState)
-                }
-                tone={REGISTER_STATE_TONES[m.registerState] || "slate"}
-                size="xs"
-              />
-            )}
-          </div>
-        ),
+        key: "initialCondition",
+        header: "Condition",
+        render: (m) => {
+          const cond = m.initialCondition;
+          if (!cond) return <span className="text-xs text-slate-400">—</span>;
+          const isGood = cond === "NEW" || cond === "GOOD";
+          const isFair = cond === "FAIR";
+          const pillCls = isGood
+            ? "bg-emerald-50 text-emerald-700 border-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30"
+            : isFair
+            ? "bg-amber-50 text-amber-700 border-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30"
+            : "bg-rose-50 text-rose-700 border-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30";
+          const dotCls = isGood
+            ? "bg-emerald-500"
+            : isFair
+            ? "bg-amber-500"
+            : "bg-rose-500";
+          return (
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap ${pillCls}`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${dotCls}`} />
+              <span>{formatText(cond)}</span>
+            </span>
+          );
+        },
       },
     ],
-    []
+    [setGalleryModal]
+  );
+
+  const renderExpandedRow = useCallback(
+    (m) => {
+      const activeTab = expandedTabById[m.id] || "overview";
+      const urls = m.photoUrls?.length
+        ? m.photoUrls
+        : m.primaryPhotoUrl
+        ? [m.primaryPhotoUrl]
+        : [];
+      const docCount = Math.max(urls.length, m.photoDocumentIds?.length || 0);
+      const specEntries =
+        m.specifications && typeof m.specifications === "object"
+          ? Object.entries(m.specifications).filter(([, v]) => v != null && v !== "")
+          : [];
+
+      const navTabs = [
+        { key: "overview", label: "Overview", icon: IconFileText },
+        { key: "specifications", label: "Specifications", icon: IconSettings },
+        { key: "documents", label: `Documents (${docCount})`, icon: IconPaperclip },
+        { key: "history", label: "History", icon: IconHistory },
+      ];
+
+      const overviewCol1 = [
+        {
+          icon: IconTractor,
+          label: "Make & Model",
+          value: [m.manufacturer, m.model].filter(Boolean).join(" ") || "—",
+        },
+        {
+          icon: IconCalendar,
+          label: "Year",
+          value: m.manufacturingYear || "—",
+        },
+        {
+          icon: IconDroplet,
+          label: "Fuel",
+          value: m.energyType ? formatText(m.energyType) : "—",
+        },
+      ];
+
+      const overviewCol2 = [
+        {
+          icon: IconBolt,
+          label: "Power",
+          value: m.ratedPowerValue ? `${m.ratedPowerValue} ${m.ratedPowerUnit || ""}`.trim() : "—",
+        },
+        {
+          icon: IconFlame,
+          label: "Tank Capacity",
+          value: m.tankCapacityLitres ? `${m.tankCapacityLitres} L` : "—",
+        },
+        {
+          icon: IconId,
+          label: "Registration No.",
+          value: m.registrationNumber || "—",
+        },
+      ];
+
+      const partyLine =
+        m.ownershipType === "RENTED"
+          ? m.agreementReference || m.rentalVendor?.name
+          : m.ownershipType === "CLIENT_PROVIDED"
+          ? m.authorizationReference || m.providingVendor?.name || m.providingContractor?.name
+          : m.invoiceNumber || m.receiptReference || m.supplier?.name;
+
+      const overviewCol3 = [
+        {
+          icon: IconSettings,
+          label: "Engine No.",
+          value: m.engineNumber || "—",
+        },
+        {
+          icon: IconLayersSubtract,
+          label: "Chassis No.",
+          value: m.chassisNumber || "—",
+        },
+        {
+          icon: IconFileText,
+          label: m.ownershipType === "RENTED" ? "Agreement Ref" : m.invoiceNumber ? "Invoice No." : "Receipt Ref",
+          value: partyLine || "—",
+        },
+      ];
+
+      return (
+        <div className="px-6 py-4">
+          <div className="flex flex-col gap-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-700/70 dark:bg-[#1C2536] md:flex-row md:items-stretch">
+            {/* Vertical sub-tabs */}
+            <nav
+              aria-label={`Details tabs for ${m.name}`}
+              className="flex shrink-0 flex-row gap-1 overflow-x-auto border-b border-slate-100 pb-2 dark:border-slate-700/60 md:w-44 md:flex-col md:border-b-0 md:border-r md:pb-0 md:pr-3"
+            >
+              {navTabs.map((t) => {
+                const TabIcon = t.icon;
+                const active = activeTab === t.key;
+                return (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => setExpandedTab(m.id, t.key)}
+                    className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-[12.5px] font-medium transition-colors whitespace-nowrap ${
+                      active
+                        ? "bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300"
+                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800/50 dark:hover:text-slate-200"
+                    }`}
+                  >
+                    <TabIcon size={15} className={active ? "text-primary-600 dark:text-primary-300" : "text-slate-400"} />
+                    <span>{t.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Tab content */}
+            <div className="min-w-0 flex-1">
+              {activeTab === "overview" && (
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+                  {/* Photo preview */}
+                  <div className="shrink-0">
+                    {m.primaryPhotoUrl ? (
+                      <button
+                        type="button"
+                        onClick={() => setGalleryModal({ open: true, machine: m, index: 0 })}
+                        className="group relative block h-28 w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 lg:w-44"
+                        title="Open photo gallery"
+                      >
+                        <img
+                          src={m.primaryPhotoUrl}
+                          alt={m.name}
+                          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                        />
+                        {urls.length > 1 && (
+                          <span className="absolute bottom-1.5 right-1.5 rounded-md bg-slate-900/75 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                            +{urls.length - 1} more
+                          </span>
+                        )}
+                      </button>
+                    ) : (
+                      <div className="flex h-28 w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-700 dark:bg-slate-800/40 lg:w-44">
+                        <IconTractor size={24} />
+                        <span className="text-[11px]">No photo</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 3 Clean Key-Value Columns */}
+                  <div className="grid min-w-0 flex-1 grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-3">
+                    {[overviewCol1, overviewCol2, overviewCol3].map((group, gi) => (
+                      <dl key={gi} className="divide-y divide-slate-100 dark:divide-slate-700/60">
+                        {group.map((item) => {
+                          const RowIcon = item.icon;
+                          return (
+                            <div
+                              key={item.label}
+                              className="flex items-center justify-between gap-2 py-2 text-[12px]"
+                            >
+                              <dt className="flex min-w-0 items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                                <RowIcon size={13} className="shrink-0 text-slate-400" />
+                                <span className="truncate">{item.label}</span>
+                              </dt>
+                              <dd className="shrink-0 font-semibold text-slate-800 dark:text-slate-100 text-right max-w-[140px] truncate" title={String(item.value)}>
+                                {item.value}
+                              </dd>
+                            </div>
+                          );
+                        })}
+                      </dl>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === "specifications" && (
+                <div className="grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-2 lg:grid-cols-3 text-[12px]">
+                  {[
+                    ["Subcategory", m.subcategory ? formatText(m.subcategory) : "—"],
+                    ["Capacity", m.capacityValue ? `${m.capacityValue} ${m.capacityUnit || ""}`.trim() : "—"],
+                    ["Rated Power", m.ratedPowerValue ? `${m.ratedPowerValue} ${m.ratedPowerUnit || ""}`.trim() : "—"],
+                    ["Energy Type", m.energyType ? formatText(m.energyType) : "—"],
+                    ["Tank Capacity", m.tankCapacityLitres ? `${m.tankCapacityLitres} L` : "—"],
+                    ["Hour Meter", m.hasHourMeter ? (m.initialHourMeterReading != null ? `${Number(m.initialHourMeterReading).toLocaleString()} hrs` : "Yes") : "No"],
+                    ["Odometer", m.hasOdometer ? (m.initialOdometerReading != null ? `${Number(m.initialOdometerReading).toLocaleString()} km` : "Yes") : "No"],
+                    ["Work Area / Zone", [m.workArea, m.zone].filter(Boolean).join(" • ") || "—"],
+                    ["Storage Location", m.storageLocation || "—"],
+                    ...specEntries.map(([k, v]) => [formatText(k), String(v)]),
+                  ].map(([k, v]) => (
+                    <div
+                      key={k}
+                      className="flex items-center justify-between gap-3 border-b border-slate-100 py-2 dark:border-slate-700/60"
+                    >
+                      <span className="text-slate-500 dark:text-slate-400">{k}</span>
+                      <span className="font-semibold text-slate-800 dark:text-slate-100 text-right truncate" title={v}>
+                        {v}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {activeTab === "documents" && (
+                <div className="space-y-3">
+                  {urls.length > 0 ? (
+                    <div className="flex flex-wrap gap-2.5">
+                      {urls.map((url, idx) => (
+                        <button
+                          key={url}
+                          type="button"
+                          onClick={() => setGalleryModal({ open: true, machine: m, index: idx })}
+                          className="h-20 w-28 overflow-hidden rounded-lg border border-slate-200 hover:ring-2 hover:ring-primary-400 transition dark:border-slate-700"
+                        >
+                          <img src={url} alt={`${m.name} photo ${idx + 1}`} className="h-full w-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      No photos uploaded for this machine yet.
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => navigate(`${ROUTES.MACHINERY.DETAILS}?machineId=${m.id}`)}
+                    className="btn btn-outline btn-xs inline-flex items-center gap-1.5"
+                  >
+                    <IconExternalLink size={13} />
+                    <span>Open Photos & Documents</span>
+                  </button>
+                </div>
+              )}
+
+              {activeTab === "history" && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge
+                      label={formatText(m.status || "DRAFT")}
+                      tone={MACHINE_STATUS_TONES[m.status] || "slate"}
+                      size="xs"
+                    />
+                    {m.registerState && (
+                      <StatusBadge
+                        label={
+                          m.registerState === "ACTIVE_ENTRY"
+                            ? "Active in Fleet"
+                            : m.registerState === "DEACTIVATED_ENTRY"
+                            ? "Deactivated"
+                            : formatText(m.registerState)
+                        }
+                        tone={REGISTER_STATE_TONES[m.registerState] || "slate"}
+                        size="xs"
+                      />
+                    )}
+                    {m.returnCount > 0 && (
+                      <StatusBadge label={`Returned ${m.returnCount}×`} tone="amber" size="xs" />
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-2 lg:grid-cols-3 text-[12px]">
+                    {[
+                      [IconClock, "Revision / Version", `Rev ${m.latestSubmissionRevision ?? 0} • v${m.version ?? 0}`],
+                      [IconCalendar, "Received Date", m.receivedAt ? formatDate(m.receivedAt) : "—"],
+                      [IconFileText, "Receipt Source", m.receiptSource ? formatText(m.receiptSource) : "—"],
+                      [IconUser, "Received By", m.receivedByEmployee?.displayName || "—"],
+                      [IconCalendar, "Created", m.createdAt ? formatDate(m.createdAt) : "—"],
+                      [IconCalendar, "Last Updated", m.updatedAt ? formatDate(m.updatedAt) : "—"],
+                    ].map(([RowIcon, k, v]) => (
+                      <div
+                        key={k}
+                        className="flex items-center justify-between gap-2 border-b border-slate-100 py-2 dark:border-slate-700/60"
+                      >
+                        <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                          <RowIcon size={13} className="shrink-0 text-slate-400" />
+                          <span>{k}</span>
+                        </span>
+                        <span className="font-semibold text-slate-800 dark:text-slate-100 text-right truncate">
+                          {v}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  {m.returnReason && (
+                    <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+                      <strong>Return Reason:</strong> {m.returnReason}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    },
+    [expandedTabById, navigate, setExpandedTab, setGalleryModal]
   );
 
   const actions = useMemo(
@@ -397,7 +783,9 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
         data={filteredMachines}
         actions={actions}
         loading={isLoadingMachines}
-        onRowClick={(m) => navigate(`${ROUTES.MACHINERY.DETAILS}?machineId=${m.id}`)}
+        isRowExpanded={(m) => expandedMachineId === m.id}
+        onToggleExpand={(m) => toggleExpandRow(m.id)}
+        renderExpandedRow={renderExpandedRow}
         empty={{
           icon: IconTractor,
           title: "No Machines Found",
@@ -497,6 +885,98 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
           </div>
         </div>
       </ModalBasic>
+
+      {/* Multi-Photo Lightbox Modal */}
+      {(() => {
+        const gm = galleryModal.machine;
+        const urls = gm?.photoUrls?.length
+          ? gm.photoUrls
+          : gm?.primaryPhotoUrl
+          ? [gm.primaryPhotoUrl]
+          : [];
+        const currentUrl = urls[galleryModal.index] || urls[0];
+        return (
+          <ModalBasic
+            isOpen={galleryModal.open && urls.length > 0}
+            onClose={() => setGalleryModal({ open: false, machine: null, index: 0 })}
+            title={gm ? `${gm.name} — Photos (${galleryModal.index + 1}/${urls.length})` : "Photos"}
+            size="lg"
+          >
+            <div className="p-5 space-y-4">
+              <div className="relative flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-900 overflow-hidden">
+                {currentUrl && (
+                  <img
+                    src={currentUrl}
+                    alt={`${gm?.name || "Machine"} photo ${galleryModal.index + 1}`}
+                    className="max-h-[60vh] w-full object-contain"
+                  />
+                )}
+                {urls.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Previous photo"
+                      onClick={() =>
+                        setGalleryModal((s) => ({
+                          ...s,
+                          index: (s.index - 1 + urls.length) % urls.length,
+                        }))
+                      }
+                      className="absolute left-3 rounded-full bg-slate-900/70 p-2 text-white hover:bg-slate-900"
+                    >
+                      <IconChevronLeft size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next photo"
+                      onClick={() =>
+                        setGalleryModal((s) => ({
+                          ...s,
+                          index: (s.index + 1) % urls.length,
+                        }))
+                      }
+                      className="absolute right-3 rounded-full bg-slate-900/70 p-2 text-white hover:bg-slate-900"
+                    >
+                      <IconChevronRight size={18} />
+                    </button>
+                  </>
+                )}
+              </div>
+              {urls.length > 1 && (
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {urls.map((url, idx) => (
+                    <button
+                      key={url}
+                      type="button"
+                      onClick={() => setGalleryModal((s) => ({ ...s, index: idx }))}
+                      className={`h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 ${
+                        idx === galleryModal.index
+                          ? "border-indigo-500"
+                          : "border-transparent opacity-70 hover:opacity-100"
+                      }`}
+                    >
+                      <img src={url} alt="" className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {currentUrl && (
+                <div className="flex justify-end">
+                  <a
+                    href={currentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-outline btn-xs inline-flex items-center gap-1"
+                  >
+                    <IconExternalLink size={13} />
+                    <span>Open Full Size</span>
+                  </a>
+                </div>
+              )}
+            </div>
+          </ModalBasic>
+        );
+      })()}
     </div>
   );
 }

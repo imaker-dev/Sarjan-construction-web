@@ -217,7 +217,7 @@ const ConfirmationModal = ({ isOpen, onClose, onConfirm, values, loading }) => {
               Administrator Details
             </h4>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <SummaryItem label="Display Name" value={values.displayName} />
 
               <SummaryItem
@@ -233,7 +233,7 @@ const ConfirmationModal = ({ isOpen, onClose, onConfirm, values, loading }) => {
               Company Information
             </h4>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <SummaryItem label="Legal Name" value={company.legalName} />
               <SummaryItem label="Trade Name" value={company.tradeName} />
               <SummaryItem label="Entity Type" value={company.entityType} />
@@ -272,7 +272,7 @@ const ConfirmationModal = ({ isOpen, onClose, onConfirm, values, loading }) => {
               Contact Information
             </h4>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <SummaryItem label="Contact Name" value={company.contactName} />
               <SummaryItem
                 label="Designation"
@@ -289,7 +289,7 @@ const ConfirmationModal = ({ isOpen, onClose, onConfirm, values, loading }) => {
               Head Office
             </h4>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <SummaryItem label="Office Code" value={values.headOffice.code} />
 
               <SummaryItem label="Office Name" value={values.headOffice.name} />

@@ -4,8 +4,10 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import {
+  IconAdjustmentsHorizontal,
   IconCurrencyRupee,
   IconGauge,
+  IconInfoCircle,
   IconTractor,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
@@ -29,9 +31,12 @@ import {
   BILLING_BASIS_OPTIONS,
   CONDITION_OPTIONS,
   ENERGY_TYPE_OPTIONS,
+  FUEL_TANK_ENERGY_TYPES,
+  NON_ENGINE_ENERGY_TYPES,
   OWNERSHIP_TYPE_OPTIONS,
   RECEIPT_SOURCE_OPTIONS,
   RESPONSIBILITY_OPTIONS,
+  resolveCategoryApplicability,
 } from "../machinery.constants";
 
 export default function CreateEditMachinePage() {
@@ -77,10 +82,12 @@ export default function CreateEditMachinePage() {
       engineNumber: m?.engineNumber || "",
       energyType: m?.energyType || "DIESEL",
       hasHourMeter: m?.hasHourMeter ?? true,
+      hasOdometer: m?.hasOdometer ?? false,
       initialHourMeterReading: m?.initialHourMeterReading || "",
       initialOdometerReading: m?.initialOdometerReading || "",
       readingAt: m?.readingAt ? String(m.readingAt).slice(0, 10) : "",
       tankCapacityLitres: m?.tankCapacityLitres || "",
+      specifications: m?.specifications && typeof m.specifications === "object" ? m.specifications : {},
       receivedAt: m?.receivedAt ? String(m.receivedAt).slice(0, 10) : "",
       receiptSource: m?.receiptSource || "PURCHASE",
       initialCondition: m?.initialCondition || "GOOD",
@@ -146,10 +153,13 @@ export default function CreateEditMachinePage() {
         .min(0, "Capacity cannot be negative")
         .nullable(),
       readingAt: Yup.string().when(
-        ["initialHourMeterReading", "initialOdometerReading"],
+        ["hasHourMeter", "hasOdometer", "initialHourMeterReading", "initialOdometerReading"],
         {
-          is: (hm, odo) =>
-            Boolean(String(hm ?? "").trim() || String(odo ?? "").trim()),
+          is: (hasHm, hasOdo, hm, odo) =>
+            Boolean(
+              (hasHm && String(hm ?? "").trim()) ||
+              (hasOdo && String(odo ?? "").trim())
+            ),
           then: (s) => s.required("Reading date is required when an initial reading is entered"),
           otherwise: (s) => s.notRequired(),
         }
@@ -157,11 +167,26 @@ export default function CreateEditMachinePage() {
     }),
     onSubmit: async (values) => {
       const selectedCat = categories.find((c) => c.id === values.categoryId);
-      const app = selectedCat?.descriptor?.applicability || {
-        hasHourMeter: true,
-        hasOdometer: false,
-        hasFuelTank: true,
-      };
+      const app = resolveCategoryApplicability(selectedCat);
+      const showFuelTank =
+        app.hasFuelTank !== false && FUEL_TANK_ENERGY_TYPES.includes(values.energyType);
+      const showEngineNumber = !NON_ENGINE_ENERGY_TYPES.includes(values.energyType);
+      const hasAnyEnabledReading = Boolean(
+        (values.hasHourMeter && String(values.initialHourMeterReading ?? "").trim()) ||
+        (values.hasOdometer && String(values.initialOdometerReading ?? "").trim())
+      );
+
+      // Collect non-empty dynamic descriptor fields into `specifications`
+      const descriptorFields = Array.isArray(selectedCat?.descriptor?.fields)
+        ? selectedCat.descriptor.fields
+        : [];
+      const specs = {};
+      descriptorFields.forEach((field) => {
+        const rawVal = values.specifications?.[field.key];
+        if (rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== "") {
+          specs[field.key] = String(rawVal).trim();
+        }
+      });
 
       const payload = {
         ...(isEdit
@@ -178,25 +203,25 @@ export default function CreateEditMachinePage() {
         ...(values.model.trim() ? { model: values.model.trim() } : {}),
         ...(values.manufacturingYear ? { manufacturingYear: Number(values.manufacturingYear) } : {}),
         ...(values.serialNumber.trim() ? { serialNumber: values.serialNumber.trim() } : {}),
-        ...(values.engineNumber.trim() ? { engineNumber: values.engineNumber.trim() } : {}),
-        ...(values.energyType ? { energyType: values.energyType } : {}),
-        ...((app.hasHourMeter ?? app.hourMeter)
-          ? {
-              hasHourMeter: Boolean(values.hasHourMeter),
-              ...(values.initialHourMeterReading
-                ? { initialHourMeterReading: String(values.initialHourMeterReading).trim() }
-                : {}),
-            }
+        ...(showEngineNumber && values.engineNumber.trim()
+          ? { engineNumber: values.engineNumber.trim() }
           : {}),
-        ...((app.hasOdometer ?? app.odometer) && values.initialOdometerReading
+        ...(values.energyType ? { energyType: values.energyType } : {}),
+        hasHourMeter: Boolean(values.hasHourMeter),
+        hasOdometer: Boolean(values.hasOdometer),
+        ...(values.hasHourMeter && String(values.initialHourMeterReading ?? "").trim()
+          ? { initialHourMeterReading: String(values.initialHourMeterReading).trim() }
+          : {}),
+        ...(values.hasOdometer && String(values.initialOdometerReading ?? "").trim()
           ? { initialOdometerReading: String(values.initialOdometerReading).trim() }
           : {}),
-        ...((values.initialHourMeterReading || values.initialOdometerReading) && values.readingAt
+        ...(hasAnyEnabledReading && values.readingAt
           ? { readingAt: new Date(values.readingAt).toISOString() }
           : {}),
-        ...((app.hasFuelTank ?? app.tank) && values.tankCapacityLitres
+        ...(showFuelTank && String(values.tankCapacityLitres ?? "").trim()
           ? { tankCapacityLitres: String(values.tankCapacityLitres).trim() }
           : {}),
+        ...(Object.keys(specs).length > 0 ? { specifications: specs } : {}),
         ...(values.receivedAt ? { receivedAt: values.receivedAt } : {}),
         ...(values.receiptSource ? { receiptSource: values.receiptSource } : {}),
         ...(values.initialCondition ? { initialCondition: values.initialCondition } : {}),
@@ -291,10 +316,45 @@ export default function CreateEditMachinePage() {
   );
 
   const selectedCategory = categories.find((c) => c.id === formik.values.categoryId);
-  const applicability = selectedCategory?.descriptor?.applicability || {
-    hourMeter: true,
-    odometer: false,
-    tank: true,
+  const applicability = resolveCategoryApplicability(selectedCategory);
+  const showFuelTank =
+    applicability.hasFuelTank !== false &&
+    FUEL_TANK_ENERGY_TYPES.includes(formik.values.energyType);
+  const showEngineNumber = !NON_ENGINE_ENERGY_TYPES.includes(formik.values.energyType);
+  const dynamicFields = Array.isArray(selectedCategory?.descriptor?.fields)
+    ? selectedCategory.descriptor.fields
+    : [];
+
+  const handleCategoryChange = (e) => {
+    const nextCategoryId = e.target.value;
+    formik.setFieldValue("categoryId", nextCategoryId);
+    if (!isEdit) {
+      const nextCat = categories.find((c) => c.id === nextCategoryId);
+      const nextApp = resolveCategoryApplicability(nextCat);
+      formik.setFieldValue("energyType", nextApp.energyType);
+      formik.setFieldValue("hasHourMeter", Boolean(nextApp.hasHourMeter));
+      formik.setFieldValue("hasOdometer", Boolean(nextApp.hasOdometer));
+      if (!nextApp.hasFuelTank || !FUEL_TANK_ENERGY_TYPES.includes(nextApp.energyType)) {
+        formik.setFieldValue("tankCapacityLitres", "");
+      }
+      if (NON_ENGINE_ENERGY_TYPES.includes(nextApp.energyType)) {
+        formik.setFieldValue("engineNumber", "");
+      }
+      if (!nextApp.hasHourMeter) formik.setFieldValue("initialHourMeterReading", "");
+      if (!nextApp.hasOdometer) formik.setFieldValue("initialOdometerReading", "");
+      formik.setFieldValue("specifications", {});
+    }
+  };
+
+  const handleEnergyTypeChange = (e) => {
+    const nextEnergy = e.target.value;
+    formik.setFieldValue("energyType", nextEnergy);
+    if (!FUEL_TANK_ENERGY_TYPES.includes(nextEnergy)) {
+      formik.setFieldValue("tankCapacityLitres", "");
+    }
+    if (NON_ENGINE_ENERGY_TYPES.includes(nextEnergy)) {
+      formik.setFieldValue("engineNumber", "");
+    }
   };
 
   if (isEdit && (isLoadingDetails || !m || m.id !== machineId)) {
@@ -372,7 +432,7 @@ export default function CreateEditMachinePage() {
                 label: c.name,
               }))}
               value={formik.values.categoryId}
-              onChange={formik.handleChange}
+              onChange={handleCategoryChange}
               error={formik.touched.categoryId && formik.errors.categoryId}
             />
             <InputField
@@ -417,21 +477,72 @@ export default function CreateEditMachinePage() {
               value={formik.values.serialNumber}
               onChange={formik.handleChange}
             />
-            <InputField
-              id="engineNumber"
-              name="engineNumber"
-              label="Engine Number"
-              value={formik.values.engineNumber}
-              onChange={formik.handleChange}
-            />
+            {showEngineNumber && (
+              <InputField
+                id="engineNumber"
+                name="engineNumber"
+                label="Engine Number"
+                value={formik.values.engineNumber}
+                onChange={formik.handleChange}
+              />
+            )}
           </div>
         </FormSection>
 
         <FormSection
           title="Meters, Fuel & Receipt"
-          description="Only fields applicable to the selected category are active."
+          description="Only fields applicable to the selected category and energy type are shown."
           icon={IconGauge}
         >
+          {selectedCategory && (
+            <div className="mb-4 flex items-start gap-2 rounded-lg border border-primary-100 bg-primary-50/60 px-3.5 py-2.5 text-xs text-primary-800 dark:border-primary-500/25 dark:bg-primary-500/10 dark:text-primary-200">
+              <IconInfoCircle size={15} className="mt-0.5 shrink-0 text-primary-500" />
+              <span>
+                <strong>{selectedCategory.name}</strong> defaults:{" "}
+                {applicability.energyType} •{" "}
+                {applicability.hasFuelTank ? "Fuel tank enabled" : "No fuel tank"} •{" "}
+                {applicability.hasHourMeter
+                  ? "Hour meter"
+                  : applicability.hasOdometer
+                  ? "Odometer"
+                  : "Optional meters"}
+                {applicability.source === "descriptor" ? " (from category setup)" : ""}
+              </span>
+            </div>
+          )}
+
+          {/* Explicit Meter Toggles */}
+          <div className="mb-4 flex flex-wrap items-center gap-6">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
+              <input
+                type="checkbox"
+                name="hasHourMeter"
+                checked={Boolean(formik.values.hasHourMeter)}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  formik.setFieldValue("hasHourMeter", checked);
+                  if (!checked) formik.setFieldValue("initialHourMeterReading", "");
+                }}
+                className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+              />
+              <span>Has Hour Meter (hrs)</span>
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
+              <input
+                type="checkbox"
+                name="hasOdometer"
+                checked={Boolean(formik.values.hasOdometer)}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  formik.setFieldValue("hasOdometer", checked);
+                  if (!checked) formik.setFieldValue("initialOdometerReading", "");
+                }}
+                className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+              />
+              <span>Has Odometer (km)</span>
+            </label>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <SelectField
               id="energyType"
@@ -439,9 +550,9 @@ export default function CreateEditMachinePage() {
               label="Energy / Fuel Type"
               options={ENERGY_TYPE_OPTIONS}
               value={formik.values.energyType}
-              onChange={formik.handleChange}
+              onChange={handleEnergyTypeChange}
             />
-            {(applicability.hasHourMeter ?? applicability.hourMeter) && (
+            {formik.values.hasHourMeter && (
               <InputField
                 id="initialHourMeterReading"
                 name="initialHourMeterReading"
@@ -449,9 +560,13 @@ export default function CreateEditMachinePage() {
                 placeholder="1250.5"
                 value={formik.values.initialHourMeterReading}
                 onChange={formik.handleChange}
+                error={
+                  formik.touched.initialHourMeterReading &&
+                  formik.errors.initialHourMeterReading
+                }
               />
             )}
-            {(applicability.hasOdometer ?? applicability.odometer) && (
+            {formik.values.hasOdometer && (
               <InputField
                 id="initialOdometerReading"
                 name="initialOdometerReading"
@@ -459,9 +574,14 @@ export default function CreateEditMachinePage() {
                 placeholder="15000"
                 value={formik.values.initialOdometerReading}
                 onChange={formik.handleChange}
+                error={
+                  formik.touched.initialOdometerReading &&
+                  formik.errors.initialOdometerReading
+                }
               />
             )}
-            {(formik.values.initialHourMeterReading || formik.values.initialOdometerReading) && (
+            {((formik.values.hasHourMeter && formik.values.initialHourMeterReading) ||
+              (formik.values.hasOdometer && formik.values.initialOdometerReading)) && (
               <InputField
                 id="readingAt"
                 name="readingAt"
@@ -470,9 +590,10 @@ export default function CreateEditMachinePage() {
                 label="Meter Reading Date"
                 value={formik.values.readingAt}
                 onChange={formik.handleChange}
+                error={formik.touched.readingAt && formik.errors.readingAt}
               />
             )}
-            {(applicability.hasFuelTank ?? applicability.tank) && (
+            {showFuelTank && (
               <InputField
                 id="tankCapacityLitres"
                 name="tankCapacityLitres"
@@ -480,6 +601,9 @@ export default function CreateEditMachinePage() {
                 placeholder="410"
                 value={formik.values.tankCapacityLitres}
                 onChange={formik.handleChange}
+                error={
+                  formik.touched.tankCapacityLitres && formik.errors.tankCapacityLitres
+                }
               />
             )}
             <InputField
@@ -538,6 +662,39 @@ export default function CreateEditMachinePage() {
             </div>
           )}
         </FormSection>
+
+        {dynamicFields.length > 0 && (
+          <FormSection
+            title={`${selectedCategory?.name || "Category"} Specifications`}
+            description="Category-specific technical fields configured in Machinery Setup."
+            icon={IconAdjustmentsHorizontal}
+          >
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {dynamicFields.map((field) => {
+                const val = formik.values.specifications?.[field.key] ?? "";
+                const isNumeric = field.type === "DECIMAL" || field.type === "INTEGER";
+                return (
+                  <InputField
+                    key={field.key}
+                    id={`spec_${field.key}`}
+                    name={`specifications.${field.key}`}
+                    type={isNumeric ? "number" : "text"}
+                    step={field.type === "DECIMAL" ? "any" : undefined}
+                    required={Boolean(field.required)}
+                    label={field.label || field.key}
+                    value={val}
+                    onChange={(e) =>
+                      formik.setFieldValue("specifications", {
+                        ...(formik.values.specifications || {}),
+                        [field.key]: e.target.value,
+                      })
+                    }
+                  />
+                );
+              })}
+            </div>
+          </FormSection>
+        )}
 
         <FormSection
           title="Ownership & Commercial Terms (INR Only)"

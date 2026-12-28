@@ -56,7 +56,7 @@ export default function ListFilterBar({
 
   const filterGridCols =
     filters.length >= 3
-      ? "md:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]"
+      ? "md:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]"
       : filters.length === 2
         ? "md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]"
         : filters.length === 1
@@ -95,7 +95,7 @@ export default function ListFilterBar({
                     onClick={() => onStatusChange?.(opt.value)}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                       active
-                        ? "bg-indigo-600 text-white shadow-sm"
+                        ? "bg-primary-500 text-white shadow-sm"
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200/70 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700/70"
                     }`}
                   >

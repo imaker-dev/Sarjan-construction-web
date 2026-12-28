@@ -335,7 +335,7 @@ const ProjectDetailsPage = () => {
   if (!projectId) {
     return (
       <div>
-        <PageHeaderBanner title="Project Details" />
+        <PageHeaderBanner title="Project Details" image="/Images/banner-projects.webp" />
         <div className="mt-6 rounded-2xl border border-dashed border-slate-300 p-12 text-center text-sm text-slate-500 dark:border-slate-700">
           No project selected.
         </div>
@@ -346,7 +346,7 @@ const ProjectDetailsPage = () => {
   if (!p) {
     return (
       <div>
-        <PageHeaderBanner title="Project Details" />
+        <PageHeaderBanner title="Project Details" image="/Images/banner-projects.webp" />
         <div className="mt-6">
           {isGettingProjectDetails ? (
             <PageSkeleton />

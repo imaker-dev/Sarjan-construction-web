@@ -103,6 +103,9 @@ const employeeMembershipSlice = createSlice({
 
       // Update membership
       .addCase(updateEmployeeMembership.pending, (state) => {
+        state.isUpdatingMembership = true;
+      })
+      .addCase(updateEmployeeMembership.fulfilled, (state, action) => {
         state.isUpdatingMembership = false;
         toast.success(
           action.payload?.message || "Department membership updated successfully",

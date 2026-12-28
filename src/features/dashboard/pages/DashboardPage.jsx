@@ -78,7 +78,7 @@ const DashboardPage = () => {
 
       {/* <DateRangePicker {...pickerProps} placeholder="Select Date Range" /> */}
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <StatCard label="Income" value="$95.3k" icon={DollarSign} color="sky" />
         <StatCard label="Pending" value={485} icon={Clock} color="teal" />
         <StatCard

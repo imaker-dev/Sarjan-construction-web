@@ -83,6 +83,12 @@ export default false
         return Api.get(`/employees/${id}/documents`);
       },
 
+      uploadEmployeeDocumentApi: ({ id, formData }) => {
+        return Api.post(`/employees/${id}/documents/upload`, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+      },
+
       verifyEmployeeDocumentApi: ({ id, docId, values }) => {
         return Api.post(`/employees/${id}/documents/${docId}/verify`, values);
       },

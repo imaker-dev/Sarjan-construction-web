@@ -385,30 +385,71 @@ export default function MachinerySetupPage() {
         key: "name",
         header: "Category",
         render: (c) => (
-          <EntityLink type="machineryCategory" id={c.id}>
-            <span className="font-semibold text-xs block text-slate-800 dark:text-slate-100">
-              {c.name}
-            </span>
-            <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+          <EntityLink type="machineryCategory" id={c.id} className="block max-w-[280px]">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-semibold text-xs text-slate-800 dark:text-slate-100">
+                {c.name}
+              </span>
+              {c.originType && c.originType !== "COMPANY" && (
+                <StatusBadge label={formatText(c.originType)} tone="sky" size="xs" />
+              )}
+              {c.libraryKey ? (
+                <StatusBadge
+                  label={`Starter${c.libraryVersion ? ` v${c.libraryVersion}` : ""}`}
+                  tone="indigo"
+                  size="xs"
+                />
+              ) : (
+                <StatusBadge label="Custom" tone="slate" size="xs" />
+              )}
+            </div>
+            <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 block">
               {c.key}
             </span>
+            {c.description && (
+              <span
+                className="block truncate text-[10px] text-slate-400"
+                title={c.description}
+              >
+                {c.description}
+              </span>
+            )}
           </EntityLink>
         ),
       },
       {
         key: "applicability",
-        header: "Meters & Tank",
+        header: "Meters, Tank & Specs",
         render: (c) => {
           const app = c.descriptor?.applicability || {};
           const hm = app.hasHourMeter ?? app.hourMeter;
           const odo = app.hasOdometer ?? app.odometer;
           const tank = app.hasFuelTank ?? app.tank;
+          const fieldCount = Array.isArray(c.descriptor?.fields)
+            ? c.descriptor.fields.length
+            : 0;
+          const reqReview = c.reviewPolicy?.requireReview;
           return (
-            <div className="flex flex-wrap gap-1">
-              {hm && <StatusBadge label="Hour Meter" tone="blue" size="xs" />}
-              {odo && <StatusBadge label="Odometer" tone="indigo" size="xs" />}
-              {tank && <StatusBadge label="Fuel Tank" tone="amber" size="xs" />}
-              {!hm && !odo && !tank && <span className="text-xs text-slate-400">—</span>}
+            <div className="flex flex-col gap-1 items-start">
+              <div className="flex flex-wrap gap-1">
+                {hm && <StatusBadge label="Hour Meter" tone="blue" size="xs" />}
+                {odo && <StatusBadge label="Odometer" tone="indigo" size="xs" />}
+                {tank && <StatusBadge label="Fuel Tank" tone="amber" size="xs" />}
+                {!hm && !odo && !tank && (
+                  <span className="text-[11px] text-slate-400">No meters set</span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
+                <span>
+                  {fieldCount} spec field{fieldCount === 1 ? "" : "s"}
+                </span>
+                {reqReview != null && (
+                  <>
+                    <span>•</span>
+                    <span>{reqReview ? "Review required" : "No review"}</span>
+                  </>
+                )}
+              </div>
             </div>
           );
         },

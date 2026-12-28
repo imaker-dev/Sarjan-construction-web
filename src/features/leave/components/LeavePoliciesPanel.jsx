@@ -529,7 +529,7 @@ export default function LeavePoliciesPanel() {
           )}
 
           {createFormik.values.mode === "WORKED_DAYS_RATIO" && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <InputField
                 id="polRatioDays"
                 name="ratioThresholdDays"
@@ -641,7 +641,7 @@ export default function LeavePoliciesPanel() {
         <div className="space-y-5 p-6">
           <form
             onSubmit={versionFormik.handleSubmit}
-            className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end rounded-xl border border-slate-200 dark:border-slate-700/60 p-3"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end rounded-xl border border-slate-200 dark:border-slate-700/60 p-3"
           >
             <InputField
               id="verEffFrom"

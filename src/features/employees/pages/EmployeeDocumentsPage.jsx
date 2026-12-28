@@ -1,31 +1,69 @@
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { Link } from "react-router-dom";
 import {
-  Eye,
   FileText,
   Files,
   ShieldCheck,
   CheckCircle2,
   XCircle,
   Download,
+  Upload,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
 import DataTable from "@components/ui/DataTable";
 import ModalAction from "@components/ui/ModalAction";
+import ModalBasic from "@components/ui/ModalBasic";
+import { InputField } from "@components/fields/InputField";
+import { SelectField } from "@components/fields/SelectField";
+import { TextareaField } from "@components/fields/TextareaField";
+import DragDropUploader from "@components/fields/DragDropUploader";
 
 import {
   downloadEmployeeDocument,
   getEmployeeDocuments,
   verifyEmployeeDocument,
 } from "@store/slices/employee.slice";
-
+import employeeApi from "@store/api/employee.api";
+import useAccess from "@hooks/useAccess";
+import { PERMISSIONS } from "@constants/permissions";
+import { ROLES } from "@constants/roles";
+import { ROUTES } from "@constants/routes";
 import { useQueryParams } from "@hooks/useQueryParams";
 import { formatDate } from "@utils/date.utils";
 import { formatText } from "@utils/text.utils";
-import { TextareaField } from "@components/fields/TextareaField";
 import { handleResponse } from "@utils/async.utils";
 import { downloadFile } from "@utils/download.utils";
+import { extractApiError } from "@utils/error.handlers";
+
+const DOCUMENT_TYPE_OPTIONS = [
+  { value: "OPERATOR_LICENSE", label: "Operator License" },
+  { value: "TRADE_CERTIFICATE", label: "Trade / Training Certificate" },
+  { value: "DRIVING_LICENSE", label: "Driving License" },
+  { value: "FITNESS_CERTIFICATE", label: "Fitness Certificate" },
+  { value: "AADHAAR", label: "Aadhaar Card" },
+  { value: "PAN", label: "PAN Card" },
+  { value: "VOTER_ID", label: "Voter ID" },
+  { value: "PASSPORT", label: "Passport" },
+  { value: "ACADEMIC_CERTIFICATE", label: "Academic Certificate" },
+  { value: "POLICE_VERIFICATION", label: "Police Verification" },
+  { value: "EMPLOYMENT_CONTRACT", label: "Employment Contract" },
+  { value: "BANK_DETAILS", label: "Bank Details" },
+  { value: "PHOTO", label: "Photo" },
+  { value: "OTHER", label: "Other" },
+];
+
+const EMPTY_UPLOAD_FORM = {
+  documentType: "OPERATOR_LICENSE",
+  title: "",
+  documentNumber: "",
+  issuingAuthority: "",
+  issueDate: "",
+  expiryDate: "",
+  files: [],
+};
 
 // --------------------------------------------------
 // Helpers
@@ -57,14 +95,21 @@ const getVerificationStyle = (status) => {
 const EmployeeDocumentsPage = () => {
   const dispatch = useDispatch();
   const { get } = useQueryParams();
+  const { user, can, assignments = [] } = useAccess();
 
   const employeeId = get("employeeId");
+  const isSelf = Boolean(user?.employeeId && employeeId && user.employeeId === employeeId);
+  const isCompanyManager =
+    can({ roles: [ROLES.PLATFORM_ADMIN, ROLES.COMPANY_OWNER, ROLES.HO_ADMIN] }) ||
+    (can({ permissions: [PERMISSIONS.EMPLOYEE.MANAGE] }) &&
+      assignments.some((a) => a.scopeType === "COMPANY" && a.roleKey !== "EMPLOYEE"));
+  const canUpload =
+    isSelf || isCompanyManager || can({ permissions: [PERMISSIONS.EMPLOYEE.MANAGE] });
 
   const {
     isLoadingEmployeeDocuments,
     employeeDocuments,
     isVerifyingEmployeeDocument,
-    isDownloadingEmployeeDocument,
   } = useSelector((state) => state.employee);
 
   // --------------------------------------------------
@@ -73,6 +118,10 @@ const EmployeeDocumentsPage = () => {
 
   const [verificationModal, setVerificationModal] = useState(null);
   const [rejectionReason, setRejectionReason] = useState("");
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadForm, setUploadForm] = useState(EMPTY_UPLOAD_FORM);
+  const [uploading, setUploading] = useState(false);
+  const [showNextStepHint, setShowNextStepHint] = useState(false);
 
   // --------------------------------------------------
   // Fetch Documents
@@ -133,19 +182,23 @@ const EmployeeDocumentsPage = () => {
 
       setVerificationModal(null);
       setRejectionReason("");
-    } catch (error) {
+      if (status === "VERIFIED") setShowNextStepHint(true);
+    } catch {
       // Error notification is handled by Redux.
     }
   };
 
-  const downloadDocument = async (doc) => {
-    await handleResponse(
-      dispatch(downloadEmployeeDocument({ employeeId, docId: doc.id })),
-      (res) => {
-        downloadFile({ data: res.payload, fileName: doc.title });
-      },
-    );
-  };
+  const downloadDocument = useCallback(
+    async (doc) => {
+      await handleResponse(
+        dispatch(downloadEmployeeDocument({ employeeId, docId: doc.id })),
+        (res) => {
+          downloadFile({ data: res.payload, fileName: doc.title });
+        },
+      );
+    },
+    [dispatch, employeeId],
+  );
   // --------------------------------------------------
   // Table Columns
   // --------------------------------------------------
@@ -239,6 +292,41 @@ const EmployeeDocumentsPage = () => {
     [],
   );
 
+  const handleUploadSubmit = async (e) => {
+    e.preventDefault();
+    if (!employeeId || !uploadForm.files.length) {
+      toast.error("Please choose a file to upload");
+      return;
+    }
+    setUploading(true);
+    try {
+      const file = uploadForm.files[0];
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("documentType", uploadForm.documentType);
+      formData.append("title", uploadForm.title.trim() || file.name);
+      if (uploadForm.documentNumber.trim()) {
+        formData.append("documentNumber", uploadForm.documentNumber.trim());
+      }
+      if (uploadForm.issuingAuthority.trim()) {
+        formData.append("issuingAuthority", uploadForm.issuingAuthority.trim());
+      }
+      if (uploadForm.issueDate) formData.append("issueDate", uploadForm.issueDate);
+      if (uploadForm.expiryDate) formData.append("expiryDate", uploadForm.expiryDate);
+
+      await employeeApi.uploadEmployeeDocumentApi({ id: employeeId, formData });
+      toast.success("Document uploaded successfully");
+      setUploadOpen(false);
+      setUploadForm(EMPTY_UPLOAD_FORM);
+      setShowNextStepHint(true);
+      dispatch(getEmployeeDocuments(employeeId));
+    } catch (err) {
+      toast.error(extractApiError(err, "Failed to upload document"));
+    } finally {
+      setUploading(false);
+    }
+  };
+
   // --------------------------------------------------
   // Table Actions
   // --------------------------------------------------
@@ -254,17 +342,17 @@ const EmployeeDocumentsPage = () => {
         label: "Verify",
         icon: CheckCircle2,
         onClick: (doc) => handleOpenVerification(doc, "VERIFIED"),
-        hidden: (doc) => doc.verificationStatus !== "PENDING",
+        hidden: (doc) => !isCompanyManager || doc.verificationStatus !== "PENDING",
       },
       {
         label: "Reject",
         icon: XCircle,
         onClick: (doc) => handleOpenVerification(doc, "REJECTED"),
         danger: true,
-        hidden: (doc) => doc.verificationStatus !== "PENDING",
+        hidden: (doc) => !isCompanyManager || doc.verificationStatus !== "PENDING",
       },
     ],
-    [handleOpenVerification],
+    [downloadDocument, handleOpenVerification, isCompanyManager],
   );
 
   // --------------------------------------------------
@@ -275,18 +363,136 @@ const EmployeeDocumentsPage = () => {
     <div className="space-y-5">
       <PageHeaderBanner title="Employee Documents" />
 
+      {showNextStepHint && employeeId && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
+          <span>
+            <strong>Next step:</strong> Once verified by HR/Admin, link this certificate to the inspector&apos;s competency rule.
+          </span>
+          <Link
+            to={`${ROUTES.MACHINERY.COMPETENCY_CLEARANCE}?employeeId=${employeeId}`}
+            className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
+          >
+            Go to Competency & Clearance →
+          </Link>
+        </div>
+      )}
+
       <DataTable
         title="Uploaded Documents"
         columns={columns}
         data={rows}
         actions={actions}
+        headerActions={
+          canUpload && employeeId
+            ? [
+                {
+                  label: "Upload Document",
+                  icon: Upload,
+                  onClick: () => {
+                    setUploadForm(EMPTY_UPLOAD_FORM);
+                    setUploadOpen(true);
+                  },
+                },
+              ]
+            : []
+        }
         loading={isLoadingEmployeeDocuments}
         empty={{
           icon: Files,
           title: "No documents found",
-          description: "Documents uploaded by this employee will show up here.",
+          description: "Upload a license or certificate for this employee to get started.",
         }}
       />
+
+      {/* Upload Document on Behalf Modal */}
+      <ModalBasic
+        isOpen={uploadOpen}
+        onClose={() => !uploading && setUploadOpen(false)}
+        title="Upload Employee Document"
+        size="md"
+      >
+        <form onSubmit={handleUploadSubmit} className="p-5 space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <SelectField
+              label="Document Type"
+              required
+              value={uploadForm.documentType}
+              onChange={(e) =>
+                setUploadForm((p) => ({ ...p, documentType: e.target.value }))
+              }
+              options={DOCUMENT_TYPE_OPTIONS}
+            />
+            <InputField
+              label="Title"
+              required
+              placeholder="e.g. Tower Crane Inspector Certificate"
+              value={uploadForm.title}
+              onChange={(e) =>
+                setUploadForm((p) => ({ ...p, title: e.target.value }))
+              }
+            />
+            <InputField
+              label="Document Number"
+              placeholder="Optional"
+              value={uploadForm.documentNumber}
+              onChange={(e) =>
+                setUploadForm((p) => ({ ...p, documentNumber: e.target.value }))
+              }
+            />
+            <InputField
+              label="Issuing Authority"
+              placeholder="Optional"
+              value={uploadForm.issuingAuthority}
+              onChange={(e) =>
+                setUploadForm((p) => ({ ...p, issuingAuthority: e.target.value }))
+              }
+            />
+            <InputField
+              type="date"
+              label="Issue Date"
+              value={uploadForm.issueDate}
+              onChange={(e) =>
+                setUploadForm((p) => ({ ...p, issueDate: e.target.value }))
+              }
+            />
+            <InputField
+              type="date"
+              label="Expiry Date"
+              value={uploadForm.expiryDate}
+              onChange={(e) =>
+                setUploadForm((p) => ({ ...p, expiryDate: e.target.value }))
+              }
+            />
+          </div>
+
+          <DragDropUploader
+            files={uploadForm.files}
+            onFilesChange={(files) =>
+              setUploadForm((p) => ({ ...p, files }))
+            }
+            maxFiles={1}
+            accept=".pdf,image/jpeg,image/png,image/webp"
+          />
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setUploadOpen(false)}
+              disabled={uploading}
+              className="btn btn-outline btn-sm"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={uploading || !uploadForm.files.length}
+              className="btn btn-primary btn-sm"
+            >
+              {uploading ? "Uploading..." : "Upload Document"}
+            </button>
+          </div>
+        </form>
+      </ModalBasic>
 
       {/* Document Verification / Rejection Modal */}
       <ModalAction

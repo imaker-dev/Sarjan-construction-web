@@ -26,6 +26,7 @@ import {
   IconCalendarEvent,
   IconHeartbeat,
   IconHelmet,
+  IconGasStation,
 } from "@tabler/icons-react";
 
 export const NAV_CONFIG = [
@@ -105,7 +106,6 @@ export const NAV_CONFIG = [
       {
         title: "Settings",
         icon: IconSettings,
-        permissions: [PERMISSIONS.COMPANY.UPDATE],
         children: [
           {
             title: "Company Settings",
@@ -121,6 +121,10 @@ export const NAV_CONFIG = [
             title: "Sequence Manager",
             path: ROUTES.COMPANIES.SEQUENCES,
             permissions: [PERMISSIONS.COMPANY.UPDATE],
+          },
+          {
+            title: "Theme & Appearance",
+            path: ROUTES.THEME.ROOT,
           },
         ],
       },
@@ -237,129 +241,66 @@ export const NAV_CONFIG = [
     section: "MACHINERY",
     items: [
       {
-        title: "Fleet",
+        title: "Machines & Team",
         icon: IconTractor,
+        path: ROUTES.MACHINERY.ROOT,
+        matchPrefixes: [
+          ROUTES.MACHINERY.ROOT,
+          ROUTES.MACHINERY.CREATE,
+          ROUTES.MACHINERY.EDIT,
+          ROUTES.MACHINERY.DETAILS,
+          ROUTES.MACHINERY.PROVIDERS,
+          ROUTES.MACHINERY.OPERATORS,
+        ],
         permissions: [
           PERMISSIONS.MACHINERY.MACHINE_READ,
           PERMISSIONS.MACHINERY.PROVIDER_READ,
           PERMISSIONS.MACHINERY.PROVIDER_MANAGE,
         ],
-        children: [
-          {
-            title: "Machines",
-            path: ROUTES.MACHINERY.ROOT,
-            permissions: [PERMISSIONS.MACHINERY.MACHINE_READ],
-          },
-          {
-            title: "Providers",
-            path: ROUTES.MACHINERY.PROVIDERS,
-            permissions: [
-              PERMISSIONS.MACHINERY.PROVIDER_READ,
-              PERMISSIONS.MACHINERY.PROVIDER_MANAGE,
-            ],
-          },
-          {
-            title: "Operators",
-            path: ROUTES.MACHINERY.OPERATORS,
-            permissions: [
-              PERMISSIONS.MACHINERY.REQUEST_PORTAL,
-              PERMISSIONS.MACHINERY.MACHINE_READ,
-            ],
-          },
-        ],
       },
       {
         title: "Booking & Custody",
         icon: IconCalendarEvent,
+        path: ROUTES.MACHINERY.AVAILABILITY,
+        matchPrefixes: [
+          ROUTES.MACHINERY.AVAILABILITY,
+          ROUTES.MACHINERY.SCHEDULE_WEEK,
+          ROUTES.MACHINERY.REQUESTS,
+          ROUTES.MACHINERY.ALLOCATIONS,
+          ROUTES.MACHINERY.OVERSIGHT,
+        ],
         permissions: [
           PERMISSIONS.MACHINERY.REQUEST_PORTAL,
           PERMISSIONS.MACHINERY.MACHINE_READ,
-        ],
-        children: [
-          {
-            title: "Availability",
-            path: ROUTES.MACHINERY.AVAILABILITY,
-            permissions: [
-              PERMISSIONS.MACHINERY.REQUEST_PORTAL,
-              PERMISSIONS.MACHINERY.MACHINE_READ,
-            ],
-          },
-          {
-            title: "Requests",
-            path: ROUTES.MACHINERY.REQUESTS,
-            permissions: [
-              PERMISSIONS.MACHINERY.REQUEST_PORTAL,
-              PERMISSIONS.MACHINERY.MACHINE_READ,
-            ],
-          },
-          {
-            title: "Bookings",
-            path: ROUTES.MACHINERY.ALLOCATIONS,
-            permissions: [
-              PERMISSIONS.MACHINERY.REQUEST_PORTAL,
-              PERMISSIONS.MACHINERY.MACHINE_READ,
-            ],
-          },
-          {
-            title: "Fleet Oversight",
-            path: ROUTES.MACHINERY.OVERSIGHT,
-            permissions: [
-              PERMISSIONS.MACHINERY.REQUEST_PORTAL,
-              PERMISSIONS.MACHINERY.MACHINE_READ,
-            ],
-          },
-          {
-            title: "7-Day Schedule",
-            path: ROUTES.MACHINERY.SCHEDULE_WEEK,
-            permissions: [
-              PERMISSIONS.MACHINERY.REQUEST_PORTAL,
-              PERMISSIONS.MACHINERY.MACHINE_READ,
-            ],
-          },
         ],
       },
       {
         title: "Health & Setup",
         icon: IconHeartbeat,
+        path: ROUTES.MACHINERY.INSPECTIONS,
+        matchPrefixes: [
+          ROUTES.MACHINERY.INSPECTIONS,
+          ROUTES.MACHINERY.HEALTH,
+          ROUTES.MACHINERY.COMPETENCY_CLEARANCE,
+          ROUTES.MACHINERY.CATEGORIES,
+          "/machinery/setup/categories",
+        ],
         permissions: [
           PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE,
           PERMISSIONS.MACHINERY.CATEGORY_READ,
           PERMISSIONS.MACHINERY.MACHINE_READ,
         ],
-        children: [
-          {
-            title: "Health Checklists",
-            path: ROUTES.MACHINERY.HEALTH,
-            permissions: [
-              PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE,
-              PERMISSIONS.MACHINERY.MACHINE_READ,
-            ],
-          },
-          {
-            title: "Inspections",
-            path: ROUTES.MACHINERY.INSPECTIONS,
-            permissions: [
-              PERMISSIONS.MACHINERY.MACHINE_READ,
-              PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE,
-            ],
-          },
-          {
-            title: "Competency",
-            path: ROUTES.MACHINERY.COMPETENCY_CLEARANCE,
-            permissions: [
-              PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE,
-              PERMISSIONS.MACHINERY.MACHINE_READ,
-            ],
-          },
-          {
-            title: "Categories & Docs",
-            path: ROUTES.MACHINERY.CATEGORIES,
-            matchPrefixes: ["/machinery/setup/categories"],
-            permissions: [
-              PERMISSIONS.MACHINERY.CATEGORY_READ,
-              PERMISSIONS.MACHINERY.CATEGORY_CONFIGURE,
-            ],
-          },
+      },
+      {
+        title: "Fuel & Diesel",
+        icon: IconGasStation,
+        path: ROUTES.MACHINERY.FUEL_STORAGES,
+        matchPrefixes: [
+          "/machinery/fuel",
+        ],
+        permissions: [
+          PERMISSIONS.MACHINERY.FUEL_READ,
+          PERMISSIONS.MACHINERY.FUEL_MANAGE,
         ],
       },
     ],

@@ -384,6 +384,66 @@ export default function MachineryCategoryDetailsPage() {
                     )}
                   </dd>
                 </div>
+                <div>
+                  <dt className="text-slate-400">Source / Library</dt>
+                  <dd className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                    {category?.libraryKey ? (
+                      <>
+                        <StatusBadge
+                          label={`${category.libraryKey}${category.libraryVersion ? ` v${category.libraryVersion}` : ""}`}
+                          tone="indigo"
+                          size="xs"
+                        />
+                        {category.libraryCategoryKey && (
+                          <span className="font-mono text-[11px] text-slate-500">
+                            {category.libraryCategoryKey}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <StatusBadge label="Custom Category" tone="slate" size="xs" />
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-400">Review Policy</dt>
+                  <dd className="mt-0.5 flex flex-wrap gap-1.5">
+                    {category?.reviewPolicy?.requireReview != null ? (
+                      <StatusBadge
+                        label={category.reviewPolicy.requireReview ? "Review Required" : "No Review Required"}
+                        tone={category.reviewPolicy.requireReview ? "emerald" : "slate"}
+                        size="xs"
+                      />
+                    ) : (
+                      <span className="text-slate-400">Default</span>
+                    )}
+                    {category?.reviewPolicy?.allowProvenanceExplanation != null && (
+                      <StatusBadge
+                        label={category.reviewPolicy.allowProvenanceExplanation ? "Provenance Allowed" : "Provenance Off"}
+                        tone="sky"
+                        size="xs"
+                      />
+                    )}
+                  </dd>
+                </div>
+                {category?.archiveReason && (
+                  <div className="sm:col-span-2 rounded-lg border border-rose-200 bg-rose-50 p-3 dark:border-rose-500/30 dark:bg-rose-500/10">
+                    <dt className="text-rose-600 dark:text-rose-400 font-semibold">Archive Reason</dt>
+                    <dd className="text-rose-700 dark:text-rose-300 mt-0.5">{category.archiveReason}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt className="text-slate-400">Created</dt>
+                  <dd className="font-medium text-slate-700 dark:text-slate-200 mt-0.5 tabular-nums">
+                    {category?.createdAt ? formatDate(category.createdAt) : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-400">Last Updated</dt>
+                  <dd className="font-medium text-slate-700 dark:text-slate-200 mt-0.5 tabular-nums">
+                    {category?.updatedAt ? formatDate(category.updatedAt) : "—"}
+                  </dd>
+                </div>
               </dl>
             </div>
 

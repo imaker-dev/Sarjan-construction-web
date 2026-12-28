@@ -50,6 +50,7 @@ const authSlice = createSlice({
     mfaChallenge: null,
     isVerifyingMfa: false,
     meData: null,
+    clockInReminder: null,
     isVerifyingCompanyClaimToken: false,
     isCompletingOnboarding: false,
   },
@@ -58,7 +59,30 @@ const authSlice = createSlice({
       state.logIn = false;
       state.meData = null;
       state.mfaChallenge = null;
+      state.clockInReminder = null;
       clearAuthStorage();
+    },
+    setClockInReminder: (state, action) => {
+      const next = action.payload;
+      if (!next) {
+        state.clockInReminder = null;
+        return;
+      }
+      const prev = state.clockInReminder;
+      if (prev?.required && prev.businessDate && prev.businessDate === next.businessDate) {
+        state.clockInReminder = {
+          ...prev,
+          ...next,
+          shiftStartAt: next.shiftStartAt ?? prev.shiftStartAt ?? null,
+          siteId: next.siteId ?? prev.siteId ?? null,
+          headOfficeId: next.headOfficeId ?? prev.headOfficeId ?? null,
+        };
+      } else {
+        state.clockInReminder = next;
+      }
+    },
+    clearClockInReminder: (state) => {
+      state.clockInReminder = null;
     },
   },
   extraReducers: (builder) => {
@@ -83,7 +107,8 @@ const authSlice = createSlice({
           return;
         }
 
-        const { accessToken, refreshToken, user, message } = action.payload;
+        const { accessToken, refreshToken, user, message, clockInReminder } =
+          action.payload;
         const { remember } = action.meta.arg;
         const storage = remember ? localStorage : sessionStorage;
 
@@ -92,6 +117,10 @@ const authSlice = createSlice({
 
         if (user?.companyId) {
           storage.setItem(AUTH_CONFIG.COMPANY_ID, user.companyId);
+        }
+
+        if (clockInReminder !== undefined) {
+          state.clockInReminder = clockInReminder ?? null;
         }
 
         toast.success(message || "Login successful!");
@@ -108,7 +137,8 @@ const authSlice = createSlice({
       .addCase(verifyMfa.fulfilled, (state, action) => {
         state.isVerifyingMfa = false;
 
-        const { accessToken, refreshToken, user, message } = action.payload;
+        const { accessToken, refreshToken, user, message, clockInReminder } =
+          action.payload;
         const { remember } = action.meta.arg;
         const storage = remember ? localStorage : sessionStorage;
 
@@ -117,6 +147,10 @@ const authSlice = createSlice({
 
         if (user?.companyId) {
           storage.setItem(AUTH_CONFIG.COMPANY_ID, user.companyId);
+        }
+
+        if (clockInReminder !== undefined) {
+          state.clockInReminder = clockInReminder ?? null;
         }
 
         state.logIn = true;
@@ -137,6 +171,9 @@ const authSlice = createSlice({
       .addCase(fetchMe.fulfilled, (state, action) => {
         state.ifFetchingMeData = false;
         state.meData = action.payload;
+        if (action.payload && "clockInReminder" in action.payload) {
+          state.clockInReminder = action.payload.clockInReminder ?? null;
+        }
       })
       .addCase(fetchMe.rejected, (state, action) => {
         state.ifFetchingMeData = false;
@@ -147,7 +184,7 @@ const authSlice = createSlice({
       .addCase(verifyCompanyClaimToken.pending, (state) => {
         state.isVerifyingCompanyClaimToken = true;
       })
-      .addCase(verifyCompanyClaimToken.fulfilled, (state, action) => {
+      .addCase(verifyCompanyClaimToken.fulfilled, (state) => {
         state.isVerifyingCompanyClaimToken = false;
         // state.companyClaimVerificationData = action.payload;
 
@@ -165,7 +202,7 @@ const authSlice = createSlice({
       .addCase(completeOnboarding.pending, (state) => {
         state.isCompletingOnboarding = true;
       })
-      .addCase(completeOnboarding.fulfilled, (state, action) => {
+      .addCase(completeOnboarding.fulfilled, (state) => {
         state.isCompletingOnboarding = false;
         toast.success("Onboarding completed successfully!");
       })
@@ -198,6 +235,7 @@ const authSlice = createSlice({
   },
 });
 
-export const { logout } = authSlice.actions;
+export const { logout, setClockInReminder, clearClockInReminder } =
+  authSlice.actions;
 const { reducer } = authSlice;
 export default reducer;

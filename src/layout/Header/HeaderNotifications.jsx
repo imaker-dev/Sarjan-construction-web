@@ -19,6 +19,7 @@ const getDeepLink = (notification) => {
   switch (notification?.resourceType) {
     case "LEAVE_REQUEST":
       return ROUTES.LEAVE?.ROOT;
+    case "ATTENDANCE":
     case "ATTENDANCE_SESSION":
       return ROUTES.ATTENDANCE?.ROOT;
     case "DAILY_SITE_REPORT":

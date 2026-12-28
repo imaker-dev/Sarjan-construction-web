@@ -525,7 +525,7 @@ export default function CompanyDetailsPage() {
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-4 text-xs">
+          <div className="mt-4 grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
             <div>
               <span className="text-muted-foreground">PAN:</span>
               <p className="font-mono font-semibold text-foreground mt-0.5">

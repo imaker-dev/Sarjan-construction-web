@@ -152,59 +152,6 @@ export default function SiteWalletPage() {
   const expensesList = useMemo(() => extractList(siteExpenses), [siteExpenses]);
   const headsList = useMemo(() => extractList(accountHeads), [accountHeads]);
 
-  const ledgerColumns = useMemo(
-    () => [
-      {
-        key: "seq",
-        header: "#",
-        render: (e) => (
-          <span className="font-mono text-xs text-slate-400 tabular-nums">
-            {e.seq ?? "—"}
-          </span>
-        ),
-      },
-      {
-        key: "type",
-        header: "Type",
-        render: (e) => (
-          <StatusBadge
-            label={LEDGER_TYPE_LABELS[e.type] || e.type}
-            tone={WALLET_STATUS_TONES[e.type] || "slate"}
-            size="xs"
-          />
-        ),
-      },
-      {
-        key: "amount",
-        header: "Amount",
-        render: (e) => (
-          <span className="text-xs font-bold text-slate-800 dark:text-white tabular-nums">
-            {formatInr(e.amount)}
-          </span>
-        ),
-      },
-      {
-        key: "balanceAfter",
-        header: "Balance After",
-        render: (e) => (
-          <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
-            {formatInr(e.balanceAfter)}
-          </span>
-        ),
-      },
-      {
-        key: "postedAt",
-        header: "Posted At",
-        render: (e) => (
-          <span className="text-xs text-slate-400 tabular-nums">
-            {e.postedAt ? new Date(e.postedAt).toLocaleString("en-IN") : "—"}
-          </span>
-        ),
-      },
-    ],
-    []
-  );
-
   const requestColumns = useMemo(
     () => [
       {

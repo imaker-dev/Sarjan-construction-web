@@ -249,7 +249,7 @@ export default function OversightMachineDrawer({ machineId, initialItem, onClose
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700/60">
+                  <div className="rounded-lg bg-slate-50/70 p-3 dark:bg-slate-800/35">
                     <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
                       Approved Plan
                     </span>
@@ -258,7 +258,7 @@ export default function OversightMachineDrawer({ machineId, initialItem, onClose
                       {formatBookingDateTime(alloc.approvedEndAt)}
                     </span>
                   </div>
-                  <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700/60">
+                  <div className="rounded-lg bg-slate-50/70 p-3 dark:bg-slate-800/35">
                     <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
                       Physical Custody
                     </span>
@@ -269,7 +269,7 @@ export default function OversightMachineDrawer({ machineId, initialItem, onClose
                       Started: {formatBookingDateTime(alloc.workStartedAt)}
                     </span>
                   </div>
-                  <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700/60">
+                  <div className="rounded-lg bg-slate-50/70 p-3 dark:bg-slate-800/35">
                     <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
                       Blocked Window (Incl. Buffer)
                     </span>
@@ -356,7 +356,7 @@ export default function OversightMachineDrawer({ machineId, initialItem, onClose
               {activity.map((ev) => (
                 <div
                   key={ev.id}
-                  className="rounded-lg border border-slate-200 p-3 dark:border-slate-700/60"
+                  className="rounded-lg bg-slate-50/70 p-3 dark:bg-slate-800/35"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">

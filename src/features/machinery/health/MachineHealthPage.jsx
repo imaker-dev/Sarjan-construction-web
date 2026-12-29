@@ -20,6 +20,7 @@ import {
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import DataTable from "@components/ui/DataTable";
 import ModalBasic from "@components/ui/ModalBasic";
 import RefreshButton from "@components/ui/RefreshButton";
@@ -534,38 +535,18 @@ export default function MachineHealthPage() {
       />
 
       <div className="space-y-4">
-        <div
-          role="tablist"
-          aria-label="Machine health sections"
-          className="flex max-w-full items-center gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-700/60"
-        >
-          {[
-            { key: "library", label: "Built-in Templates", icon: IconBook },
-            { key: "templates", label: `Checklist Templates (${templates.length})`, icon: IconClipboardList },
-            { key: "overrides", label: `Checklist Exceptions (${overrides.length})`, icon: IconShieldCheck },
-            { key: "docReqs", label: `Document Requirements (${docRequirements.length})`, icon: IconFileCheck },
-          ].map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTab(t.key)}
-                className={`inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400"
-                    : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-                }`}
-              >
-                <Icon size={15} />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SlidingTabs
+          variant="underline"
+          ariaLabel="Machine health sections"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: "library", label: "Built-in Templates", icon: IconBook },
+            { value: "templates", label: "Checklist Templates", badge: templates.length, icon: IconClipboardList },
+            { value: "overrides", label: "Checklist Exceptions", badge: overrides.length, icon: IconShieldCheck },
+            { value: "docReqs", label: "Document Requirements", badge: docRequirements.length, icon: IconFileCheck },
+          ]}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           {canConfigure && tab === "library" && (
@@ -684,7 +665,7 @@ export default function MachineHealthPage() {
                       return (
                         <div
                           key={key}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2.5 dark:border-slate-700/60 dark:bg-slate-800/40"
+                          className="flex items-center justify-between gap-3 rounded-xl bg-slate-50/70 px-3 py-2.5 dark:bg-slate-800/35"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-500 dark:bg-indigo-500/15 dark:text-indigo-300">
@@ -750,7 +731,7 @@ export default function MachineHealthPage() {
                     {upgrades.map((u, i) => (
                       <div
                         key={u.templateId || i}
-                        className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/60 p-3 dark:border-slate-700/60 dark:bg-slate-800/40"
+                        className="flex items-center justify-between rounded-xl bg-slate-50/70 p-3 dark:bg-slate-800/35"
                       >
                         <span className="font-mono font-medium">{u.templateKey || u.libraryKey}</span>
                         <StatusBadge

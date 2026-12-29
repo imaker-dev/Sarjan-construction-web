@@ -504,6 +504,7 @@ button {
    --motion-enter: 220ms;
    --motion-exit: 150ms;
    --motion-dropdown: 250ms;
+   --motion-tab: 260ms;
    --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -613,6 +614,29 @@ button {
    overflow: hidden;
 }
 
+@keyframes motionTabPanelEnter {
+   from {
+      opacity: 0;
+   }
+   to {
+      opacity: 1;
+   }
+}
+
+.motion-tab-panel-enter {
+   animation: motionTabPanelEnter var(--motion-enter) var(--ease-standard) both;
+}
+
+.motion-sliding-indicator {
+   transition:
+      transform var(--motion-tab) var(--ease-standard),
+      width var(--motion-tab) var(--ease-standard),
+      height var(--motion-tab) var(--ease-standard),
+      border-radius var(--motion-enter) var(--ease-standard),
+      opacity var(--motion-exit) var(--ease-standard);
+   will-change: transform, width, height;
+}
+
 .motion-filter-reflow {
    transition: transform var(--motion-enter) var(--ease-standard), opacity var(--motion-exit) var(--ease-standard);
 }
@@ -625,7 +649,9 @@ button {
    .motion-icon-swap,
    .motion-underline,
    .motion-accordion,
-   .motion-filter-reflow {
+   .motion-filter-reflow,
+   .motion-tab-panel-enter,
+   .motion-sliding-indicator {
       animation: none !important;
       transition: none !important;
    }

@@ -5,11 +5,13 @@ import {
   IconArrowsExchange,
   IconCheck,
   IconEdit,
+  IconExternalLink,
   IconHistory,
   IconMessageQuestion,
   IconPlayerPause,
   IconPlayerPlay,
   IconSend,
+  IconTractor,
   IconX,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
@@ -604,6 +606,122 @@ export default function MachineRequestDetailsPage() {
           {/* Main Grid */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <section className="lg:col-span-2 space-y-6">
+              {/* Enriched Machine Preview Card(s) */}
+              {[
+                request.machine?.id
+                  ? { label: "Requested Machine", data: request.machine }
+                  : null,
+                request.decidedMachine?.id &&
+                request.decidedMachine.id !== request.machine?.id
+                  ? { label: "Assigned Machine", data: request.decidedMachine }
+                  : null,
+              ]
+                .filter(Boolean)
+                .map(({ label, data: m }) => {
+                  const makeModel = [m.manufacturer, m.model].filter(Boolean).join(" ");
+                  const cond = m.initialCondition;
+                  const condTone =
+                    cond === "NEW" || cond === "GOOD"
+                      ? "emerald"
+                      : cond === "FAIR"
+                      ? "amber"
+                      : "rose";
+                  return (
+                    <div
+                      key={`${label}-${m.id}`}
+                      className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]"
+                    >
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <h3 className="text-[15px] font-semibold text-slate-800 dark:text-white">
+                          {label}
+                        </h3>
+                        <EntityLink
+                          type="machine"
+                          id={m.id}
+                          className="inline-flex items-center gap-1 text-xs font-medium"
+                        >
+                          <span>Open Machine</span>
+                          <IconExternalLink size={13} />
+                        </EntityLink>
+                      </div>
+
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                        {m.primaryPhotoUrl ? (
+                          <a
+                            href={m.primaryPhotoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block h-28 w-full shrink-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 sm:w-40"
+                            title="Open full-size photo"
+                          >
+                            <img
+                              src={m.primaryPhotoUrl}
+                              alt={m.name || "Machine"}
+                              className="h-full w-full object-cover"
+                            />
+                          </a>
+                        ) : (
+                          <div className="flex h-28 w-full shrink-0 items-center justify-center rounded-xl bg-slate-50/70 text-slate-400 dark:bg-slate-800/35 sm:w-40">
+                            <IconTractor size={28} />
+                          </div>
+                        )}
+
+                        <div className="min-w-0 flex-1 space-y-2.5">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                                {m.name}
+                              </span>
+                              <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                {m.code}
+                              </code>
+                              {m.energyType && (
+                                <StatusBadge label={formatText(m.energyType)} tone="slate" size="xs" />
+                              )}
+                              {cond && (
+                                <StatusBadge label={formatText(cond)} tone={condTone} size="xs" />
+                              )}
+                              {m.registerState === "ACTIVE_ENTRY" && (
+                                <StatusBadge label="Active in Fleet" tone="emerald" size="xs" />
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                              {[m.categoryName || m.category?.name, makeModel, m.manufacturingYear]
+                                .filter(Boolean)
+                                .join(" • ") || "—"}
+                            </p>
+                          </div>
+
+                          <dl className="grid grid-cols-1 gap-x-6 gap-y-1.5 text-xs sm:grid-cols-2 lg:grid-cols-3">
+                            <div>
+                              <dt className="text-[11px] text-slate-400">Serial Number</dt>
+                              <dd className="font-mono font-medium text-slate-700 dark:text-slate-200">
+                                {m.serialNumber || "—"}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-[11px] text-slate-400">Ownership</dt>
+                              <dd className="font-medium text-slate-700 dark:text-slate-200">
+                                {m.ownershipType ? formatText(m.ownershipType) : "—"}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-[11px] text-slate-400">Meter</dt>
+                              <dd className="font-medium text-slate-700 dark:text-slate-200 tabular-nums">
+                                {m.hasHourMeter && m.initialHourMeterReading != null
+                                  ? `${Number(m.initialHourMeterReading).toLocaleString()} hrs`
+                                  : m.hasOdometer && m.initialOdometerReading != null
+                                  ? `${Number(m.initialOdometerReading).toLocaleString()} km`
+                                  : "—"}
+                              </dd>
+                            </div>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
               <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536] space-y-4">
                 <h3 className="text-[15px] font-semibold text-slate-800 dark:text-white">
                   Request Details
@@ -897,7 +1015,7 @@ export default function MachineRequestDetailsPage() {
                   {history.map((ev, idx) => (
                     <div
                       key={ev.id || idx}
-                      className="rounded-lg border border-slate-200 p-3 dark:border-slate-700/60"
+                      className="rounded-lg bg-slate-50/70 p-3 dark:bg-slate-800/35"
                     >
                       <div className="flex items-center justify-between gap-2 font-semibold">
                         <span>{formatText(ev.type || ev.eventType || ev.action || "EVENT")}</span>

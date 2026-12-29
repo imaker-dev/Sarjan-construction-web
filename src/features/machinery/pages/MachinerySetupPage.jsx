@@ -16,6 +16,7 @@ import {
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import DataTable from "@components/ui/DataTable";
 import ModalBasic from "@components/ui/ModalBasic";
 import RefreshButton from "@components/ui/RefreshButton";
@@ -583,36 +584,17 @@ export default function MachinerySetupPage() {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Machinery setup sections"
-          className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60"
-        >
-          {[
-            { key: "categories", label: `Categories (${categories.length})`, icon: IconCategory },
-            { key: "docTypes", label: `Document Types (${documentTypes.length})`, icon: IconFileText },
-          ].map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTab(t.key)}
-                className={`motion-underline inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
-                  active
-                    ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
-                    : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
-                }`}
-              >
-                <Icon size={15} />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SlidingTabs
+          variant="pill"
+          size="sm"
+          ariaLabel="Machinery setup sections"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: "categories", label: "Categories", badge: categories.length, icon: IconCategory },
+            { value: "docTypes", label: "Document Types", badge: documentTypes.length, icon: IconFileText },
+          ]}
+        />
 
         <div className="flex items-center gap-2">
           {tab === "categories" && (
@@ -882,7 +864,7 @@ export default function MachinerySetupPage() {
                 {techFields.map((f, idx) => (
                   <div
                     key={idx}
-                    className="rounded-lg border border-slate-200/80 bg-slate-50/50 p-3 dark:border-slate-700/60 dark:bg-slate-800/30 space-y-2.5"
+                    className="rounded-lg bg-slate-50/70 p-3 dark:bg-slate-800/35 space-y-2.5"
                   >
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
                       <div className="sm:col-span-4">

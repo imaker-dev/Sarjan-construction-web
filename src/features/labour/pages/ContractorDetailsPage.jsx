@@ -10,6 +10,7 @@ import {
   MapPin,
 } from "lucide-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import EntityLink from "@components/ui/EntityLink";
 import StatusBadge from "@components/ui/StatusBadge";
 import PendingOnboardingCard from "../components/PendingOnboardingCard";
@@ -212,34 +213,22 @@ export default function ContractorDetailsPage() {
         }
       />
 
-      <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60">
-        {[
-          { key: "overview", label: "Overview", icon: Building2 },
+      <SlidingTabs
+        variant="pill"
+        size="sm"
+        ariaLabel="Contractor details sections"
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { value: "overview", label: "Overview", icon: Building2 },
           {
-            key: "documents",
-            label: `Documents (${contractorDocuments?.items?.length || 0})`,
+            value: "documents",
+            label: "Documents",
+            badge: contractorDocuments?.items?.length || 0,
             icon: Files,
           },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveTab(tab.key)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                active
-                  ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
-                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-              }`}
-            >
-              <Icon size={14} />
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+        ]}
+      />
 
       {activeTab === "documents" ? (
         <EntityDocumentsPanel

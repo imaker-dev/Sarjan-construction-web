@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { IconArrowBackUp, IconArrowDownLeft, IconArrowUpRight, IconCheck, IconEdit, IconPlus, IconReceipt, IconTrash, IconTruckDelivery, IconX } from "@tabler/icons-react";
 import { toast } from "sonner";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import DataTable from "@components/ui/DataTable";
 import StatusBadge from "@components/ui/StatusBadge";
 import ModalBasic from "@components/ui/ModalBasic";
@@ -597,32 +598,16 @@ export default function FuelReceiptsTransfersPage() {
         description="Record supplier diesel deliveries, verify stated vs actual discrepancies, and manage inter-storage transfers."
       />
 
-      <div role="tablist" className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-700/60">
-        {[
-          { key: "receipts", label: "Supplier Receipts", icon: IconReceipt },
-          { key: "transfers", label: "Transfers", icon: IconTruckDelivery },
-        ].map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.key;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setTab(t.key)}
-              className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
-                active
-                  ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400"
-                  : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400"
-              }`}
-            >
-              <Icon size={15} />
-              <span>{t.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <SlidingTabs
+        variant="underline"
+        ariaLabel="Receipts and transfers sections"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: "receipts", label: "Supplier Receipts", icon: IconReceipt },
+          { value: "transfers", label: "Transfers", icon: IconTruckDelivery },
+        ]}
+      />
 
       {tab === "receipts" && (
         <div className="space-y-4">

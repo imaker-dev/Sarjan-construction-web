@@ -304,7 +304,7 @@ export default function MachineAvailabilityScheduleTab({ machineId }) {
               return (
                 <div
                   key={ev.id || `${ev.kind || ev.type}-${idx}`}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700/60"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50/70 p-3 dark:bg-slate-800/35"
                 >
                   <div className="space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">

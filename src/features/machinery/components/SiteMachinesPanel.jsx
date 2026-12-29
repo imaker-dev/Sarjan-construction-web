@@ -34,6 +34,7 @@ import {
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import DataTable from "@components/ui/DataTable";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import ListFilterBar from "@components/ui/ListFilterBar";
 import ModalBasic from "@components/ui/ModalBasic";
 import RefreshButton from "@components/ui/RefreshButton";
@@ -428,30 +429,19 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
         <div className="px-6 py-4">
           <div className="flex flex-col gap-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-700/70 dark:bg-[#1C2536] md:flex-row md:items-stretch">
             {/* Vertical sub-tabs */}
-            <nav
-              aria-label={`Details tabs for ${m.name}`}
-              className="flex shrink-0 flex-row gap-1 overflow-x-auto border-b border-slate-100 pb-2 dark:border-slate-700/60 md:w-44 md:flex-col md:border-b-0 md:border-r md:pb-0 md:pr-3"
-            >
-              {navTabs.map((t) => {
-                const TabIcon = t.icon;
-                const active = activeTab === t.key;
-                return (
-                  <button
-                    key={t.key}
-                    type="button"
-                    onClick={() => setExpandedTab(m.id, t.key)}
-                    className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-[12.5px] font-medium transition-colors whitespace-nowrap ${
-                      active
-                        ? "bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300"
-                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800/50 dark:hover:text-slate-200"
-                    }`}
-                  >
-                    <TabIcon size={15} className={active ? "text-primary-600 dark:text-primary-300" : "text-slate-400"} />
-                    <span>{t.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
+            <div className="shrink-0 border-b border-slate-100 pb-2 dark:border-slate-700/60 md:w-44 md:border-b-0 md:border-r md:pb-0 md:pr-3">
+              <SlidingTabs
+                variant="vertical"
+                ariaLabel={`Details tabs for ${m.name}`}
+                value={activeTab}
+                onChange={(k) => setExpandedTab(m.id, k)}
+                tabs={navTabs.map((t) => ({
+                  value: t.key,
+                  label: t.label,
+                  icon: t.icon,
+                }))}
+              />
+            </div>
 
             {/* Tab content */}
             <div className="min-w-0 flex-1">
@@ -478,7 +468,7 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
                         )}
                       </button>
                     ) : (
-                      <div className="flex h-28 w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-700 dark:bg-slate-800/40 lg:w-44">
+                      <div className="flex h-28 w-full flex-col items-center justify-center gap-1 rounded-xl bg-slate-50/70 text-slate-400 dark:bg-slate-800/35 lg:w-44">
                         <IconTractor size={24} />
                         <span className="text-[11px]">No photo</span>
                       </div>

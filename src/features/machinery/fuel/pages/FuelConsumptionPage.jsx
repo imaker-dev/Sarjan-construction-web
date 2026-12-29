@@ -10,6 +10,7 @@ import {
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import StatCard from "@components/ui/StatCard";
 import DataTable from "@components/ui/DataTable";
 import StatusBadge from "@components/ui/StatusBadge";
@@ -390,30 +391,16 @@ export default function FuelConsumptionPage() {
         </div>
       )}
 
-      <div role="tablist" className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-700/60">
-        {[
-          { key: "cycles", label: "Consumption Cycles", icon: IconChartLine },
-          { key: "observations", label: "Level Observations", icon: IconEye },
-        ].map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.key;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setTab(t.key)}
-              className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
-                active ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400" : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400"
-              }`}
-            >
-              <Icon size={15} />
-              <span>{t.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <SlidingTabs
+        variant="underline"
+        ariaLabel="Fuel consumption sections"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: "cycles", label: "Consumption Cycles", icon: IconChartLine },
+          { value: "observations", label: "Level Observations", icon: IconEye },
+        ]}
+      />
 
       {tab === "cycles" && (
         <DataTable columns={cycleCols} data={cycles} actions={cycleActions} loading={loading} empty={{ icon: IconChartLine, title: "No Consumption Cycles", description: "Compute a cycle from observations or full-tank fills." }} />

@@ -14,6 +14,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import DataTable from "@components/ui/DataTable";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import EntityLink from "@components/ui/EntityLink";
 import ModalBasic from "@components/ui/ModalBasic";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
@@ -599,39 +600,18 @@ export default function HazardDetailsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60">
-        {[
-          { key: "overview", label: "Overview & Evidence", icon: ImageIcon },
-          {
-            key: "capa",
-            label: `Linked CAPA (${linkedActions.length})`,
-            icon: ClipboardCheck,
-          },
-          {
-            key: "timeline",
-            label: `Audit Timeline (${hazardEvents.length})`,
-            icon: History,
-          },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveTab(tab.key)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                active
-                  ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
-                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      <SlidingTabs
+        variant="pill"
+        size="sm"
+        ariaLabel="Hazard details sections"
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { value: "overview", label: "Overview & Evidence", icon: ImageIcon },
+          { value: "capa", label: "Linked CAPA", badge: linkedActions.length, icon: ClipboardCheck },
+          { value: "timeline", label: "Audit Timeline", badge: hazardEvents.length, icon: History },
+        ]}
+      />
 
       {/* TAB 1: OVERVIEW & EVIDENCE */}
       {activeTab === "overview" && (

@@ -12,11 +12,13 @@ import {
   IconPlayerPlay,
   IconPlus,
   IconSend,
+  IconTractor,
   IconUser,
   IconX,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import DataTable from "@components/ui/DataTable";
 import ListFilterBar from "@components/ui/ListFilterBar";
 import RefreshButton from "@components/ui/RefreshButton";
@@ -293,23 +295,79 @@ export default function MachineRequestsPage() {
       {
         key: "target",
         header: "Machine / Category",
-        render: (r) =>
-          r.machine?.id ? (
-            <EntityLink type="machine" id={r.machine.id}>
-              <span className="text-xs font-medium">{r.machine.name}</span>
-              <span className="block font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                {r.machine.code}
-              </span>
-            </EntityLink>
-          ) : r.category?.id ? (
-            <EntityLink type="machineryCategory" id={r.category.id}>
-              <span className="text-xs font-medium">{r.category.name}</span>
-            </EntityLink>
-          ) : (
+        render: (r) => {
+          const m = r.machine;
+          if (m?.id) {
+            const photoUrls = Array.isArray(m.photoUrls) ? m.photoUrls : [];
+            const photoCount = photoUrls.length;
+            const makeModel = [m.manufacturer, m.model].filter(Boolean).join(" ");
+            const cond = m.initialCondition;
+            const condTone =
+              cond === "NEW" || cond === "GOOD"
+                ? "emerald"
+                : cond === "FAIR"
+                ? "amber"
+                : "rose";
+            return (
+              <div className="flex items-start gap-2.5 min-w-[210px] max-w-[280px]">
+                {m.primaryPhotoUrl ? (
+                  <img
+                    src={m.primaryPhotoUrl}
+                    alt={m.name || "Machine"}
+                    className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+                  />
+                ) : (
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400 dark:bg-slate-800">
+                    <IconTractor size={17} />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <EntityLink
+                    type="machine"
+                    id={m.id}
+                    className="block truncate text-xs font-semibold"
+                  >
+                    {m.name}
+                  </EntityLink>
+                  <div className="truncate font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+                    {m.code}
+                    {m.serialNumber ? ` • S/N: ${m.serialNumber}` : ""}
+                  </div>
+                  <div className="truncate text-[10.5px] text-slate-500 dark:text-slate-400">
+                    {[m.categoryName || m.category?.name, makeModel]
+                      .filter(Boolean)
+                      .join(" • ") || "—"}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                    {m.energyType && (
+                      <StatusBadge label={formatText(m.energyType)} tone="slate" size="xs" />
+                    )}
+                    {cond && (
+                      <StatusBadge label={formatText(cond)} tone={condTone} size="xs" />
+                    )}
+                    {photoCount > 1 && (
+                      <span className="text-[10px] text-slate-400">
+                        +{photoCount - 1} photo{photoCount - 1 === 1 ? "" : "s"}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          }
+          if (r.category?.id) {
+            return (
+              <EntityLink type="machineryCategory" id={r.category.id}>
+                <span className="text-xs font-medium">{r.category.name}</span>
+              </EntityLink>
+            );
+          }
+          return (
             <span className="text-xs text-slate-600 dark:text-slate-300">
               {r.category?.name || `${formatText(r.selectionMode || "CATEGORY")} request`}
             </span>
-          ),
+          );
+        },
       },
       {
         key: "siteDept",
@@ -493,47 +551,30 @@ export default function MachineRequestsPage() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Machine requests views"
-          className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60"
-        >
-          {[
+        <SlidingTabs
+          variant="pill"
+          size="sm"
+          ariaLabel="Machine requests views"
+          value={tab}
+          onChange={setTab}
+          tabs={[
             ...(canRequest
-              ? [{ key: "my", label: `My Requests (${myRequests.length})`, icon: IconUser }]
+              ? [{ value: "my", label: "My Requests", badge: myRequests.length, icon: IconUser }]
               : []),
             {
-              key: "department",
-              label: `Department (${departmentRequests.length})`,
+              value: "department",
+              label: "Department",
+              badge: departmentRequests.length,
               icon: IconBuilding,
             },
             {
-              key: "inbox",
-              label: `Review Inbox (${inboxRequests.length})`,
+              value: "inbox",
+              label: "Review Inbox",
+              badge: inboxRequests.length,
               icon: IconInbox,
             },
-          ].map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTab(t.key)}
-                className={`motion-underline inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
-                  active
-                    ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
-                    : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
-                }`}
-              >
-                <Icon size={15} />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
+          ]}
+        />
 
         <div className="flex items-center gap-2">
           {tab === "department" && (

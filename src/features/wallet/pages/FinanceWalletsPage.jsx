@@ -18,6 +18,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import DataTable from "@components/ui/DataTable";
 import ModalBasic from "@components/ui/ModalBasic";
 import StatCard from "@components/ui/StatCard";
@@ -455,47 +456,32 @@ export default function FinanceWalletsPage() {
       {/* Tabs & Actions */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800/60">
-            {[
-              { key: "wallets", label: "Site Wallets" },
+          <SlidingTabs
+            variant="pill"
+            size="xs"
+            ariaLabel="Finance wallets sections"
+            value={activeTab}
+            onChange={setActiveTab}
+            tabs={[
+              { value: "wallets", label: "Site Wallets" },
               {
-                key: "queue",
+                value: "queue",
                 label: "Funding Queue",
-                badge: queueList.filter((r) =>
-                  ["SUBMITTED", "APPROVED", "PARTIALLY_FUNDED"].includes(r.status)
-                ).length,
-                badgeTone: "bg-amber-500 text-white",
+                badge:
+                  queueList.filter((r) =>
+                    ["SUBMITTED", "APPROVED", "PARTIALLY_FUNDED"].includes(r.status)
+                  ).length || null,
               },
               {
-                key: "reversals",
+                value: "reversals",
                 label: "Reversals",
-                badge: reversalsList.filter((r) => r.status === "REQUESTED").length,
-                badgeTone: "bg-rose-500 text-white",
+                badge:
+                  reversalsList.filter((r) => r.status === "REQUESTED").length || null,
               },
-              { key: "heads", label: "Account Heads" },
-              { key: "reports", label: "Reports" },
-            ].map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setActiveTab(t.key)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
-                  activeTab === t.key
-                    ? "bg-white text-slate-800 shadow-xs dark:bg-[#1C2536] dark:text-white"
-                    : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
-                }`}
-              >
-                <span>{t.label}</span>
-                {t.badge > 0 && (
-                  <span
-                    className={`inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums ${t.badgeTone}`}
-                  >
-                    {t.badge}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
+              { value: "heads", label: "Account Heads" },
+              { value: "reports", label: "Reports" },
+            ]}
+          />
 
           <div className="flex items-center gap-2">
             {activeTab === "queue" && (

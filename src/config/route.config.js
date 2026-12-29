@@ -84,6 +84,7 @@ const AllocationDetailsPage = lazyLoad(() => import("@features/machinery/booking
 const FleetOversightPage = withMachineryHub("booking", lazyLoad(() => import("@features/machinery/booking/pages/FleetOversightPage")));
 const WeeklyScheduleGridPage = withMachineryHub("booking", lazyLoad(() => import("@features/machinery/booking/pages/WeeklyScheduleGridPage")));
 const MachineryOperatorsPage = withMachineryHub("fleet", lazyLoad(() => import("@features/machinery/booking/pages/MachineryOperatorsPage")));
+const MachineryOperatorDetailsPage = lazyLoad(() => import("@features/machinery/booking/pages/MachineryOperatorDetailsPage"));
 const FuelStoragesPage = withMachineryHub("fuel", lazyLoad(() => import("@features/machinery/fuel/pages/FuelStoragesPage")));
 const FuelStorageDetailsPage = lazyLoad(() => import("@features/machinery/fuel/pages/FuelStorageDetailsPage"));
 const FuelReceiptsTransfersPage = withMachineryHub("fuel", lazyLoad(() => import("@features/machinery/fuel/pages/FuelReceiptsTransfersPage")));
@@ -238,6 +239,7 @@ export const privateRouteConfig = [
   { path: ROUTES.MACHINERY.OVERSIGHT, element: FleetOversightPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
   { path: ROUTES.MACHINERY.SCHEDULE_WEEK, element: WeeklyScheduleGridPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
   { path: ROUTES.MACHINERY.OPERATORS, element: MachineryOperatorsPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
+  { path: ROUTES.MACHINERY.OPERATOR_DETAILS, element: MachineryOperatorDetailsPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
 
   // Fuel & Diesel Module Routes
   { path: ROUTES.MACHINERY.FUEL_STORAGES, element: FuelStoragesPage, permissions: [PERMISSIONS.MACHINERY.FUEL_READ, PERMISSIONS.MACHINERY.FUEL_MANAGE] },

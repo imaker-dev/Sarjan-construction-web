@@ -8,6 +8,7 @@ import {
   Users,
 } from "lucide-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import StatCard from "@components/ui/StatCard";
 import { PERMISSIONS } from "@constants/permissions";
 import { useAccess } from "@hooks/useAccess";
@@ -78,38 +79,17 @@ export default function TvtManagementPage() {
         />
       </div>
 
-      <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60">
-        {[
-          {
-            key: "sessions",
-            label: "Sessions (Conduct & Attendance)",
-            icon: ClipboardList,
-          },
-          {
-            key: "schedules",
-            label: "Daily Auto-Schedules",
-            icon: CalendarClock,
-          },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveTab(tab.key)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
-                active
-                  ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
-                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      <SlidingTabs
+        variant="pill"
+        size="sm"
+        ariaLabel="TVT management sections"
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { value: "sessions", label: "Sessions (Conduct & Attendance)", icon: ClipboardList },
+          { value: "schedules", label: "Daily Auto-Schedules", icon: CalendarClock },
+        ]}
+      />
 
       {activeTab === "sessions" ? (
         <TvtSessionsPanel canManage={canManage} canConduct={canConduct} />

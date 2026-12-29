@@ -99,10 +99,32 @@ const machineryBookingApi = {
     Api.post(`/machinery-allocations/${allocationId}/review-replacement`, values),
   listMachineryOperatorsApi: (params = {}) =>
     Api.get("/machinery-operators", { params }),
+  getMachineryOperatorApi: (employeeId) =>
+    Api.get(`/machinery-operators/${employeeId}`),
+  registerMachineryOperatorApi: (values) =>
+    Api.post("/machinery-operators", values),
+  registerManagedOperatorApi: (values) =>
+    Api.post("/machinery-operators/managed", values),
+  updateMachineryOperatorApi: ({ employeeId, values }) =>
+    Api.patch(`/machinery-operators/${employeeId}`, values),
+  setOperatorEligibilityApi: ({ employeeId, values }) =>
+    Api.post(`/machinery-operators/${employeeId}/eligibility`, values),
   suspendOperatorAtSiteApi: ({ employeeId, values }) =>
     Api.post(`/machinery-operators/${employeeId}/site-suspension`, values),
   reinstateOperatorAtSiteApi: ({ employeeId, values }) =>
     Api.post(`/machinery-operators/${employeeId}/site-reinstatement`, values),
+  listOperatorEngagementsApi: (employeeId, params = {}) =>
+    Api.get(`/machinery-operators/${employeeId}/engagements`, { params }),
+  recordOperatorEngagementApi: ({ employeeId, values }) =>
+    Api.post(`/machinery-operators/${employeeId}/engagements`, values),
+  closeOperatorEngagementApi: ({ employeeId, engagementId, values }) =>
+    Api.post(`/machinery-operators/${employeeId}/engagements/${engagementId}/close`, values),
+  listOperatorHistoryApi: (employeeId, params = {}) =>
+    Api.get(`/machinery-operators/${employeeId}/history`, { params }),
+  getOperatorWorkHistoryApi: (employeeId, params = {}) =>
+    Api.get(`/machinery-operators/${employeeId}/work-history`, { params }),
+  getOperatorWorkSummaryApi: (employeeId, params = {}) =>
+    Api.get(`/machinery-operators/${employeeId}/work-summary`, { params }),
 };
 
 export default machineryBookingApi;

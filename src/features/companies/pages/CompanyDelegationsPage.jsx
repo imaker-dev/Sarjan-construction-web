@@ -2,8 +2,16 @@ import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { IconShieldCog, IconDeviceFloppy } from "@tabler/icons-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import RefreshButton from "@components/ui/RefreshButton";
 import { getCompanyDelegations, updateCompanyDelegations } from "@store/slices/company.slice";
+import SelfApprovalPolicyPanel from "../components/SelfApprovalPolicyPanel";
+
+const TABS = [
+  { key: "delegations", label: "Delegations" },
+  { key: "self-approval", label: "Self-Approval Policy" },
+  { key: "history", label: "Policy History" },
+];
 
 const DELEGATION_FLAGS = [
   { key: "siteCreate", label: "Site Creation", desc: "Allow Project Incharges to create new sites under their assigned project." },
@@ -25,6 +33,7 @@ export default function CompanyDelegationsPage() {
     (state) => state.company
   );
 
+  const [activeTab, setActiveTab] = useState("delegations");
   const [formState, setFormState] = useState({});
   const [prevDelegations, setPrevDelegations] = useState(null);
 
@@ -61,13 +70,29 @@ export default function CompanyDelegationsPage() {
   };
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="space-y-5 pb-8">
       <PageHeaderBanner
-        title="Delegation Settings"
-        description="Control which scoped administrative actions Project Incharges, Project Directors, and Project Managers may perform."
+        title="Delegations & Self-Approval"
+        description="Control scoped capabilities for PI/PD/PM roles and manage company self-approval policies."
       />
 
-      <div className="rounded-xl border border-slate-200/80 dark:border-slate-700/60 bg-white dark:bg-[#1C2536] shadow-sm divide-y divide-slate-100 dark:divide-slate-700/60">
+      <SlidingTabs
+        variant="underline"
+        ariaLabel="Company policy sections"
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={TABS.map((t) => ({
+          value: t.key,
+          label: t.label,
+        }))}
+      />
+
+      {activeTab === "self-approval" ? (
+        <SelfApprovalPolicyPanel mode="policy" />
+      ) : activeTab === "history" ? (
+        <SelfApprovalPolicyPanel mode="history" />
+      ) : (
+        <div className="rounded-xl border border-slate-200/80 dark:border-slate-700/60 bg-white dark:bg-[#1C2536] shadow-sm divide-y divide-slate-100 dark:divide-slate-700/60">
         <div className="flex items-center justify-between px-5 py-4">
           <div className="flex items-center gap-2.5">
             <IconShieldCog size={20} className="text-primary-500" />
@@ -138,7 +163,8 @@ export default function CompanyDelegationsPage() {
             </div>
           );
         })}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

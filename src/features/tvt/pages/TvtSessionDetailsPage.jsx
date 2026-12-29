@@ -21,6 +21,7 @@ import {
   Users,
 } from "lucide-react";
 import DataTable from "@components/ui/DataTable";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import EntityLink from "@components/ui/EntityLink";
 import ListFilterBar from "@components/ui/ListFilterBar";
 import ModalBasic from "@components/ui/ModalBasic";
@@ -829,31 +830,18 @@ export default function TvtSessionDetailsPage() {
       </div>
 
       {/* Sub-Tabs */}
-      <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60">
-        {[
-          { key: "roster", label: "Roster & Attendance", icon: ClipboardCheck },
-          { key: "corrections", label: "Corrections", icon: History },
-          { key: "reminders", label: "Reminder Dispatches", icon: Bell },
-        ].map((t) => {
-          const Icon = t.icon;
-          const active = activeTab === t.key;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setActiveTab(t.key)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                active
-                  ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
-                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
+      <SlidingTabs
+        variant="pill"
+        size="sm"
+        ariaLabel="TVT session sections"
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { value: "roster", label: "Roster & Attendance", icon: ClipboardCheck },
+          { value: "corrections", label: "Corrections", icon: History },
+          { value: "reminders", label: "Reminder Dispatches", icon: Bell },
+        ]}
+      />
 
       {/* Tab 1: Roster & Attendance */}
       {activeTab === "roster" && (

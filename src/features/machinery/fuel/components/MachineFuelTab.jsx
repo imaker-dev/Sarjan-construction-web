@@ -120,7 +120,7 @@ export default function MachineFuelTab({ machineId }) {
       </div>
 
       {!canReadFuel ? (
-        <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600 dark:border-slate-700/60 dark:bg-slate-800/40 dark:text-slate-300">
+        <div className="flex items-center gap-3 rounded-lg bg-slate-50/70 p-4 text-xs text-slate-600 dark:bg-slate-800/35 dark:text-slate-300">
           <IconLock size={16} className="shrink-0 text-slate-400" />
           <span>
             You do not have <code className="font-mono">MACHINERY_FUEL_READ</code> permission for this machine&apos;s fuel history.

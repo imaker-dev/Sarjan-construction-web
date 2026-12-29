@@ -12,6 +12,7 @@ import {
   IconCalendarStats,
 } from "@tabler/icons-react";
 import StatCard from "@components/ui/StatCard";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import LockReportModal from "../components/LockReportModal";
 import RecalculateReportModal from "../components/RecalculateReportModal";
 import EditLabourSummaryModal from "../components/EditLabourSummaryModal";
@@ -240,26 +241,17 @@ export default function DailyReportDetailsPage() {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="border-b border-border flex items-center gap-4 text-sm font-semibold overflow-x-auto">
-          {tabs.map((t) => {
-            const Icon = t.icon;
-            const active = activeTab === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setActiveTab(t.key)}
-                className={`pb-3 border-b-2 flex items-center gap-1.5 transition-colors whitespace-nowrap ${active
-                  ? "border-primary-500 text-primary-600 dark:text-primary-400"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
-                  }`}
-              >
-                <Icon size={17} />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SlidingTabs
+          variant="underline"
+          ariaLabel="Daily report details sections"
+          value={activeTab}
+          onChange={setActiveTab}
+          tabs={tabs.map((t) => ({
+            value: t.key,
+            label: t.label,
+            icon: t.icon,
+          }))}
+        />
 
         {activeTab === "workforce" && (
           <DailyReportWorkforceTab

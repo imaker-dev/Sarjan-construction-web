@@ -7,6 +7,7 @@ import {
   IconClipboardList,
 } from "@tabler/icons-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import LockReportModal from "../components/LockReportModal";
 import RecalculateReportModal from "../components/RecalculateReportModal";
 import SiteReportsTab from "../components/SiteReportsTab";
@@ -243,47 +244,30 @@ export default function DailyReportsListPage() {
 
       {/* Tab Switcher: Site Reports vs Office Attendance */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60"
-          role="tablist"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "reports"}
-            onClick={() => handleTabChange("reports")}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-all ${
-              activeTab === "reports"
-                ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
-                : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-            }`}
-          >
-            <IconFileSpreadsheet size={16} />
-            <span>Site Reports</span>
-            {pendingReportsCount > 0 && (
-              <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums text-white">
-                {pendingReportsCount}
-              </span>
-            )}
-          </button>
-
-          {isCompanyAdmin && (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "muster-roll"}
-              onClick={() => handleTabChange("muster-roll")}
-              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-all ${
-                activeTab === "muster-roll"
-                  ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
-                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-              }`}
-            >
-              <IconClipboardList size={16} />
-              <span>Office Attendance</span>
-            </button>
-          )}
-        </div>
+        <SlidingTabs
+          variant="pill"
+          size="sm"
+          ariaLabel="Daily report views"
+          value={activeTab}
+          onChange={handleTabChange}
+          tabs={[
+            {
+              value: "reports",
+              label: "Site Reports",
+              icon: IconFileSpreadsheet,
+              badge: pendingReportsCount > 0 ? pendingReportsCount : null,
+            },
+            ...(isCompanyAdmin
+              ? [
+                  {
+                    value: "muster-roll",
+                    label: "Office Attendance",
+                    icon: IconClipboardList,
+                  },
+                ]
+              : []),
+          ]}
+        />
 
         {/* Recalculate Day Action */}
         {canManageAttendance && (

@@ -602,7 +602,7 @@ export default function AllocationDetailsPage() {
                   {history.map((ev, idx) => (
                     <div
                       key={ev.id || idx}
-                      className="rounded-lg border border-slate-200 p-3 dark:border-slate-700/60"
+                      className="rounded-lg bg-slate-50/70 p-3 dark:bg-slate-800/35"
                     >
                       <div className="flex items-center justify-between gap-2 font-semibold">
                         <span>{formatText(ev.type || ev.eventType || ev.action || "EVENT")}</span>

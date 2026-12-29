@@ -29,6 +29,7 @@ import {
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import Breadcrumbs from "@components/ui/Breadcrumbs";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import StatusBadge from "@components/ui/StatusBadge";
 import EntityLink from "@components/ui/EntityLink";
 import ModalBasic from "@components/ui/ModalBasic";
@@ -334,7 +335,7 @@ export default function MachineDetailsPage() {
       />
 
       {/* Hero Header Card */}
-      <section className="overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50/80 via-white to-violet-50/70 dark:border-slate-700/60 dark:from-[#1E273B] dark:via-[#1C2536] dark:to-[#221F3B]">
+      <section className="overflow-hidden rounded-2xl border border-primary-100 bg-gradient-to-r from-primary-50/80 via-white to-secondary-50/70 dark:border-slate-700/60 dark:from-[#1E273B] dark:via-[#1C2536] dark:to-primary-950/40">
         <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center min-w-0">
             {primaryPhoto ? (
@@ -358,7 +359,7 @@ export default function MachineDetailsPage() {
 
               <div className="flex flex-wrap items-center gap-2">
                 {m.code && (
-                  <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+                  <span className="rounded-full bg-primary-100 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary-700 dark:bg-primary-500/20 dark:text-primary-300">
                     {m.code}
                   </span>
                 )}
@@ -512,7 +513,7 @@ export default function MachineDetailsPage() {
         {/* 4-Column Metadata Strip */}
         <div className="grid grid-cols-1 divide-y divide-slate-200/70 border-t border-slate-200/70 bg-white/60 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0 dark:divide-slate-700/60 dark:border-slate-700/60 dark:bg-[#1C2536]/60">
           <div className="flex items-center gap-2.5 px-4 py-3 text-xs">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-500/15 dark:text-primary-400">
               <IconShieldLock size={15} />
             </span>
             <div className="min-w-0">
@@ -524,7 +525,7 @@ export default function MachineDetailsPage() {
           </div>
 
           <div className="flex items-center gap-2.5 px-4 py-3 text-xs">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary-50 text-secondary-600 dark:bg-secondary-500/15 dark:text-secondary-400">
               <IconMapPin size={15} />
             </span>
             <div className="min-w-0">
@@ -578,33 +579,17 @@ export default function MachineDetailsPage() {
       </section>
 
       {/* Underline Tab Bar */}
-      <div
-        role="tablist"
-        aria-label="Machine details sections"
-        className="flex max-w-full items-center gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-700/60"
-      >
-        {tabs.map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.key;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setTab(t.key)}
-              className={`inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-colors ${
-                active
-                  ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400"
-                  : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-              }`}
-            >
-              <Icon size={15} />
-              <span>{t.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <SlidingTabs
+        variant="underline"
+        ariaLabel="Machine details sections"
+        value={tab}
+        onChange={setTab}
+        tabs={tabs.map((t) => ({
+          value: t.key,
+          label: t.label,
+          icon: t.icon,
+        }))}
+      />
 
       {tab === "overview" && (() => {
         const formatCurrency = (amount, currency = "INR") => {
@@ -702,9 +687,9 @@ export default function MachineDetailsPage() {
                     <button
                       type="button"
                       onClick={() => setPhotoModal({ open: true, files: [], caption: "" })}
-                      className="flex h-28 w-36 shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-indigo-200 bg-indigo-50/40 text-xs font-medium text-indigo-600 hover:bg-indigo-50 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300"
+                      className="flex h-28 w-36 shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-primary-200 bg-primary-50/40 text-xs font-medium text-primary-600 hover:bg-primary-50 dark:border-primary-500/30 dark:bg-primary-500/10 dark:text-primary-300"
                     >
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-500/20">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-100 dark:bg-primary-500/20">
                         <IconPlus size={15} />
                       </span>
                       <span className="text-center leading-tight">Add Photo<br />or Document</span>
@@ -717,7 +702,7 @@ export default function MachineDetailsPage() {
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
                 <h3 className="flex items-center gap-2 text-[15px] font-semibold text-slate-800 dark:text-white mb-3">
-                  <IconSettings size={17} className="text-indigo-500" />
+                  <IconSettings size={17} className="text-primary-500" />
                   <span>Identity & Technical Specs</span>
                 </h3>
                 {m.description && (
@@ -760,7 +745,7 @@ export default function MachineDetailsPage() {
               <div className="space-y-6">
                 <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
                   <h3 className="flex items-center gap-2 text-[15px] font-semibold text-slate-800 dark:text-white mb-3">
-                    <IconGauge size={17} className="text-indigo-500" />
+                    <IconGauge size={17} className="text-primary-500" />
                     <span>Meters, Receipt & Site Placement</span>
                   </h3>
                   <dl className="divide-y divide-slate-100 dark:divide-slate-700/60 text-sm">
@@ -812,7 +797,7 @@ export default function MachineDetailsPage() {
 
                 <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
                   <h3 className="flex items-center gap-2 text-[15px] font-semibold text-slate-800 dark:text-white mb-3">
-                    <IconFileText size={17} className="text-indigo-500" />
+                    <IconFileText size={17} className="text-primary-500" />
                     <span>Commercial & Ownership Terms</span>
                   </h3>
                   {!commercialRows.length ? (
@@ -835,7 +820,7 @@ export default function MachineDetailsPage() {
 
                 <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
                   <h3 className="flex items-center gap-2 text-[15px] font-semibold text-slate-800 dark:text-white mb-3">
-                    <IconHistory size={17} className="text-indigo-500" />
+                    <IconHistory size={17} className="text-primary-500" />
                     <span>Workflow & Record History</span>
                   </h3>
                   <dl className="divide-y divide-slate-100 dark:divide-slate-700/60 text-sm">
@@ -901,7 +886,7 @@ export default function MachineDetailsPage() {
                 {m.photos.map((p) => (
                   <div
                     key={p.id}
-                    className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700/60 bg-slate-50/40 dark:bg-slate-800/30 text-xs"
+                    className="overflow-hidden rounded-xl bg-slate-50/70 dark:bg-slate-800/35 text-xs"
                   >
                     {p.url && (
                       <a
@@ -992,10 +977,10 @@ export default function MachineDetailsPage() {
                 {m.documents.map((doc) => (
                   <div
                     key={doc.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-slate-700/60 p-3 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50/70 dark:bg-slate-800/35 p-3 text-xs"
                   >
                     <div className="flex items-center gap-2.5">
-                      <IconFileText size={18} className="text-indigo-500" />
+                      <IconFileText size={18} className="text-primary-500" />
                       <div>
                         <span className="font-semibold block">
                           {doc.documentType?.name ||
@@ -1196,7 +1181,7 @@ export default function MachineDetailsPage() {
                 {submissions.map((s) => (
                   <div
                     key={s.id}
-                    className="rounded-lg border border-slate-200 dark:border-slate-700/60 p-3"
+                    className="rounded-lg bg-slate-50/70 dark:bg-slate-800/35 p-3"
                   >
                     <div className="flex justify-between font-semibold">
                       <span>Revision #{s.revisionNumber ?? s.revision}</span>
@@ -1225,7 +1210,7 @@ export default function MachineDetailsPage() {
                 {events.map((ev) => (
                   <div
                     key={ev.id}
-                    className="rounded-lg border border-slate-200 dark:border-slate-700/60 p-3"
+                    className="rounded-lg bg-slate-50/70 dark:bg-slate-800/35 p-3"
                   >
                     <div className="flex justify-between font-semibold">
                       <span>{formatText(ev.type || ev.eventType || ev.action)}</span>

@@ -39,6 +39,18 @@ export default false
         return Api.patch("/org/company/delegations", values);
       },
 
+      getSelfApprovalPolicyApi: () => {
+        return Api.get("/company/self-approval-policy");
+      },
+
+      updateSelfApprovalPolicyApi: (values) => {
+        return Api.put("/company/self-approval-policy", values);
+      },
+
+      getSelfApprovalPolicyVersionsApi: (params = {}) => {
+        return Api.get("/company/self-approval-policy/versions", params);
+      },
+
       getOrgCompanyApi: () => {
         return Api.get("/org/company");
       },

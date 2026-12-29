@@ -5,6 +5,7 @@ import { useFormik } from "formik";
 import * as Yup from "yup";
 import { IconArrowLeft, IconPlus, IconTrash, IconCalendarCheck, IconPencil } from "@tabler/icons-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import StatusBadge from "@components/ui/StatusBadge";
 import DataTable from "@components/ui/DataTable";
 import ModalBasic from "@components/ui/ModalBasic";
@@ -323,37 +324,17 @@ export default function ScheduleDetailsPage() {
       </div>
 
       {/* Tabs */}
-      <div
-        className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60"
-        role="tablist"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "revisions"}
-          onClick={() => setTab("revisions")}
-          className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap ${
-            tab === "revisions"
-              ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
-              : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-          }`}
-        >
-          Shift Versions ({revisions.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "overrides"}
-          onClick={() => setTab("overrides")}
-          className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap ${
-            tab === "overrides"
-              ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
-              : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-          }`}
-        >
-          Holidays & Exceptions ({overrides.length})
-        </button>
-      </div>
+      <SlidingTabs
+        variant="pill"
+        size="sm"
+        ariaLabel="Schedule details sections"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: "revisions", label: "Shift Versions", badge: revisions.length },
+          { value: "overrides", label: "Holidays & Exceptions", badge: overrides.length },
+        ]}
+      />
 
       {tab === "revisions" && (
         <DataTable

@@ -14,6 +14,7 @@ import {
   IconTractor,
 } from "@tabler/icons-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import StatusBadge from "@components/ui/StatusBadge";
 import ModalBasic from "@components/ui/ModalBasic";
 import PermissionLock from "@components/ui/PermissionLock";
@@ -216,7 +217,7 @@ export default function WeeklyScheduleGridPage() {
                 </div>
               </div>
 
-              <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-[#1C2536] dark:text-slate-200">
+              <div className="inline-flex items-center gap-1 rounded-xl bg-white/90 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:bg-[#1C2536] dark:text-slate-200">
                 <IconCalendar size={14} className="text-indigo-500 mr-1" />
                 <span className="tabular-nums whitespace-nowrap">
                   Week: {formatWeekRange(fromDate)}
@@ -249,32 +250,19 @@ export default function WeeklyScheduleGridPage() {
                   <span className="inline-flex h-5 items-center text-xs font-semibold text-slate-700 dark:text-slate-200">
                     View Mode
                   </span>
-                  <div className="inline-flex h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800/60">
-                    <button
-                      type="button"
-                      onClick={() => setMode("category")}
-                      className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-colors whitespace-nowrap ${
-                        mode === "category"
-                          ? "bg-indigo-600 text-white"
-                          : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
-                      }`}
-                    >
-                      <IconLayoutGrid size={14} />
-                      <span className="truncate">Site & Category</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMode("machine")}
-                      className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-colors whitespace-nowrap ${
-                        mode === "machine"
-                          ? "bg-indigo-600 text-white"
-                          : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
-                      }`}
-                    >
-                      <IconTractor size={14} />
-                      <span className="truncate">Single Machine</span>
-                    </button>
-                  </div>
+                  <SlidingTabs
+                    variant="pill"
+                    fullWidth
+                    size="sm"
+                    ariaLabel="Schedule view mode"
+                    navClassName="h-[42px]"
+                    value={mode}
+                    onChange={setMode}
+                    tabs={[
+                      { value: "category", label: "Site & Category", icon: IconLayoutGrid },
+                      { value: "machine", label: "Single Machine", icon: IconTractor },
+                    ]}
+                  />
                 </div>
 
                 {mode === "category" ? (
@@ -333,7 +321,7 @@ export default function WeeklyScheduleGridPage() {
               </div>
 
               {/* Inner Legend + Shift Toggle Strip */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-2.5 dark:border-slate-700/60 dark:bg-slate-800/40">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50/70 px-4 py-2.5 dark:bg-slate-800/35">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
                   {LEGEND_ITEMS.map((item) => (
                     <span key={item.key} className="inline-flex items-center gap-1.5">

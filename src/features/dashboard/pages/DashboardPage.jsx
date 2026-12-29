@@ -29,7 +29,13 @@ const DashboardPage = () => {
   const navigate = useNavigate();
   const { can, user, assignments } = useAccess();
   const isCompanyAdmin = Boolean(user?.isCompanyScoped);
-  const assignedProjects = assignments.filter((a) => a.projectId);
+  const assignedProjects = Array.from(
+    new Map(
+      assignments
+        .filter((a) => a.projectId)
+        .map((a) => [a.projectId, a]),
+    ).values(),
+  );
   const canMarkAttendance = can({ permissions: [PERMISSIONS.ATTENDANCE.RECORD] });
   const isScopedLead = !isCompanyAdmin && assignedProjects.length > 0;
   const { startDate, endDate, pickerProps } = useDateRange();

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import SidebarLinkGroup from "./SidebarLinkGroup";
 import SidebarFooter from "./SidebarFooter";
@@ -6,6 +6,7 @@ import { NAV_CONFIG } from "@config/navigation.config";
 import { APP_CONFIG } from "@config/app.config";
 import { ROUTES } from "@constants/routes";
 import { useSidebarPendingCounts } from "@hooks/useSidebarPendingCounts";
+import useSlidingIndicator from "@hooks/useSlidingIndicator";
 import { IconChevronDown, IconChevronsLeft } from "@tabler/icons-react";
 import useAccess from "@hooks/useAccess";
 
@@ -17,9 +18,6 @@ function Sidebar({
   onLogout,
 }) {
   const { pathname } = useLocation();
-  const navRef = useRef(null);
-  const indicatorRef = useRef(null);
-  const hasMeasuredRef = useRef(false);
   const { can, user } = useAccess();
   const companyLogoUrl = user?.company?.logoUrl || null;
   const companyName = user?.company?.name || APP_CONFIG.APP_NAME;
@@ -104,84 +102,25 @@ function Sidebar({
   };
 
   // Smoothly slide the active highlight pill between sidebar menu items.
-  useEffect(() => {
-    const navEl = navRef.current;
-    const pillEl = indicatorRef.current;
-    if (!navEl || !pillEl) return undefined;
-
-    const positionPill = () => {
+  const { containerRef: navRef, indicatorRef } = useSlidingIndicator({
+    activeKey: `${pathname}:${collapsed}`,
+    mode: "pill",
+    resolveTarget: (navEl) => {
       const childTarget = navEl.querySelector('[data-sidebar-active="true"]');
-      const parentTarget = navEl.querySelector('[data-sidebar-parent-active="true"]');
-
-      let target = null;
-      let isChild = false;
       if (childTarget) {
         const rect = childTarget.getBoundingClientRect();
-        if (rect.height > 4 && rect.width > 4) {
-          target = childTarget;
-          isChild = childTarget.getAttribute("data-sidebar-level") === "child";
-        }
+        if (rect.height > 4 && rect.width > 4) return childTarget;
       }
-      if (!target && parentTarget) {
+      const parentTarget = navEl.querySelector('[data-sidebar-parent-active="true"]');
+      if (parentTarget) {
         const rect = parentTarget.getBoundingClientRect();
-        if (rect.height > 4 && rect.width > 4) {
-          target = parentTarget;
-        }
+        if (rect.height > 4 && rect.width > 4) return parentTarget;
       }
-
-      if (!target) {
-        pillEl.style.opacity = "0";
-        return;
-      }
-
-      const navRect = navEl.getBoundingClientRect();
-      const targetRect = target.getBoundingClientRect();
-      const x = targetRect.left - navRect.left + navEl.scrollLeft;
-      const y = targetRect.top - navRect.top + navEl.scrollTop;
-
-      if (!hasMeasuredRef.current) {
-        pillEl.style.transition = "none";
-      } else {
-        pillEl.style.transition = "";
-      }
-
-      pillEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-      pillEl.style.width = `${targetRect.width.toFixed(1)}px`;
-      pillEl.style.height = `${targetRect.height.toFixed(1)}px`;
-      pillEl.style.borderRadius = isChild ? "0.5rem" : "0.75rem";
-      pillEl.style.opacity = "1";
-
-      if (!hasMeasuredRef.current) {
-        // Commit initial position before enabling transitions on subsequent route changes.
-        void pillEl.offsetHeight;
-        pillEl.style.transition = "";
-        hasMeasuredRef.current = true;
-      }
-    };
-
-    const rafId = window.requestAnimationFrame(positionPill);
-    const timerId = window.setTimeout(positionPill, 240);
-
-    const observer =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(positionPill) : null;
-    if (observer) observer.observe(navEl);
-
-    const onTransitionEnd = (e) => {
-      if (e.propertyName === "grid-template-rows" || e.propertyName === "width") {
-        positionPill();
-      }
-    };
-    navEl.addEventListener("transitionend", onTransitionEnd);
-    window.addEventListener("resize", positionPill, { passive: true });
-
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      window.clearTimeout(timerId);
-      if (observer) observer.disconnect();
-      navEl.removeEventListener("transitionend", onTransitionEnd);
-      window.removeEventListener("resize", positionPill);
-    };
-  }, [pathname, collapsed]);
+      return null;
+    },
+    getBorderRadius: (target) =>
+      target.getAttribute("data-sidebar-level") === "child" ? "0.5rem" : "0.75rem",
+  });
 
   return (
     <>
@@ -283,7 +222,7 @@ function Sidebar({
             ref={indicatorRef}
             aria-hidden="true"
             style={{ opacity: 0 }}
-            className="pointer-events-none absolute left-0 top-0 z-0 rounded-xl bg-primary-500 transition-[transform,width,height,opacity,border-radius] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none will-change-transform"
+            className="motion-sliding-indicator pointer-events-none absolute left-0 top-0 z-0 rounded-xl bg-primary-500"
           />
 
           {visibleNavConfig.map((group) => (

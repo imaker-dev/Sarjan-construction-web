@@ -9,6 +9,7 @@ import {
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import DataTable from "@components/ui/DataTable";
 import StatusBadge from "@components/ui/StatusBadge";
 import RefreshButton from "@components/ui/RefreshButton";
@@ -446,33 +447,17 @@ export default function FuelStorageDetailsPage() {
         </div>
       )}
 
-      <div
-        role="tablist"
-        aria-label="Storage sections"
-        className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-700/60"
-      >
-        {tabs.map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.key;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setTab(t.key)}
-              className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
-                active
-                  ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400"
-                  : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400"
-              }`}
-            >
-              <Icon size={15} />
-              <span>{t.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <SlidingTabs
+        variant="underline"
+        ariaLabel="Storage sections"
+        value={tab}
+        onChange={setTab}
+        tabs={tabs.map((t) => ({
+          value: t.key,
+          label: t.label,
+          icon: t.icon,
+        }))}
+      />
 
       {tab === "ledger" && (
         <div className="space-y-4">
@@ -544,13 +529,13 @@ export default function FuelStorageDetailsPage() {
           {summaryData && (
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
+                <div className="rounded-xl bg-slate-50/70 p-5 dark:bg-slate-800/35">
                   <span className="block text-xs text-slate-500">Opening Balance</span>
                   <span className="mt-1 block text-xl font-bold tabular-nums">
                     {formatLitres(summaryData.openingBalanceLitres)}
                   </span>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
+                <div className="rounded-xl bg-slate-50/70 p-5 dark:bg-slate-800/35">
                   <span className="block text-xs text-slate-500">Closing Balance</span>
                   <span className="mt-1 block text-xl font-bold tabular-nums">
                     {formatLitres(summaryData.closingBalanceLitres)}
@@ -596,7 +581,7 @@ export default function FuelStorageDetailsPage() {
             ].map((c) => (
               <div
                 key={c.label}
-                className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]"
+                className="rounded-xl bg-slate-50/70 p-5 dark:bg-slate-800/35"
               >
                 <span className="block text-xs text-slate-500 dark:text-slate-400">{c.label}</span>
                 <span className="mt-1 block text-xl font-bold text-slate-900 dark:text-white tabular-nums">

@@ -12,6 +12,7 @@ import {
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import DataTable from "@components/ui/DataTable";
 import RefreshButton from "@components/ui/RefreshButton";
 import StatusBadge from "@components/ui/StatusBadge";
@@ -226,42 +227,24 @@ export default function MachineryCategoryDetailsPage() {
 
       {/* Quick Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Category details sections"
-          className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60"
-        >
-          {[
-            { key: "overview", label: "Overview & Fields", icon: IconFileText },
-            { key: "machines", label: `Machines (${machines.length})`, icon: IconTool },
-            { key: "checklists", label: `Checklists (${templates.length})`, icon: IconChecklist },
+        <SlidingTabs
+          variant="pill"
+          size="sm"
+          ariaLabel="Category details sections"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: "overview", label: "Overview & Fields", icon: IconFileText },
+            { value: "machines", label: "Machines", badge: machines.length, icon: IconTool },
+            { value: "checklists", label: "Checklists", badge: templates.length, icon: IconChecklist },
             {
-              key: "requirements",
-              label: `Docs & Exams (${docRequirements.length + examRequirements.length})`,
+              value: "requirements",
+              label: "Docs & Exams",
+              badge: docRequirements.length + examRequirements.length,
               icon: IconCertificate,
             },
-          ].map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTab(t.key)}
-                className={`motion-underline inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
-                  active
-                    ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
-                    : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
-                }`}
-              >
-                <Icon size={15} />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
+          ]}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           {category?.status === "DRAFT" && (
@@ -496,7 +479,7 @@ export default function MachineryCategoryDetailsPage() {
                 {versions.map((v, i) => (
                   <div
                     key={v.id || i}
-                    className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-700/60 p-3"
+                    className="flex items-center justify-between rounded-lg bg-slate-50/70 dark:bg-slate-800/35 p-3"
                   >
                     <div>
                       <span className="font-semibold block">
@@ -650,7 +633,7 @@ export default function MachineryCategoryDetailsPage() {
                 {docRequirements.map((d) => (
                   <div
                     key={d.id}
-                    className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-700/60 p-3"
+                    className="flex items-center justify-between rounded-lg bg-slate-50/70 dark:bg-slate-800/35 p-3"
                   >
                     <div>
                       <span className="font-semibold block">
@@ -682,7 +665,7 @@ export default function MachineryCategoryDetailsPage() {
                 {examRequirements.map((ex) => (
                   <div
                     key={ex.id}
-                    className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-700/60 p-3"
+                    className="flex items-center justify-between rounded-lg bg-slate-50/70 dark:bg-slate-800/35 p-3"
                   >
                     <div>
                       <span className="font-semibold block">

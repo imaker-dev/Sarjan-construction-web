@@ -9,6 +9,7 @@ import {
   IconSearch,
 } from "@tabler/icons-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import DataTable from "@components/ui/DataTable";
 import StatusBadge from "@components/ui/StatusBadge";
 import ModalBasic from "@components/ui/ModalBasic";
@@ -161,29 +162,17 @@ export default function AllSchedulesPage() {
         description="Manage shift timings, intraday break windows, auto clock-out rules, and holiday calendars."
       />
 
-      <div
-        className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60"
-        role="tablist"
-      >
-        {[
-          { key: "schedules", label: "Work Schedules" },
-          { key: "holidays", label: "Holiday Calendars" },
-        ].map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === t.key}
-            onClick={() => setActiveTab(t.key)}
-            className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap ${activeTab === t.key
-                ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
-                : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-              }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <SlidingTabs
+        variant="pill"
+        size="sm"
+        ariaLabel="Work schedule sections"
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { value: "schedules", label: "Work Schedules" },
+          { value: "holidays", label: "Holiday Calendars" },
+        ]}
+      />
 
       {activeTab === "holidays" ? (
         <HolidayCalendarsPanel canManage={canManage} />

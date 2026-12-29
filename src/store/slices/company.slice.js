@@ -86,6 +86,42 @@ export const updateCompanyDelegations = createAsyncThunk(
   },
 );
 
+export const getSelfApprovalPolicy = createAsyncThunk(
+  "company/getSelfApprovalPolicy",
+  async (_, { rejectWithValue }) => {
+    try {
+      const res = await companyApi.getSelfApprovalPolicyApi();
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
+export const updateSelfApprovalPolicy = createAsyncThunk(
+  "company/updateSelfApprovalPolicy",
+  async (values, { rejectWithValue }) => {
+    try {
+      const res = await companyApi.updateSelfApprovalPolicyApi(values);
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
+export const getSelfApprovalPolicyVersions = createAsyncThunk(
+  "company/getSelfApprovalPolicyVersions",
+  async (params = { limit: 25 }, { rejectWithValue }) => {
+    try {
+      const res = await companyApi.getSelfApprovalPolicyVersionsApi(params);
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err);
+    }
+  },
+);
+
 export const getOrgCompany = createAsyncThunk(
   "company/getOrgCompany",
   async (_, { rejectWithValue }) => {
@@ -130,6 +166,8 @@ const initialState = {
   companiesData: [],
   companyDetails: null,
   delegations: null,
+  selfApprovalPolicy: null,
+  selfApprovalVersions: [],
   orgCompany: null,
 
   isListingCompanies: false,
@@ -140,6 +178,9 @@ const initialState = {
   isUpdatingCompanyStatus: false,
   isLoadingDelegations: false,
   isUpdatingDelegations: false,
+  isLoadingSelfApprovalPolicy: false,
+  isUpdatingSelfApprovalPolicy: false,
+  isLoadingSelfApprovalVersions: false,
   isLoadingOrgCompany: false,
   isUpdatingCompanyLogo: false,
 };
@@ -297,6 +338,45 @@ const companySlice = createSlice({
       .addCase(updateCompanyDelegations.rejected, (state, action) => {
         state.isUpdatingDelegations = false;
         toast.error(action.payload?.message || "Failed to update delegation settings");
+      })
+
+      // Self-Approval Policy
+      .addCase(getSelfApprovalPolicy.pending, (state) => {
+        state.isLoadingSelfApprovalPolicy = true;
+      })
+      .addCase(getSelfApprovalPolicy.fulfilled, (state, action) => {
+        state.isLoadingSelfApprovalPolicy = false;
+        state.selfApprovalPolicy = action.payload || null;
+      })
+      .addCase(getSelfApprovalPolicy.rejected, (state, action) => {
+        state.isLoadingSelfApprovalPolicy = false;
+        toast.error(extractApiError(action.payload, "Failed to load self-approval policy"));
+      })
+
+      .addCase(updateSelfApprovalPolicy.pending, (state) => {
+        state.isUpdatingSelfApprovalPolicy = true;
+      })
+      .addCase(updateSelfApprovalPolicy.fulfilled, (state) => {
+        state.isUpdatingSelfApprovalPolicy = false;
+        toast.success("Self-approval policy updated.");
+      })
+      .addCase(updateSelfApprovalPolicy.rejected, (state, action) => {
+        state.isUpdatingSelfApprovalPolicy = false;
+        toast.error(extractApiError(action.payload, "Failed to update self-approval policy"));
+      })
+
+      .addCase(getSelfApprovalPolicyVersions.pending, (state) => {
+        state.isLoadingSelfApprovalVersions = true;
+      })
+      .addCase(getSelfApprovalPolicyVersions.fulfilled, (state, action) => {
+        state.isLoadingSelfApprovalVersions = false;
+        state.selfApprovalVersions = Array.isArray(action.payload?.items)
+          ? action.payload.items
+          : [];
+      })
+      .addCase(getSelfApprovalPolicyVersions.rejected, (state, action) => {
+        state.isLoadingSelfApprovalVersions = false;
+        toast.error(extractApiError(action.payload, "Failed to load policy history"));
       })
 
       // Org Company Profile & Logo

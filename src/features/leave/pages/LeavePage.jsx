@@ -13,6 +13,7 @@ import {
   IconEye,
 } from "@tabler/icons-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import StatCard from "@components/ui/StatCard";
 import DataTable from "@components/ui/DataTable";
 import ModalBasic from "@components/ui/ModalBasic";
@@ -423,36 +424,19 @@ export default function LeavePage() {
       />
 
       {tabs.length > 1 && (
-        <div
-          className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60"
-          role="tablist"
-        >
-          {tabs.map((t) => {
-            const Icon = t.icon;
-            const active = activeTab === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(t.key)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap ${active
-                  ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
-                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-                  }`}
-              >
-                <Icon size={15} />
-                <span>{t.label}</span>
-                {t.badge > 0 && (
-                  <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums text-white">
-                    {t.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <SlidingTabs
+          variant="pill"
+          size="sm"
+          ariaLabel="Leave sections"
+          value={activeTab}
+          onChange={setActiveTab}
+          tabs={tabs.map((t) => ({
+            value: t.key,
+            label: t.label,
+            icon: t.icon,
+            badge: t.badge > 0 ? t.badge : null,
+          }))}
+        />
       )}
 
       {activeTab === "requests" && (

@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import Avatar from "@components/ui/Avatar";
 import DataTable from "@components/ui/DataTable";
 import StatusBadge, { getStatusTone } from "@components/ui/StatusBadge";
@@ -499,25 +500,17 @@ export default function LabourDetailsPage() {
       />
 
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200/80 bg-white p-1.5 shadow-sm dark:border-slate-700/60 dark:bg-[#1C2536]">
-        {TABS.map((tab) => {
-          const active = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveTab(tab.key)}
-              className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
-                active
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/70"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      <SlidingTabs
+        variant="pill"
+        size="sm"
+        ariaLabel="Worker profile sections"
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={TABS.map((t) => ({
+          value: t.key,
+          label: t.label,
+        }))}
+      />
 
       {/* TAB 1: OVERVIEW & ENGAGEMENTS */}
       {activeTab === "overview" && (

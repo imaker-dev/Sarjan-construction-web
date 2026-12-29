@@ -17,6 +17,7 @@ import {
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import DataTable from "@components/ui/DataTable";
 import ModalBasic from "@components/ui/ModalBasic";
 import RefreshButton from "@components/ui/RefreshButton";
@@ -814,44 +815,25 @@ export default function InspectionsPlansPage() {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Inspection plans and tasks sections"
-          className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60"
-        >
-          {[
-            { key: "plans", label: `Inspection Plans (${plans.length})`, icon: IconCalendarEvent },
-            { key: "myTasks", label: `My Tasks (${myTasks.length})`, icon: IconPlayerPlay },
-            { key: "tasks", label: `All Tasks (${tasks.length})`, icon: IconChecklist },
-            { key: "inbox", label: `Department Inbox (${inboxTasks.length})`, icon: IconInbox },
+        <SlidingTabs
+          variant="pill"
+          size="sm"
+          ariaLabel="Inspection plans and tasks sections"
+          value={tab}
+          onChange={(nextTab) => {
+            if (nextTab === "settings") setSettingsLoading(true);
+            setTab(nextTab);
+          }}
+          tabs={[
+            { value: "plans", label: "Inspection Plans", badge: plans.length, icon: IconCalendarEvent },
+            { value: "myTasks", label: "My Tasks", badge: myTasks.length, icon: IconPlayerPlay },
+            { value: "tasks", label: "All Tasks", badge: tasks.length, icon: IconChecklist },
+            { value: "inbox", label: "Department Inbox", badge: inboxTasks.length, icon: IconInbox },
             ...(canManageSettings
-              ? [{ key: "settings", label: "Routing Settings", icon: IconSettings }]
+              ? [{ value: "settings", label: "Routing Settings", icon: IconSettings }]
               : []),
-          ].map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  if (t.key === "settings") setSettingsLoading(true);
-                  setTab(t.key);
-                }}
-                className={`motion-underline inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
-                  active
-                    ? "bg-white text-slate-800 shadow-sm dark:bg-[#1C2536] dark:text-white"
-                    : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
-                }`}
-              >
-                <Icon size={15} />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
+          ]}
+        />
 
         <div className="flex items-center gap-2">
           {tab === "plans" && (

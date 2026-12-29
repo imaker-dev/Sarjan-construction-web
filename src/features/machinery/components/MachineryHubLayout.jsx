@@ -1,5 +1,6 @@
-import { NavLink, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import useAccess from "@hooks/useAccess";
 import { MACHINERY_HUBS } from "./machineryHubs";
 
@@ -12,6 +13,11 @@ export default function MachineryHubShell({ hubKey, children }) {
     ? hub.tabs.filter((tab) => can({ permissions: tab.permissions }))
     : [];
 
+  // Pick the longest matching tab path so "/machinery" doesn't stay active on "/machinery/providers" or "/machinery/operators".
+  const activeTabTo = visibleTabs
+    .filter((tab) => pathname === tab.to || pathname.startsWith(`${tab.to}/`))
+    .sort((a, b) => b.to.length - a.to.length)[0]?.to;
+
   return (
     <div className="space-y-4">
       <PageHeaderBanner
@@ -20,40 +26,26 @@ export default function MachineryHubShell({ hubKey, children }) {
       />
 
       {visibleTabs.length > 1 && (
-        <div className="overflow-x-auto no-scrollbar border-b border-slate-200 dark:border-slate-700/70">
-          <nav
-            aria-label={`${hub?.title || "Machinery"} sections`}
-            className="flex min-w-max items-center gap-1"
-          >
-            {visibleTabs.map((tab) => {
-              const isActive =
-                pathname === tab.to || pathname.startsWith(`${tab.to}/`);
-              return (
-                <NavLink
-                  key={tab.to}
-                  to={tab.to}
-                  className={`relative whitespace-nowrap px-4 py-2.5 text-[13px] font-medium transition-colors duration-[200ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isActive
-                      ? "text-primary-600 dark:text-primary-300"
-                      : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-                  }`}
-                >
-                  {tab.label}
-                  <span
-                    aria-hidden="true"
-                    className={`absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary-500 transition-transform duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                      isActive ? "scale-x-100" : "scale-x-0"
-                    }`}
-                  />
-                </NavLink>
-              );
-            })}
-          </nav>
-        </div>
+        <SlidingTabs
+          variant="pill"
+          persistKey={`machinery-hub:${hubKey}`}
+          ariaLabel={`${hub?.title || "Machinery"} sections`}
+          tabs={visibleTabs.map((tab) => ({
+            to: tab.to,
+            label: tab.label,
+            active: tab.to === activeTabTo,
+          }))}
+          value={activeTabTo}
+        />
       )}
 
       {/* Hide the embedded page's standalone PageHeaderBanner to avoid double headers */}
-      <div className="[&_[data-page-banner='true']]:hidden">{children}</div>
+      <div
+        key={pathname}
+        className="motion-tab-panel-enter [&_[data-page-banner='true']]:hidden"
+      >
+        {children}
+      </div>
     </div>
   );
 }

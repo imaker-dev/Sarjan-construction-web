@@ -45,6 +45,11 @@ function App() {
           <Route path="/*" element={<AuthenticatedRoutes />} />
         )}
 
+        {/* LOADING PROFILE */}
+        {logIn && !meData && (
+          <Route path="*" element={<SplashScreen />} />
+        )}
+
         {/* NOT LOGGED IN */}
         {!logIn && (
           <Route

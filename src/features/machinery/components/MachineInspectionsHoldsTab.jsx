@@ -306,7 +306,7 @@ export default function MachineInspectionsHoldsTab({ machineId }) {
               {holds.map((h) => (
                 <div
                   key={h.id}
-                  className="rounded-lg border border-slate-200 dark:border-slate-700/60 p-3 flex justify-between gap-2"
+                  className="rounded-lg bg-slate-50/70 dark:bg-slate-800/35 p-3 flex justify-between gap-2"
                 >
                   <div>
                     <span className="font-semibold block">{formatText(h.source || "SAFETY_HOLD")}</span>
@@ -359,7 +359,7 @@ export default function MachineInspectionsHoldsTab({ machineId }) {
               {damageReports.map((d) => (
                 <div
                   key={d.id}
-                  className="rounded-lg border border-slate-200 dark:border-slate-700/60 p-3 flex justify-between gap-2"
+                  className="rounded-lg bg-slate-50/70 dark:bg-slate-800/35 p-3 flex justify-between gap-2"
                 >
                   <div>
                     <span className="font-semibold block">
@@ -410,7 +410,7 @@ export default function MachineInspectionsHoldsTab({ machineId }) {
             {placements.map((p) => (
               <div
                 key={p.id}
-                className="rounded-lg border border-slate-200 dark:border-slate-700/60 p-3 flex items-center justify-between gap-3"
+                className="rounded-lg bg-slate-50/70 dark:bg-slate-800/35 p-3 flex items-center justify-between gap-3"
               >
                 <div>
                   <span className="font-semibold block">

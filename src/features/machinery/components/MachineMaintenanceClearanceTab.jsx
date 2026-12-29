@@ -328,7 +328,7 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
               {exams.map((ex) => (
                 <div
                   key={ex.id}
-                  className="rounded-lg border border-slate-200 dark:border-slate-700/60 p-3 flex items-center justify-between gap-2"
+                  className="rounded-lg bg-slate-50/70 dark:bg-slate-800/35 p-3 flex items-center justify-between gap-2"
                 >
                   <div>
                     <span className="font-semibold block">{ex.reportNumber || ex.examinationType || "Exam Record"}</span>
@@ -391,7 +391,7 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
               {episodes.map((ep) => (
                 <div
                   key={ep.id}
-                  className="rounded-lg border border-slate-200 dark:border-slate-700/60 p-3 flex items-center justify-between gap-2"
+                  className="rounded-lg bg-slate-50/70 dark:bg-slate-800/35 p-3 flex items-center justify-between gap-2"
                 >
                   <div>
                     <span className="font-semibold block">{ep.reason || "Maintenance"}</span>
@@ -450,7 +450,7 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
             {rtsRequests.map((r) => (
               <div
                 key={r.id}
-                className="rounded-lg border border-slate-200 dark:border-slate-700/60 p-3 flex flex-wrap items-center justify-between gap-3"
+                className="rounded-lg bg-slate-50/70 dark:bg-slate-800/35 p-3 flex flex-wrap items-center justify-between gap-3"
               >
                 <div>
                   <span className="font-semibold block">{r.reason || "Return to Service"}</span>

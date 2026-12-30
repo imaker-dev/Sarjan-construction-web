@@ -292,7 +292,7 @@ export default function DataTable({
   const hasActions = !!actions;
   const getActions = (row) =>
     (typeof actions === "function" ? actions(row) : actions || []).filter(
-      (a) => !a.hidden?.(row),
+      (a) => !(typeof a.hidden === "function" ? a.hidden(row) : a.hidden),
     );
 
   const visibleOnMobile = columns.filter((c) => !c.hideOnMobile);
@@ -485,7 +485,7 @@ export default function DataTable({
                           {visibleColumns.map((col) => (
                             <td
                               key={col.key}
-                              className={`px-4 py-3 text-[13.5px] text-slate-700 dark:text-slate-200 ${
+                              className={`min-w-0 wrap-anywhere px-4 py-3 text-[13.5px] text-slate-700 dark:text-slate-200 ${
                                 ALIGN[col.align] || ""
                               } ${col.className || ""}`}
                             >

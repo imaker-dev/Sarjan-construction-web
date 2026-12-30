@@ -1,10 +1,13 @@
-import React from "react";
+import { useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
+import { toast } from "sonner";
 import { IconPlus, IconTrash } from "@tabler/icons-react";
 import ModalBasic from "@components/ui/ModalBasic";
+import DragDropUploader from "@components/fields/DragDropUploader";
 import { InputField } from "@components/fields/InputField";
 import { TextareaField } from "@components/fields/TextareaField";
+import walletApi from "@store/api/wallet.api";
 import {
   formatInr,
   formikFieldProps,
@@ -14,11 +17,14 @@ import {
 export default function PostExpenseModal({
   isOpen,
   onClose,
+  siteId,
   accountHeads = [],
   onSubmit,
   isSubmitting,
 }) {
   const activeHeads = accountHeads.filter((h) => h.status === "ACTIVE");
+  const [files, setFiles] = useState([]);
+  const [uploading, setUploading] = useState(false);
 
   const formik = useFormik({
     initialValues: {
@@ -60,12 +66,44 @@ export default function PostExpenseModal({
         return;
       }
 
+      let documentIds = [];
+      if (files.length > 0) {
+        if (!siteId) {
+          toast.error("Cannot upload images: missing site ID.");
+          return;
+        }
+        setUploading(true);
+        try {
+          const uploaded = [];
+          for (const file of files) {
+            const formData = new FormData();
+            formData.append("file", file);
+            formData.append("documentType", "OTHER");
+            formData.append("title", `Expense bill — ${values.payee.trim()}`);
+            const upRes = await walletApi.uploadSiteDocumentApi({ siteId, formData });
+            const docId = upRes?.data?.documentId || upRes?.data?.id;
+            if (!docId) {
+              toast.error(`Upload failed for ${file.name}`);
+              return;
+            }
+            uploaded.push(docId);
+          }
+          documentIds = uploaded;
+        } catch (err) {
+          toast.error(err?.message || "Failed to upload bill image(s).");
+          return;
+        } finally {
+          setUploading(false);
+        }
+      }
+
       const payload = {
         amount: total.toFixed(2),
         expenseDate: values.expenseDate,
         description: values.description.trim(),
         payee: values.payee.trim(),
         ...(values.reference.trim() ? { reference: values.reference.trim() } : {}),
+        ...(documentIds.length > 0 ? { documentIds } : {}),
         accountLines: validLines.map((l) => ({
           accountHeadId: l.accountHeadId,
           amount: Number(l.amount).toFixed(2),
@@ -82,6 +120,7 @@ export default function PostExpenseModal({
       };
 
       await onSubmit(payload);
+      setFiles([]);
       resetForm();
     },
   });
@@ -230,6 +269,25 @@ export default function PostExpenseModal({
           />
         )}
 
+        {/* Bill / Receipt Image Upload */}
+        <div className="space-y-1.5">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+            Bill / Receipt Images{" "}
+            <span className="font-normal text-slate-400">(Optional • JPG, PNG, WebP, PDF)</span>
+          </label>
+          <DragDropUploader
+            value={files}
+            onChange={setFiles}
+            multiple
+            maxFiles={20}
+            accept="image/jpeg,image/png,image/webp,application/pdf"
+            size="sm"
+            title="Drop bill / receipt files or click to browse"
+            description="Upload up to 20 images or PDFs"
+            disabled={uploading || isSubmitting}
+          />
+        </div>
+
         <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/60">
           <button
             type="button"
@@ -240,10 +298,10 @@ export default function PostExpenseModal({
           </button>
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || uploading}
             className="btn btn-primary btn-sm"
           >
-            {isSubmitting ? "Posting..." : "Post Expense"}
+            {uploading ? "Uploading..." : isSubmitting ? "Posting..." : "Post Expense"}
           </button>
         </div>
       </form>

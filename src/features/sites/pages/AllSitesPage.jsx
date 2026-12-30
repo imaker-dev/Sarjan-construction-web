@@ -3,10 +3,12 @@ import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
+import SlidingTabs from "@components/ui/SlidingTabs";
 import DataTable from "@components/ui/DataTable";
 import EntityLink from "@components/ui/EntityLink";
 import ListFilterBar from "@components/ui/ListFilterBar";
 import ModalAction from "@components/ui/ModalAction";
+import SitesMapView from "../components/SitesMapView";
 
 import { deleteSite, listSites } from "@store/slices/site.slice";
 import { listProjects } from "@store/slices/project.slice";
@@ -14,7 +16,7 @@ import { useAccess } from "@hooks/useAccess";
 import { PERMISSIONS } from "@constants/permissions";
 import { ROUTES } from "@constants/routes";
 
-import { IconMapPin } from "@tabler/icons-react";
+import { IconMap, IconMapPin, IconTable } from "@tabler/icons-react";
 import { formatDate } from "@utils/date.utils";
 import { extractList } from "@utils/api.utils";
 import { formatText } from "@utils/text.utils";
@@ -33,6 +35,7 @@ const AllSitesPage = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [projectFilter, setProjectFilter] = useState("ALL");
+  const [viewMode, setViewMode] = useState("table");
 
   useEffect(() => {
     dispatch(listSites());
@@ -282,20 +285,38 @@ const AllSitesPage = () => {
         onReset={handleResetFilters}
       />
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SlidingTabs
+          variant="pill"
+          size="sm"
+          ariaLabel="Sites view mode"
+          value={viewMode}
+          onChange={setViewMode}
+          tabs={[
+            { value: "table", label: "Table View", icon: IconTable },
+            { value: "map", label: "Map View", icon: IconMap },
+          ]}
+        />
+        {canCreateSite && (
+          <button
+            type="button"
+            onClick={() => navigate(ROUTES.SITES.CREATE)}
+            className="btn btn-primary btn-sm inline-flex items-center gap-1.5"
+          >
+            <Plus size={15} />
+            <span>Add Site</span>
+          </button>
+        )}
+      </div>
+
+      {viewMode === "map" ? (
+        <SitesMapView
+          sites={filteredSites}
+          onSelectSite={(site) => navigate(`${ROUTES.SITES.DETAILS}?siteId=${site.id}`)}
+        />
+      ) : (
       <DataTable
         title="Sites"
-        headerActions={
-          canCreateSite
-            ? [
-                {
-                  label: "Add Site",
-                  icon: Plus,
-                  variant: "primary",
-                  onClick: () => navigate(ROUTES.SITES.CREATE),
-                },
-              ]
-            : []
-        }
         columns={columns}
         data={filteredSites}
         actions={[
@@ -325,6 +346,7 @@ const AllSitesPage = () => {
             : "Sites you create will show up here.",
         }}
       />
+      )}
 
       <ModalAction
         id="delete-site-confirmation"

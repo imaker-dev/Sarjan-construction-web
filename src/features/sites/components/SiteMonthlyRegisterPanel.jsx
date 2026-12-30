@@ -130,7 +130,7 @@ export default function SiteMonthlyRegisterPanel({
               type="month"
               value={month}
               onChange={(e) => setMonth(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-200"
+              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:border-primary-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-200"
             />
           </div>
 
@@ -149,7 +149,7 @@ export default function SiteMonthlyRegisterPanel({
                     ? "Search name or Labour ID..."
                     : "Search name or Employee code..."
                 }
-                className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-200"
+                className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-700 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-200"
               />
             </div>
           </div>

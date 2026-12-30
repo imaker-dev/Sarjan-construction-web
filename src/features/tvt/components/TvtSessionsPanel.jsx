@@ -466,7 +466,7 @@ export default function TvtSessionsPanel({
       />
 
       <DataTable
-        title="Scheduled TVT Sessions"
+        title="Scheduled TBT Sessions"
         columns={columns}
         data={filteredRows}
         actions={actions}
@@ -485,7 +485,7 @@ export default function TvtSessionsPanel({
         }
         empty={{
           icon: ShieldCheck,
-          title: "No scheduled TVT sessions",
+          title: "No scheduled TBT sessions",
           description:
             "Schedule an ad-hoc session or configure a recurring daily schedule.",
         }}
@@ -521,7 +521,7 @@ export default function TvtSessionsPanel({
       <ModalBasic
         isOpen={Boolean(cancelTarget)}
         onClose={() => setCancelTarget(null)}
-        title="Cancel TVT Session"
+        title="Cancel TBT Session"
         description="Cancelled sessions cannot be reopened and never dispatch reminders."
         size="sm"
       >

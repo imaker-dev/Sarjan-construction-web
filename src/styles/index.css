@@ -771,3 +771,29 @@ button {
    width: 0;
    height: 0;
 }
+
+@media print {
+   body.printing-calendar-modal * {
+      visibility: hidden !important;
+   }
+   body.printing-calendar-modal .calendar-print-root,
+   body.printing-calendar-modal .calendar-print-root * {
+      visibility: visible !important;
+   }
+   body.printing-calendar-modal .calendar-print-root {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100% !important;
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 20px !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      box-shadow: none !important;
+      border: none !important;
+      overflow: visible !important;
+   }
+   body.printing-calendar-modal .calendar-print-root .print-hide {
+      display: none !important;
+   }
+}

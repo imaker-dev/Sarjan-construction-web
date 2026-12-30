@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Building2, ImagePlus, Trash2, Upload } from "lucide-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
 import ModalBasic from "@components/ui/ModalBasic";
+import DragDropUploader from "@components/fields/DragDropUploader";
 import RefreshButton from "@components/ui/RefreshButton";
 import StatusBadge from "@components/ui/StatusBadge";
 import {
@@ -61,21 +62,19 @@ export default function CompanySettingsPage() {
     });
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
+  const handleFileChange = (files) => {
+    const file = files?.[0];
     if (!file) {
       updateSelectedFile(null);
       return;
     }
     if (!ALLOWED_LOGO_TYPES.has(file.type)) {
       toast.error("Only PNG or JPEG images are allowed.");
-      e.target.value = "";
       updateSelectedFile(null);
       return;
     }
     if (file.size > MAX_LOGO_BYTES) {
       toast.error("Company logo must be 2 MB or smaller.");
-      e.target.value = "";
       updateSelectedFile(null);
       return;
     }
@@ -151,11 +150,15 @@ export default function CompanySettingsPage() {
             )}
 
             <div className="w-full space-y-3">
-              <input
-                type="file"
-                accept="image/png,image/jpeg"
+              <DragDropUploader
+                value={selectedFile ? [selectedFile] : []}
                 onChange={handleFileChange}
-                className="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-indigo-600 hover:file:bg-indigo-100 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-200 dark:file:bg-indigo-500/15 dark:file:text-indigo-300"
+                accept="image/png,image/jpeg"
+                maxSize={MAX_LOGO_BYTES}
+                size="sm"
+                title="Drop company logo or click to browse"
+                description="PNG or JPEG (max 2 MB)"
+                disabled={isUpdatingCompanyLogo}
               />
 
               <div className="flex flex-wrap items-center justify-end gap-2">

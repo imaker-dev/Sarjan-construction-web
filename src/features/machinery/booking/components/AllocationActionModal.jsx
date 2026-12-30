@@ -1,28 +1,20 @@
 import { useState } from "react";
-import { IconPhoto, IconTrash } from "@tabler/icons-react";
+import { IconTrash } from "@tabler/icons-react";
 import { toast } from "sonner";
 import ModalBasic from "@components/ui/ModalBasic";
+import DragDropUploader from "@components/fields/DragDropUploader";
 import { InputField } from "@components/fields/InputField";
 import { SelectField } from "@components/fields/SelectField";
 import { TextareaField } from "@components/fields/TextareaField";
 import machineryBookingApi from "@store/api/machineryBooking.api";
 import siteApi from "@store/api/site.api";
+import { toDateTimeLocal } from "@utils/date.utils";
 import {
   formatBookingDateTime,
   formatBookingErrorMessage,
   formatEmployeeLabel,
   makeBookingIdempotencyKey,
 } from "../booking.constants";
-
-function toDateTimeLocal(iso) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-    d.getHours()
-  )}:${pad(d.getMinutes())}`;
-}
 
 const TITLES = {
   handover: "Hand Over Machine to Site",
@@ -560,26 +552,21 @@ function ActionFormInner({ mode, allocation, employees, onClose, onDone }) {
 
       {PHOTO_MODES.has(mode) && (
         <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700/60 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-semibold text-slate-700 dark:text-slate-200">
-              Photos ({photos.length}/10)
-            </span>
-            <label className="btn btn-outline btn-xs cursor-pointer inline-flex items-center gap-1 focus-within:ring-2 focus-within:ring-indigo-500">
-              <IconPhoto size={13} />
-              <span>{uploading ? "Uploading..." : "Add Photo"}</span>
-              <input
-                type="file"
-                className="sr-only"
-                disabled={uploading || photos.length >= 10}
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleUploadPhoto(file);
-                  e.target.value = "";
-                }}
-              />
-            </label>
-          </div>
+          <span className="block font-semibold text-slate-700 dark:text-slate-200">
+            Photos ({photos.length}/10)
+          </span>
+          <DragDropUploader
+            value={[]}
+            onChange={(files) => {
+              const file = files?.[0];
+              if (file) handleUploadPhoto(file);
+            }}
+            accept="image/jpeg,image/png,image/webp"
+            size="sm"
+            title={uploading ? "Uploading..." : "Drop photo or click to browse"}
+            description="JPG, PNG, or WebP (up to 10 photos)"
+            disabled={uploading || photos.length >= 10}
+          />
           {photos.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {photos.map((p) => (

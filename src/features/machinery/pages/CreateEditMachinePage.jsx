@@ -80,6 +80,8 @@ export default function CreateEditMachinePage() {
       manufacturingYear: m?.manufacturingYear || "",
       serialNumber: m?.serialNumber || "",
       engineNumber: m?.engineNumber || "",
+      capacityValue: m?.capacityValue ?? "",
+      capacityUnit: m?.capacityUnit || "",
       energyType: m?.energyType || "DIESEL",
       hasHourMeter: m?.hasHourMeter ?? true,
       hasOdometer: m?.hasOdometer ?? false,
@@ -152,6 +154,11 @@ export default function CreateEditMachinePage() {
         .transform((v, orig) => (orig === "" || orig === null ? undefined : v))
         .min(0, "Capacity cannot be negative")
         .nullable(),
+      capacityValue: Yup.number()
+        .transform((v, orig) => (orig === "" || orig === null ? undefined : v))
+        .min(0, "Capacity value cannot be negative")
+        .nullable(),
+      capacityUnit: Yup.string().max(20, "Max 20 characters").nullable(),
       readingAt: Yup.string().when(
         ["hasHourMeter", "hasOdometer", "initialHourMeterReading", "initialOdometerReading"],
         {
@@ -205,6 +212,12 @@ export default function CreateEditMachinePage() {
         ...(values.serialNumber.trim() ? { serialNumber: values.serialNumber.trim() } : {}),
         ...(showEngineNumber && values.engineNumber.trim()
           ? { engineNumber: values.engineNumber.trim() }
+          : {}),
+        ...(String(values.capacityValue ?? "").trim()
+          ? { capacityValue: String(values.capacityValue).trim() }
+          : {}),
+        ...(values.capacityUnit.trim()
+          ? { capacityUnit: values.capacityUnit.trim() }
           : {}),
         ...(values.energyType ? { energyType: values.energyType } : {}),
         hasHourMeter: Boolean(values.hasHourMeter),
@@ -486,6 +499,26 @@ export default function CreateEditMachinePage() {
                 onChange={formik.handleChange}
               />
             )}
+            <InputField
+              id="capacityValue"
+              name="capacityValue"
+              type="number"
+              label="Capacity Value (Optional)"
+              placeholder="e.g. 25"
+              value={formik.values.capacityValue}
+              onChange={formik.handleChange}
+              error={formik.touched.capacityValue && formik.errors.capacityValue}
+            />
+            <InputField
+              id="capacityUnit"
+              name="capacityUnit"
+              label="Capacity Unit (Optional)"
+              placeholder="e.g. TON, CUM, KVA"
+              maxLength={20}
+              value={formik.values.capacityUnit}
+              onChange={formik.handleChange}
+              error={formik.touched.capacityUnit && formik.errors.capacityUnit}
+            />
           </div>
         </FormSection>
 

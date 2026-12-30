@@ -155,4 +155,23 @@ export default false
       getSiteRegisterApi: (params = {}) => {
         return Api.get("/attendance/site-register", { params });
       },
+
+      // ----------------------------------------------
+      // MONTHLY ATTENDANCE MATRIX & EMPLOYEE CALENDAR
+      // ----------------------------------------------
+
+      getMonthlyAttendanceReportApi: (params = {}) => {
+        return Api.get("/attendance/monthly-report", { params });
+      },
+
+      getEmployeeMonthlyCalendarApi: (employeeId, params = {}) => {
+        return Api.get(`/attendance/monthly-report/${employeeId}`, { params });
+      },
+
+      exportMonthlyAttendanceReportApi: (params = {}) => {
+        return Api.get("/attendance/monthly-report/export", {
+          params,
+          responseType: "blob",
+        });
+      },
     };

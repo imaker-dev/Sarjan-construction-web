@@ -1,183 +1,206 @@
-import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import FormElementsDemo from "../components/FormElementsDemo";
-import DateRangePicker from "@components/fields/DateRangePicker";
-import useDateRange from "@hooks/useDateRange";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Building2, HardHat, Truck, Wallet } from "lucide-react";
 import useAccess from "@hooks/useAccess";
 import { PERMISSIONS } from "@constants/permissions";
-import { ROUTES } from "@constants/routes";
-import StatCard from "@components/ui/StatCard";
-import {
-  BadgeCheck,
-  Briefcase,
-  CalendarDays,
-  Clock,
-  DollarSign,
-  FileText,
-  FolderDown,
-  FolderKanban,
-  MessageCircle,
-  Share2,
-  Timer,
-  Truck,
-  Users,
-  Wallet,
-  XCircle,
-} from "lucide-react";
+import SlidingTabs from "@components/ui/SlidingTabs";
+import RefreshButton from "@components/ui/RefreshButton";
+import dashboardApi from "@store/api/dashboard.api";
+import AdminDashboardView from "../components/AdminDashboardView";
+import FinanceDashboardView from "../components/FinanceDashboardView";
+import SiteDashboardView from "../components/SiteDashboardView";
+import MachineryDashboardView from "../components/MachineryDashboardView";
 
 const DashboardPage = () => {
-  const navigate = useNavigate();
-  const { can, user, assignments } = useAccess();
-  const isCompanyAdmin = Boolean(user?.isCompanyScoped);
-  const assignedProjects = Array.from(
-    new Map(
-      assignments
-        .filter((a) => a.projectId)
-        .map((a) => [a.projectId, a]),
-    ).values(),
-  );
-  const canMarkAttendance = can({ permissions: [PERMISSIONS.ATTENDANCE.RECORD] });
-  const isScopedLead = !isCompanyAdmin && assignedProjects.length > 0;
-  const { startDate, endDate, pickerProps } = useDateRange();
+  const { can, user } = useAccess();
+
+  const canAdmin = Boolean(user?.isCompanyScoped);
+  const canFinance =
+    canAdmin ||
+    can({
+      permissions: [
+        PERMISSIONS.WALLET.FINANCE_READ,
+        PERMISSIONS.WALLET.FINANCE_MANAGE,
+      ],
+    });
+  const canSite =
+    canAdmin ||
+    can({
+      permissions: [
+        PERMISSIONS.WALLET.SITE_VIEW,
+        PERMISSIONS.ATTENDANCE.RECORD,
+      ],
+    });
+  const canMachinery =
+    canAdmin ||
+    can({
+      permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL],
+    });
+
+  const tabs = useMemo(() => {
+    const list = [];
+    if (canAdmin) {
+      list.push({ id: "admin", label: "Overview", icon: Building2 });
+    }
+    if (canFinance) {
+      list.push({ id: "finance", label: "Finance", icon: Wallet });
+    }
+    if (canMachinery) {
+      list.push({ id: "machinery", label: "Machinery", icon: Truck });
+    }
+    if (canSite || list.length === 0) {
+      list.push({ id: "site", label: "Site / PI-PD", icon: HardHat });
+    }
+    return list;
+  }, [canAdmin, canFinance, canMachinery, canSite]);
+
+  const [activeTab, setActiveTab] = useState(tabs[0]?.id || "site");
+  const [period, setPeriod] = useState("7d");
+  const [selectedSiteId, setSelectedSiteId] = useState("");
+  const [dataByTab, setDataByTab] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [machineryRefreshKey, setMachineryRefreshKey] = useState(0);
+
+  const resolvedTab = tabs.some((t) => t.id === activeTab)
+    ? activeTab
+    : tabs[0]?.id || "site";
+
+  const fetchDashboard = useCallback(async () => {
+    if (resolvedTab === "machinery") return null;
+    let res;
+    if (resolvedTab === "admin") {
+      res = await dashboardApi.getAdminDashboardApi({ period });
+    } else if (resolvedTab === "finance") {
+      res = await dashboardApi.getFinanceDashboardApi({ period });
+    } else {
+      res = await dashboardApi.getSiteDashboardApi({
+        siteId: selectedSiteId || undefined,
+        period,
+      });
+    }
+    return res?.data ?? res;
+  }, [resolvedTab, period, selectedSiteId]);
+
+  const loadTab = useCallback(async () => {
+    if (resolvedTab === "machinery") {
+      setMachineryRefreshKey((k) => k + 1);
+      return;
+    }
+    setLoading(true);
+    setError("");
+    try {
+      const payload = await fetchDashboard();
+      setDataByTab((prev) => ({ ...prev, [resolvedTab]: payload }));
+    } catch (err) {
+      setError(
+        err?.response?.data?.error?.message ||
+          err?.message ||
+          "Failed to load dashboard data.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchDashboard, resolvedTab]);
+
+  useEffect(() => {
+    if (resolvedTab === "machinery") return undefined;
+    let cancelled = false;
+    fetchDashboard()
+      .then((payload) => {
+        if (cancelled) return;
+        setError("");
+        setDataByTab((prev) => ({ ...prev, [resolvedTab]: payload }));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(
+          err?.response?.data?.error?.message ||
+            err?.message ||
+            "Failed to load dashboard data.",
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchDashboard, resolvedTab]);
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
+    <div className="space-y-5">
+      {/* Header + Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Dashboard</h1>
-
-          <p className="mt-1 text-sm text-muted-foreground">
-            Welcome back. Here's what's happening today.
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white">
+            Dashboard
+          </h1>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            Live operations snapshot tailored to your department &amp; scope.
           </p>
         </div>
-        {canMarkAttendance && (
-          <button
-            type="button"
-            onClick={() => navigate(ROUTES.ATTENDANCE.ROOT)}
-            className="btn btn-primary btn-sm"
-          >
-            Mark Attendance
-          </button>
-        )}
-      </div>
 
-      {isScopedLead && (
-        <div className="rounded-xl border border-slate-200/80 dark:border-slate-700/60 bg-white dark:bg-[#1C2536] p-4 space-y-3">
-          <h2 className="text-[15px] font-semibold text-slate-800 dark:text-white">
-            Your Assigned Projects
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {assignedProjects.map((proj) => (
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Compact Period Toggle */}
+          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800/60">
+            {[
+              { id: "7d", label: "Last 7 Days" },
+              { id: "mtd", label: "Month to Date" },
+            ].map((p) => (
               <button
-                key={proj.projectId}
+                key={p.id}
                 type="button"
-                onClick={() => navigate(`${ROUTES.PROJECTS.DETAILS}?projectId=${proj.projectId}`)}
-                className="btn btn-outline btn-xs"
+                onClick={() => setPeriod(p.id)}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  period === p.id
+                    ? "bg-white text-slate-900 shadow-xs dark:bg-[#1C2536] dark:text-white"
+                    : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
+                }`}
               >
-                {proj.projectName}
+                {p.label}
               </button>
             ))}
           </div>
+
+          <RefreshButton onClick={loadTab} loading={loading} />
+        </div>
+      </div>
+
+      {/* Role/Department Tab Switcher */}
+      {tabs.length > 1 && (
+        <SlidingTabs
+          tabs={tabs}
+          activeTab={resolvedTab}
+          onChange={(id) => setActiveTab(id)}
+        />
+      )}
+
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+          {error}
         </div>
       )}
 
-      {/* <DateRangePicker {...pickerProps} placeholder="Select Date Range" /> */}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        <StatCard label="Income" value="$95.3k" icon={DollarSign} color="sky" />
-        <StatCard label="Pending" value={485} icon={Clock} color="teal" />
-        <StatCard
-          label="Completed"
-          value={1400}
-          icon={BadgeCheck}
-          color="amber"
+      {resolvedTab === "admin" && (
+        <AdminDashboardView data={dataByTab.admin} loading={loading} />
+      )}
+      {resolvedTab === "finance" && (
+        <FinanceDashboardView data={dataByTab.finance} loading={loading} />
+      )}
+      {resolvedTab === "machinery" && (
+        <MachineryDashboardView
+          key={machineryRefreshKey}
+          period={period}
         />
-        <StatCard label="Shipping" value={996} icon={Truck} color="blue" />
-        <StatCard label="Cancelled" value={1100} icon={XCircle} color="rose" />
-      </div>
-
-      {/* <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          variant="card"
-          label="Overdue amount"
-          value="$2,050"
-          icon={Wallet}
-          color="amber"
-          progress={40}
+      )}
+      {resolvedTab === "site" && (
+        <SiteDashboardView
+          data={dataByTab.site}
+          loading={loading}
+          selectedSiteId={selectedSiteId}
+          onSiteChange={setSelectedSiteId}
         />
-        <StatCard
-          variant="card"
-          label="Drafted totals"
-          value="$4,600"
-          icon={FileText}
-          color="sky"
-          progress={20}
-        />
-        <StatCard
-          variant="card"
-          label="Unpaid totals"
-          value="$2,050"
-          icon={FolderDown}
-          color="rose"
-          progress={80}
-        />
-        <StatCard
-          variant="card"
-          label="Average paid time"
-          value="7 days"
-          icon={Timer}
-          color="teal"
-          progress={10}
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-        <StatCard
-          variant="tile"
-          label="Employees"
-          value={96}
-          icon={Users}
-          color="blue"
-        />
-        <StatCard
-          variant="tile"
-          label="Clients"
-          value={3650}
-          icon={Briefcase}
-          color="amber"
-        />
-        <StatCard
-          variant="tile"
-          label="Projects"
-          value={356}
-          icon={FolderKanban}
-          color="sky"
-        />
-        <StatCard
-          variant="tile"
-          label="Events"
-          value={696}
-          icon={CalendarDays}
-          color="rose"
-        />
-        <StatCard
-          variant="tile"
-          label="Payroll"
-          value="$96k"
-          icon={MessageCircle}
-          color="teal"
-        />
-        <StatCard
-          variant="tile"
-          label="Reports"
-          value={59}
-          icon={Share2}
-          color="blue"
-        />
-      </div> */}
-
-      {/* <FormElementsDemo /> */}
+      )}
     </div>
   );
 };

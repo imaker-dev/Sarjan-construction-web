@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { toast } from "sonner";
 import ModalBasic from "@components/ui/ModalBasic";
+import DragDropUploader from "@components/fields/DragDropUploader";
 import { TextareaField } from "@components/fields/TextareaField";
 import walletApi from "@store/api/wallet.api";
 import { formikFieldProps, newIdempotencyKey } from "@utils/wallet.utils";
@@ -112,12 +113,14 @@ export function EvidenceModal({
       size="md"
     >
       <form onSubmit={handleUpload} className="p-6 space-y-4">
-        <input
-          type="file"
-          accept=".pdf,image/*"
-          onChange={(e) => setFile(e.target.files?.[0] || null)}
-          className="form-input form-sm w-full"
-          required
+        <DragDropUploader
+          value={file ? [file] : []}
+          onChange={(files) => setFile(files[0] || null)}
+          accept="application/pdf,image/jpeg,image/png,image/webp"
+          size="md"
+          title="Drop evidence file or click to browse"
+          description="Supports PDF, JPG, PNG, WebP (max 5 MB)"
+          disabled={uploading || isSubmitting}
         />
         <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/60">
           <button type="button" onClick={onClose} className="btn btn-secondary btn-sm">

@@ -48,6 +48,7 @@ const EmployeeOperationsPage = lazyLoad(() => import("@features/employees/pages/
 const MyProfilePage = lazyLoad(() => import("@features/profile/pages/MyProfilePage"));
 const NotificationPage = lazyLoad(() => import("@features/notification/pages/NotificationPage"));
 const AttendancePage = lazyLoad(() => import("@features/attendance/pages/AttendancePage"));
+const MonthlyAttendanceReportPage = lazyLoad(() => import("@features/attendance/pages/MonthlyAttendanceReportPage"));
 const AllAttendancePoliciesPage = lazyLoad(() => import("@features/attendance/pages/AllAttendancePoliciesPage"));
 const AttendancePolicyDetailsPage = lazyLoad(() => import("@features/attendance/pages/AttendancePolicyDetailsPage"));
 const CreateAttendancePolicyPage = lazyLoad(() => import("@features/attendance/pages/CreateAttendancePolicyPage"));
@@ -56,6 +57,7 @@ const TvtSessionDetailsPage = lazyLoad(() => import("@features/tvt/pages/TvtSess
 const DailyReportsListPage = lazyLoad(() => import("@features/daily-reports/pages/DailyReportsListPage"));
 const DailyReportDetailsPage = lazyLoad(() => import("@features/daily-reports/pages/DailyReportDetailsPage"));
 const EmployeeDocumentsPage = lazyLoad(() => import("@features/employees/pages/EmployeeDocumentsPage"));
+const EmployeeDetailsPage = lazyLoad(() => import("@features/employees/pages/EmployeeDetailsPage"));
 const AllSchedulesPage = lazyLoad(() => import("@features/schedules/pages/AllSchedulesPage"));
 const CreateSchedulePage = lazyLoad(() => import("@features/schedules/pages/CreateSchedulePage"));
 const ScheduleDetailsPage = lazyLoad(() => import("@features/schedules/pages/ScheduleDetailsPage"));
@@ -83,6 +85,7 @@ const AllocationsCustodyPage = withMachineryHub("booking", lazyLoad(() => import
 const AllocationDetailsPage = lazyLoad(() => import("@features/machinery/booking/pages/AllocationDetailsPage"));
 const FleetOversightPage = withMachineryHub("booking", lazyLoad(() => import("@features/machinery/booking/pages/FleetOversightPage")));
 const WeeklyScheduleGridPage = withMachineryHub("booking", lazyLoad(() => import("@features/machinery/booking/pages/WeeklyScheduleGridPage")));
+const MachineryBookingSettingsPage = withMachineryHub("booking", lazyLoad(() => import("@features/machinery/booking/pages/MachineryBookingSettingsPage")));
 const MachineryOperatorsPage = withMachineryHub("fleet", lazyLoad(() => import("@features/machinery/booking/pages/MachineryOperatorsPage")));
 const MachineryOperatorDetailsPage = lazyLoad(() => import("@features/machinery/booking/pages/MachineryOperatorDetailsPage"));
 const FuelStoragesPage = withMachineryHub("fuel", lazyLoad(() => import("@features/machinery/fuel/pages/FuelStoragesPage")));
@@ -171,9 +174,11 @@ export const privateRouteConfig = [
   { path: ROUTES.EMPLOYEES.ROLES, element: EmployeeRoleAssignmentPage, permissions: [PERMISSIONS.EMPLOYEE.MANAGE] },
   { path: ROUTES.EMPLOYEES.OPERATIONS, element: EmployeeOperationsPage, permissions: [PERMISSIONS.EMPLOYEE.MANAGE, PERMISSIONS.OPERATION.EMPLOYEE_ASSIGN, PERMISSIONS.EMPLOYEE.READ] },
   { path: ROUTES.EMPLOYEES.DOCUMENTS, element: EmployeeDocumentsPage, permissions: [PERMISSIONS.EMPLOYEE.READ] },
+  { path: ROUTES.EMPLOYEES.DETAILS, element: EmployeeDetailsPage, permissions: [PERMISSIONS.EMPLOYEE.READ] },
 
   // Attendance Routes
   { path: ROUTES.ATTENDANCE.ROOT, element: AttendancePage, permissions: [PERMISSIONS.ATTENDANCE.READ], },
+  { path: ROUTES.ATTENDANCE.MONTHLY_REPORT, element: MonthlyAttendanceReportPage, permissions: [PERMISSIONS.ATTENDANCE.READ] },
 
   // Attendance Policy Routes
   { path: ROUTES.ATTENDANCE.POLICIES, element: AllAttendancePoliciesPage, permissions: [PERMISSIONS.ATTENDANCE.MANAGE] },
@@ -238,6 +243,7 @@ export const privateRouteConfig = [
   { path: ROUTES.MACHINERY.ALLOCATION_DETAILS, element: AllocationDetailsPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
   { path: ROUTES.MACHINERY.OVERSIGHT, element: FleetOversightPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
   { path: ROUTES.MACHINERY.SCHEDULE_WEEK, element: WeeklyScheduleGridPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
+  { path: ROUTES.MACHINERY.BOOKING_SETTINGS, element: MachineryBookingSettingsPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL] },
   { path: ROUTES.MACHINERY.OPERATORS, element: MachineryOperatorsPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
   { path: ROUTES.MACHINERY.OPERATOR_DETAILS, element: MachineryOperatorDetailsPage, permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL, PERMISSIONS.MACHINERY.MACHINE_READ] },
 

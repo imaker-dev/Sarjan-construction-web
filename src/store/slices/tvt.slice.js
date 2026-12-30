@@ -274,7 +274,7 @@ const tvtSlice = createSlice({
       .addCase(listTvtSchedules.rejected, (state, action) => {
         state.isListingSchedules = false;
         toast.error(
-          extractApiError(action.payload, "Failed to load TVT schedules"),
+          extractApiError(action.payload, "Failed to load TBT schedules"),
         );
       })
 
@@ -283,12 +283,12 @@ const tvtSlice = createSlice({
       })
       .addCase(createTvtSchedule.fulfilled, (state) => {
         state.isSavingSchedule = false;
-        toast.success("Recurring TVT schedule created.");
+        toast.success("Recurring TBT schedule created.");
       })
       .addCase(createTvtSchedule.rejected, (state, action) => {
         state.isSavingSchedule = false;
         toast.error(
-          extractApiError(action.payload, "Failed to create TVT schedule"),
+          extractApiError(action.payload, "Failed to create TBT schedule"),
         );
       })
 
@@ -297,12 +297,12 @@ const tvtSlice = createSlice({
       })
       .addCase(updateTvtSchedule.fulfilled, (state) => {
         state.isSavingSchedule = false;
-        toast.success("TVT schedule updated.");
+        toast.success("TBT schedule updated.");
       })
       .addCase(updateTvtSchedule.rejected, (state, action) => {
         state.isSavingSchedule = false;
         toast.error(
-          extractApiError(action.payload, "Failed to update TVT schedule"),
+          extractApiError(action.payload, "Failed to update TBT schedule"),
         );
       })
 
@@ -330,7 +330,7 @@ const tvtSlice = createSlice({
       .addCase(listTvtSessions.rejected, (state, action) => {
         state.isListingSessions = false;
         toast.error(
-          extractApiError(action.payload, "Failed to load TVT sessions"),
+          extractApiError(action.payload, "Failed to load TBT sessions"),
         );
       })
 
@@ -344,7 +344,7 @@ const tvtSlice = createSlice({
       .addCase(getTvtSessionDetails.rejected, (state, action) => {
         state.isFetchingSessionDetails = false;
         toast.error(
-          extractApiError(action.payload, "Failed to load TVT session details"),
+          extractApiError(action.payload, "Failed to load TBT session details"),
         );
       })
 
@@ -353,12 +353,12 @@ const tvtSlice = createSlice({
       })
       .addCase(createTvtScheduledSession.fulfilled, (state) => {
         state.isSavingSession = false;
-        toast.success("TVT session scheduled.");
+        toast.success("TBT session scheduled.");
       })
       .addCase(createTvtScheduledSession.rejected, (state, action) => {
         state.isSavingSession = false;
         toast.error(
-          extractApiError(action.payload, "Failed to schedule TVT session"),
+          extractApiError(action.payload, "Failed to schedule TBT session"),
         );
       })
 
@@ -367,12 +367,12 @@ const tvtSlice = createSlice({
       })
       .addCase(updateTvtScheduledSession.fulfilled, (state) => {
         state.isSavingSession = false;
-        toast.success("TVT session updated.");
+        toast.success("TBT session updated.");
       })
       .addCase(updateTvtScheduledSession.rejected, (state, action) => {
         state.isSavingSession = false;
         toast.error(
-          extractApiError(action.payload, "Failed to update TVT session"),
+          extractApiError(action.payload, "Failed to update TBT session"),
         );
       })
 
@@ -381,12 +381,12 @@ const tvtSlice = createSlice({
       })
       .addCase(cancelTvtScheduledSession.fulfilled, (state) => {
         state.isTransitioningSession = false;
-        toast.success("TVT session cancelled.");
+        toast.success("TBT session cancelled.");
       })
       .addCase(cancelTvtScheduledSession.rejected, (state, action) => {
         state.isTransitioningSession = false;
         toast.error(
-          extractApiError(action.payload, "Failed to cancel TVT session"),
+          extractApiError(action.payload, "Failed to cancel TBT session"),
         );
       })
 
@@ -395,12 +395,12 @@ const tvtSlice = createSlice({
       })
       .addCase(startTvtScheduledSession.fulfilled, (state) => {
         state.isTransitioningSession = false;
-        toast.success("TVT session started (OPEN).");
+        toast.success("TBT session started (OPEN).");
       })
       .addCase(startTvtScheduledSession.rejected, (state, action) => {
         state.isTransitioningSession = false;
         toast.error(
-          extractApiError(action.payload, "Failed to start TVT session"),
+          extractApiError(action.payload, "Failed to start TBT session"),
         );
       })
 
@@ -409,12 +409,12 @@ const tvtSlice = createSlice({
       })
       .addCase(closeTvtScheduledSession.fulfilled, (state) => {
         state.isTransitioningSession = false;
-        toast.success("TVT session closed.");
+        toast.success("TBT session closed.");
       })
       .addCase(closeTvtScheduledSession.rejected, (state, action) => {
         state.isTransitioningSession = false;
         toast.error(
-          extractApiError(action.payload, "Failed to close TVT session"),
+          extractApiError(action.payload, "Failed to close TBT session"),
         );
       })
 
@@ -538,7 +538,7 @@ const tvtSlice = createSlice({
       .addCase(exportTvtSession.rejected, (state, action) => {
         state.isExportingSession = false;
         toast.error(
-          extractApiError(action.payload, "Failed to export TVT session"),
+          extractApiError(action.payload, "Failed to export TBT session"),
         );
       });
   },

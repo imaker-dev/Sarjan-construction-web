@@ -201,7 +201,7 @@ export default function RowActionsMenu({ row, actions, label = "Row actions" }) 
                       close();
                       onClick?.(row);
                     }}
-                    className={`group flex w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-left text-[13.5px] transition-colors focus:outline-none disabled:cursor-not-allowed disabled:opacity-40 ${danger
+                    className={`group flex w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-left text-[13.5px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed disabled:opacity-40 ${danger
                       ? "text-rose-500 hover:bg-rose-50 focus-visible:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10 dark:focus-visible:bg-rose-500/10"
                       : "text-slate-700 hover:bg-slate-50 focus-visible:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/40 dark:focus-visible:bg-slate-700/40"
                       }`}

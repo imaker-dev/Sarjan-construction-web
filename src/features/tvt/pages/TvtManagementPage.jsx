@@ -48,7 +48,7 @@ export default function TvtManagementPage() {
   return (
     <div className="space-y-5 pb-10">
       <PageHeaderBanner
-        title="Safety Toolbox Talks (TVT)"
+        title="Safety Toolbox Talks (TBT)"
         description="Run daily safety briefings, track worker attendance by QR or checklist, and automate reminders."
       />
 
@@ -82,7 +82,7 @@ export default function TvtManagementPage() {
       <SlidingTabs
         variant="pill"
         size="sm"
-        ariaLabel="TVT management sections"
+        ariaLabel="TBT management sections"
         value={activeTab}
         onChange={setActiveTab}
         tabs={[

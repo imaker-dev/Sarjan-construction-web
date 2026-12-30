@@ -160,3 +160,18 @@ export const formatDateForInput = (dateString) => {
 
 // ---------- TODAY ISO DATE ----------
 export const getTodayIsoDate = () => new Date().toISOString().split("T")[0];
+
+// ---------- DATETIME-LOCAL ALIAS ----------
+export const toDateTimeLocal = formatDateForInput;
+
+// ---------- MONTH HELPERS (YYYY-MM) ----------
+export const getCurrentMonth = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+};
+
+export const shiftMonth = (monthStr, delta) => {
+  const [y, m] = String(monthStr || getCurrentMonth()).split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}`;
+};

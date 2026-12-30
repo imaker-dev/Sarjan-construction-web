@@ -32,6 +32,14 @@ export default false
       },
 
       // ------------------------------------
+      // Employee Membership APIs
+      // ------------------------------------
+
+      getEmployeeMembershipsApi: (id) => {
+        return Api.get(`/employees/${id}/memberships`);
+      },
+
+      // ------------------------------------
       // Employee Role Assignment APIs
       // ------------------------------------
 

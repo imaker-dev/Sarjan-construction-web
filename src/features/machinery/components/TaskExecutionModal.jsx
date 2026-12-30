@@ -2,13 +2,13 @@ import { useMemo, useState } from "react";
 import {
   IconAlertTriangle,
   IconDeviceFloppy,
-  IconPhoto,
   IconPlus,
   IconSend,
   IconTrash,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import ModalBasic from "@components/ui/ModalBasic";
+import DragDropUploader from "@components/fields/DragDropUploader";
 import StatusBadge from "@components/ui/StatusBadge";
 import { InputField } from "@components/fields/InputField";
 import { SelectField } from "@components/fields/SelectField";
@@ -378,21 +378,19 @@ function TaskExecutionForm({ report, resolvedItems, onClose, onCompleted }) {
                           )
                         }
                       />
-                      <div className="flex items-center gap-2">
-                        <label className="btn btn-outline btn-xs cursor-pointer inline-flex items-center gap-1 focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-1">
-                          <IconPhoto size={13} />
-                          <span>{uploadingKey === it.key ? "Uploading..." : "Add Photo"}</span>
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp,image/avif"
-                            className="sr-only"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) handlePhotoUpload(it.key, file);
-                              e.target.value = "";
-                            }}
-                          />
-                        </label>
+                      <div className="space-y-1.5">
+                        <DragDropUploader
+                          value={[]}
+                          onChange={(files) => {
+                            const file = files?.[0];
+                            if (file) handlePhotoUpload(it.key, file);
+                          }}
+                          accept="image/jpeg,image/png,image/webp,image/avif"
+                          size="sm"
+                          title={uploadingKey === it.key ? "Uploading..." : "Drop photo or click to browse"}
+                          description="JPG, PNG, WebP, or AVIF"
+                          disabled={uploadingKey === it.key}
+                        />
                         {cur.photoDocumentIds?.length > 0 && (
                           <StatusBadge
                             label={`${cur.photoDocumentIds.length} photo(s)`}
@@ -432,7 +430,7 @@ function TaskExecutionForm({ report, resolvedItems, onClose, onCompleted }) {
             {damages.map((d, idx) => (
               <div
                 key={idx}
-                className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 dark:border-slate-700/60 p-3 sm:grid-cols-2 lg:grid-cols-4 items-end"
+                className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 dark:border-slate-700/60 p-3 sm:grid-cols-2 items-end"
               >
                 <SelectField
                   label="Severity"

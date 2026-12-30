@@ -277,7 +277,7 @@ const PlaceSearch = ({ regionCodes, onPlaceSelect }) => {
           onKeyDown={handleKeyDown}
           placeholder="Search for an address or place"
           autoComplete="off"
-          className="h-11 min-w-0 flex-1 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400 dark:text-slate-100"
+          className="h-11 min-w-0 flex-1 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400 focus-visible:ring-0 dark:text-slate-100"
         />
 
         {loading ? (

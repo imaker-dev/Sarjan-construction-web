@@ -157,6 +157,7 @@ export const ROUTES = {
   // =========================
   ATTENDANCE: {
     ROOT: "/attendance",
+    MONTHLY_REPORT: "/attendance/monthly-report",
     POLICIES: "/policies",
     POLICY_DETAILS: "/policies/policy",
     CREATE_POLICY: "/policies/create",
@@ -244,6 +245,7 @@ export const ROUTES = {
     ALLOCATION_DETAILS: "/machinery/allocations/:id",
     OVERSIGHT: "/machinery/oversight",
     SCHEDULE_WEEK: "/machinery/schedule-week",
+    BOOKING_SETTINGS: "/machinery/booking-settings",
     OPERATORS: "/machinery-operators",
     OPERATOR_DETAILS: "/machinery-operators/:employeeId",
     FUEL_STORAGES: "/machinery/fuel/storages",

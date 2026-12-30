@@ -996,10 +996,10 @@ const CreateAttendancePolicyPage = () => {
                   </div>
                 </FormSection>
 
-                {/* TVT Verification */}
+                {/* TBT Verification */}
                 <FormSection
-                  title="TVT Verification"
-                  description="Configure TVT verification requirements for employee attendance."
+                  title="TBT Verification"
+                  description="Configure TBT verification requirements for employee attendance."
                   icon={IconShieldCheck}
                   defaultOpen
                 >
@@ -1015,7 +1015,7 @@ const CreateAttendancePolicyPage = () => {
                       />
 
                       <span className="text-sm font-medium leading-5 text-foreground">
-                        Require employees to complete TVT verification before
+                        Require employees to complete TBT verification before
                         their attendance is recorded.
                       </span>
                     </label>

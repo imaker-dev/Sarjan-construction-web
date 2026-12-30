@@ -17,8 +17,8 @@ export default function DailyReportNotesTab({ report }) {
       fullWidth: false,
     },
     {
-      title: "Safety Notes & Toolbox Talk (TVT)",
-      content: report.safetyNotes || "No safety or TVT notes recorded.",
+      title: "Safety Notes & Toolbox Talk (TBT)",
+      content: report.safetyNotes || "No safety or TBT notes recorded.",
       icon: IconShieldCheck,
       fullWidth: true,
     },

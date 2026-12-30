@@ -1,11 +1,13 @@
-import React from "react";
+import { useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { toast } from "sonner";
 import ModalBasic from "@components/ui/ModalBasic";
+import DragDropUploader from "@components/fields/DragDropUploader";
 import { InputField } from "@components/fields/InputField";
 import { SelectField } from "@components/fields/SelectField";
 import { TextareaField } from "@components/fields/TextareaField";
+import walletApi from "@store/api/wallet.api";
 import {
   formatInr,
   formikFieldProps,
@@ -23,15 +25,51 @@ export function CreateSiteWalletModal({
   isSubmitting,
 }) {
   const formik = useFormik({
-    initialValues: { siteId: "" },
+    initialValues: {
+      siteId: "",
+      initialAmount: "",
+      paymentMode: "CASH",
+      referenceNo: "",
+      remarks: "",
+    },
     validationSchema: Yup.object({
       siteId: Yup.string().required("Please select a site"),
+      initialAmount: Yup.string()
+        .trim()
+        .test(
+          "valid-opening-amount",
+          "Enter a non-negative amount with at most 2 decimals",
+          (val) => {
+            if (!val) return true;
+            return /^\d{1,16}(\.\d{1,2})?$/.test(val);
+          },
+        ),
+      paymentMode: Yup.string().max(40),
+      referenceNo: Yup.string().max(120, "Max 120 characters"),
+      remarks: Yup.string().max(500, "Max 500 characters"),
     }),
     onSubmit: async (values, { resetForm }) => {
-      await onSubmit(values.siteId);
+      const amountStr = values.initialAmount.trim();
+      const hasOpening = amountStr !== "" && Number(amountStr) > 0;
+      const payload = hasOpening
+        ? {
+            initialAmount: amountStr,
+            paymentMode: values.paymentMode || "CASH",
+            ...(values.referenceNo.trim() ? { referenceNo: values.referenceNo.trim() } : {}),
+            ...(values.remarks.trim() ? { remarks: values.remarks.trim() } : {}),
+            idempotencyKey: newIdempotencyKey("wallet-open"),
+          }
+        : {};
+      await onSubmit(values.siteId, payload);
       resetForm();
     },
   });
+
+  const amountNum = Number(formik.values.initialAmount || 0);
+  const hasOpeningAmount =
+    formik.values.initialAmount.trim() !== "" &&
+    Number.isFinite(amountNum) &&
+    amountNum > 0;
 
   return (
     <ModalBasic
@@ -39,12 +77,12 @@ export function CreateSiteWalletModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Create Site Wallet"
-      size="md"
+      size="lg"
     >
       <form onSubmit={formik.handleSubmit} className="p-6 space-y-4">
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Provisions a new INR petty-cash wallet for the selected site with an
-          initial balance of ₹ 0.00.
+          Provisions a new INR petty-cash wallet for the selected site. You can
+          optionally post an opening cash balance directly into the wallet ledger.
         </p>
 
         <SelectField
@@ -57,6 +95,48 @@ export function CreateSiteWalletModal({
             label: s.code ? `${s.name} (${s.code})` : s.name,
           }))}
         />
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <InputField
+            label="Initial Cash Amount (₹)"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="0.00 (optional)"
+            {...formikFieldProps(formik, "initialAmount")}
+            helperText="Leave empty or 0 to start with ₹ 0.00"
+          />
+
+          <SelectField
+            label="Payment Mode"
+            {...formikFieldProps(formik, "paymentMode")}
+            options={[
+              { value: "CASH", label: "Cash (Default)" },
+              { value: "BANK_TRANSFER", label: "Bank Transfer" },
+              { value: "CHEQUE", label: "Cheque" },
+              { value: "UPI", label: "UPI" },
+            ]}
+          />
+        </div>
+
+        {hasOpeningAmount && (
+          <div className="space-y-4 rounded-xl bg-slate-50/70 p-4 dark:bg-slate-800/35">
+            <InputField
+              label="Reference No. (Optional)"
+              placeholder="Voucher / receipt / UTR number"
+              maxLength={120}
+              {...formikFieldProps(formik, "referenceNo")}
+            />
+
+            <TextareaField
+              label="Remarks / Notes (Optional)"
+              rows={2}
+              placeholder="e.g. Initial site petty cash handed over"
+              maxLength={500}
+              {...formikFieldProps(formik, "remarks")}
+            />
+          </div>
+        )}
 
         <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/60">
           <button
@@ -71,7 +151,11 @@ export function CreateSiteWalletModal({
             disabled={isSubmitting}
             className="btn btn-primary btn-sm"
           >
-            {isSubmitting ? "Creating..." : "Create Wallet"}
+            {isSubmitting
+              ? "Creating..."
+              : hasOpeningAmount
+              ? `Create & Credit ${formatInr(amountNum)}`
+              : "Create Wallet"}
           </button>
         </div>
       </form>
@@ -241,6 +325,7 @@ export function DecideFundingModal({
               decisionPayload: {
                 approvedAmount: Number(values.approvedAmount).toFixed(2),
               },
+              ...(values.reason.trim() ? { reason: values.reason.trim() } : {}),
             }
           : {
               action: values.action,
@@ -283,12 +368,21 @@ export function DecideFundingModal({
         </div>
 
         {formik.values.action === "APPROVE" ? (
-          <InputField
-            label="Approved Amount (INR)"
-            {...formikFieldProps(formik, "approvedAmount")}
-            type="number"
-            required
-          />
+          <>
+            <InputField
+              label="Approved Amount (INR)"
+              {...formikFieldProps(formik, "approvedAmount")}
+              type="number"
+              required
+            />
+            <TextareaField
+              label="Notes (Optional)"
+              {...formikFieldProps(formik, "reason")}
+              rows={3}
+              placeholder="Add approval notes or remarks..."
+              maxLength={500}
+            />
+          </>
         ) : (
           <TextareaField
             label="Reason"
@@ -334,6 +428,9 @@ export function RecordTransferModal({
   onSubmit,
   isSubmitting,
 }) {
+  const [evidenceFile, setEvidenceFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+
   const remaining = Math.max(
     0,
     Number(request?.approvedAmount || 0) - Number(request?.confirmedAmount || 0)
@@ -342,37 +439,93 @@ export function RecordTransferModal({
   const formik = useFormik({
     enableReinitialize: true,
     initialValues: {
+      paymentMode: "CASH",
       amount: remaining ? remaining.toFixed(2) : "",
       reference: "",
       transferredAt: new Date().toISOString().slice(0, 16),
     },
     validationSchema: Yup.object({
+      paymentMode: Yup.string()
+        .oneOf(["CASH", "BANK_TRANSFER", "UPI", "CHEQUE"])
+        .required(),
       amount: Yup.number()
         .typeError("Enter a valid amount")
         .positive("Amount must be greater than 0")
         .required("Transfer amount is required"),
-      reference: Yup.string().trim().required("UTR / bank reference is required"),
+      reference: Yup.string().trim().required("Reference number is required"),
       transferredAt: Yup.string().required("Transfer date/time is required"),
     }),
     onSubmit: async (values) => {
+      const mode = values.paymentMode || "CASH";
+      const isCash = mode === "CASH";
+      let evidenceDocumentId = undefined;
+
+      if (evidenceFile) {
+        const siteId = request?.siteId || request?.wallet?.siteId;
+        if (!siteId) {
+          toast.error("Cannot upload proof: missing site ID on this request.");
+          return;
+        }
+        setUploading(true);
+        try {
+          const formData = new FormData();
+          formData.append("file", evidenceFile);
+          formData.append("documentType", "OTHER");
+          formData.append(
+            "title",
+            isCash
+              ? `Cash Transfer Voucher (${values.reference.trim()})`
+              : `Payment Screenshot (${mode} - ${values.reference.trim()})`
+          );
+          const upRes = await walletApi.uploadSiteDocumentApi({ siteId, formData });
+          evidenceDocumentId = upRes?.data?.documentId || upRes?.data?.id;
+          if (!evidenceDocumentId) {
+            toast.error("File upload did not return a documentId.");
+            return;
+          }
+        } catch (err) {
+          toast.error(err?.message || "Failed to upload attachment.");
+          return;
+        } finally {
+          setUploading(false);
+        }
+      }
+
       await onSubmit({
         requestId: request.id,
         values: {
           amount: Number(values.amount).toFixed(2),
           reference: values.reference.trim(),
+          paymentMode: mode,
+          ...(evidenceDocumentId ? { evidenceDocumentId } : {}),
           transferredAt: new Date(values.transferredAt).toISOString(),
           idempotencyKey: newIdempotencyKey("fm-tr"),
         },
       });
+      setEvidenceFile(null);
     },
   });
+
+  const mode = formik.values.paymentMode || "CASH";
+  const isCash = mode === "CASH";
+  const refMeta =
+    mode === "CASH"
+      ? { label: "Voucher / Receipt Reference", placeholder: "e.g. CV-2026-001" }
+      : mode === "UPI"
+      ? { label: "UPI Transaction ID", placeholder: "e.g. 436512345678" }
+      : mode === "CHEQUE"
+      ? { label: "Cheque Number", placeholder: "e.g. CHQ-001234" }
+      : { label: "UTR / Bank Reference", placeholder: "e.g. UTR-NEFT-88214" };
 
   return (
     <ModalBasic
       id="record-transfer-modal"
       isOpen={isOpen}
-      onClose={onClose}
-      title="Record Bank Transfer"
+      onClose={() => {
+        setEvidenceFile(null);
+        onClose();
+      }}
+      title={isCash ? "Record Cash Transfer" : `Record ${mode === "UPI" ? "UPI" : mode === "CHEQUE" ? "Cheque" : "Bank"} Transfer`}
       size="md"
     >
       <form onSubmit={formik.handleSubmit} className="p-6 space-y-4">
@@ -380,6 +533,18 @@ export function RecordTransferModal({
           Recording a transfer does not credit the site wallet yet. The wallet
           is credited only when the requesting PI confirms physical receipt.
         </p>
+
+        <SelectField
+          label="Payment Mode"
+          {...formikFieldProps(formik, "paymentMode")}
+          required
+          options={[
+            { value: "CASH", label: "Cash (Default)" },
+            { value: "BANK_TRANSFER", label: "Bank Transfer" },
+            { value: "UPI", label: "UPI" },
+            { value: "CHEQUE", label: "Cheque" },
+          ]}
+        />
 
         <InputField
           label="Transfer Amount (INR)"
@@ -389,10 +554,10 @@ export function RecordTransferModal({
         />
 
         <InputField
-          label="UTR / Bank Reference"
+          label={refMeta.label}
           {...formikFieldProps(formik, "reference")}
           required
-          placeholder="e.g. UTR-NEFT-88214"
+          placeholder={refMeta.placeholder}
         />
 
         <InputField
@@ -402,20 +567,48 @@ export function RecordTransferModal({
           required
         />
 
+        {/* Conditional Proof Upload: Voucher for Cash, Screenshot for Bank/UPI/Cheque */}
+        <div className="space-y-1.5">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+            {isCash ? "Upload Cash Voucher" : "Upload Payment Screenshot"}
+            <span className="ml-1 font-normal text-slate-400">(PDF / JPG / PNG)</span>
+          </label>
+          <DragDropUploader
+            value={evidenceFile ? [evidenceFile] : []}
+            onChange={(files) => setEvidenceFile(files[0] || null)}
+            accept="application/pdf,image/jpeg,image/png,image/webp"
+            size="sm"
+            title={isCash ? "Drop cash voucher or click to browse" : "Drop payment screenshot or click to browse"}
+            description={
+              isCash
+                ? "Attach signed cash voucher copy"
+                : "Attach bank/UPI payment confirmation screenshot"
+            }
+            disabled={uploading || isSubmitting}
+          />
+        </div>
+
         <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/60">
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              setEvidenceFile(null);
+              onClose();
+            }}
             className="btn btn-secondary btn-sm"
           >
             Cancel
           </button>
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || uploading}
             className="btn btn-primary btn-sm"
           >
-            {isSubmitting ? "Recording..." : "Record Transfer"}
+            {uploading
+              ? "Uploading..."
+              : isSubmitting
+              ? "Recording..."
+              : "Record Transfer"}
           </button>
         </div>
       </form>

@@ -254,12 +254,12 @@ const AttendancePolicyDetailsPage = () => {
                   enabled={policy.allowBiometric}
                 />
                 <FlagRow
-                  label="TVT gate required"
+                  label="TBT gate required"
                   enabled={policy.requireTvtGate}
                 />
                 {policy.requireTvtGate && (
                   <DetailRow
-                    label="TVT gate action"
+                    label="TBT gate action"
                     value={formatEnum(policy.tvtGateAction)}
                   />
                 )}

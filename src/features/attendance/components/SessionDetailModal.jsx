@@ -128,9 +128,9 @@ export default function SessionDetailModal({
       isOpen={isOpen}
       onClose={onClose}
       title={formattedDate}
-      size="lg"
+      size="xl"
     >
-      <div className="space-y-4">
+      <div className="space-y-4 p-5 sm:p-6">
         {loading ? (
           <div className="py-10 text-center text-sm text-slate-400">
             Loading session details...
@@ -171,7 +171,7 @@ export default function SessionDetailModal({
             ) : (
               <>
                 {/* Punches & Units Summary */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <StatCard
                     color="emerald"
                     icon={IconClock}
@@ -280,36 +280,62 @@ export default function SessionDetailModal({
                 )}
 
                 {/* Breaks */}
-                {breaks.length > 0 && (
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-2">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                      <IconCoffee size={15} className="text-amber-500" />
-                      <span>Breaks ({breaks.length})</span>
+                {breaks.length > 0 && (() => {
+                  const totalBreakMins = breaks.reduce((acc, b) => {
+                    const stored = Number(b.durationMins ?? 0);
+                    if (stored > 0) return acc + stored;
+                    if (b.startedAt && b.endedAt) {
+                      return (
+                        acc +
+                        Math.max(
+                          0,
+                          Math.round(
+                            (new Date(b.endedAt).getTime() - new Date(b.startedAt).getTime()) /
+                              60000
+                          )
+                        )
+                      );
+                    }
+                    return acc;
+                  }, 0);
+                  return (
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                        <span className="inline-flex items-center gap-1.5">
+                          <IconCoffee size={15} className="text-amber-500" />
+                          <span>
+                            Breaks ({breaks.length})
+                          </span>
+                        </span>
+                        <span className="text-[11px] font-semibold text-amber-600 tabular-nums dark:text-amber-400">
+                          Total: {totalBreakMins} min
+                        </span>
+                      </div>
+                      <div className="divide-y divide-slate-100 dark:divide-slate-700/60">
+                        {breaks.map((b, idx) => {
+                          const start = b.startedAt ? new Date(b.startedAt) : null;
+                          const end = b.endedAt ? new Date(b.endedAt) : null;
+                          const dur =
+                            start && end ? durFmt(end.getTime() - start.getTime()) : "Open";
+                          return (
+                            <div
+                              key={b.id || idx}
+                              className="py-1.5 flex items-center justify-between text-xs"
+                            >
+                              <span className="font-medium text-slate-700 dark:text-slate-200">
+                                {breakLabel(b.type || b.breakType)}
+                              </span>
+                              <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                                {start ? timeFmt(start) : "—"} –{" "}
+                                {end ? timeFmt(end) : "Active"} ({dur})
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <div className="divide-y divide-slate-100 dark:divide-slate-700/60">
-                      {breaks.map((b, idx) => {
-                        const start = b.startedAt ? new Date(b.startedAt) : null;
-                        const end = b.endedAt ? new Date(b.endedAt) : null;
-                        const dur =
-                          start && end ? durFmt(end.getTime() - start.getTime()) : "Open";
-                        return (
-                          <div
-                            key={b.id || idx}
-                            className="py-1.5 flex items-center justify-between text-xs"
-                          >
-                            <span className="font-medium text-slate-700 dark:text-slate-200">
-                              {breakLabel(b.type || b.breakType)}
-                            </span>
-                            <span className="text-slate-500 dark:text-slate-400 tabular-nums">
-                              {start ? timeFmt(start) : "—"} –{" "}
-                              {end ? timeFmt(end) : "Active"} ({dur})
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {/* Regularization Audit Trail (audit trail only, never an on-row badge) */}
                 {(session.regularized || regularizations.length > 0) && (

@@ -1,4 +1,6 @@
-﻿import { NavLink } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { NavLink } from "react-router-dom";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import useSlidingIndicator from "@hooks/useSlidingIndicator";
 
 /**
@@ -31,6 +33,58 @@ export default function SlidingTabs({
   const currentValue = value !== undefined ? value : activeTab;
   const isVertical = variant === "vertical";
   const isPill = variant === "pill" || isVertical;
+  const scrollRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScrollState = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el || isVertical) {
+      setCanScrollLeft(false);
+      setCanScrollRight(false);
+      return;
+    }
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    setCanScrollLeft(el.scrollLeft > 2);
+    setCanScrollRight(maxScroll > 2 && el.scrollLeft < maxScroll - 2);
+  }, [isVertical]);
+
+  useEffect(() => {
+    if (isVertical) return undefined;
+    const el = scrollRef.current;
+    if (!el) return undefined;
+
+    const rafId = requestAnimationFrame(updateScrollState);
+    el.addEventListener("scroll", updateScrollState, { passive: true });
+    window.addEventListener("resize", updateScrollState);
+
+    let ro;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(updateScrollState);
+      ro.observe(el);
+      if (el.firstElementChild) ro.observe(el.firstElementChild);
+    }
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      el.removeEventListener("scroll", updateScrollState);
+      window.removeEventListener("resize", updateScrollState);
+      if (ro) ro.disconnect();
+    };
+  }, [isVertical, tabs.length, currentValue, updateScrollState]);
+
+  const handleScrollBy = (direction) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const distance = Math.max(180, Math.round(el.clientWidth * 0.65));
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({
+      left: direction * distance,
+      behavior: prefersReduced ? "auto" : "smooth",
+    });
+  };
 
   const { containerRef, indicatorRef } = useSlidingIndicator({
     activeKey: `${currentValue ?? ""}:${tabs.length}`,
@@ -54,14 +108,6 @@ export default function SlidingTabs({
       ? "px-3.5 py-2 text-[13px]"
       : "px-3.5 py-2.5 text-[13px]";
 
-  const wrapperClasses = isVertical
-    ? className
-    : `overflow-x-auto no-scrollbar ${
-        variant === "underline" && showBottomBorder
-          ? "border-b border-slate-200 dark:border-slate-700/70"
-          : ""
-      } ${scrollWrapperClassName} ${className}`;
-
   const containerClasses = isVertical
     ? `relative flex flex-col gap-0.5 ${navClassName}`
     : isPill
@@ -79,8 +125,21 @@ export default function SlidingTabs({
       ? "bg-primary-50 dark:bg-primary-500/15 rounded-lg"
       : "bg-primary-500 rounded-lg";
 
-  return (
-    <div className={wrapperClasses}>
+  const showArrows = !isVertical && (canScrollLeft || canScrollRight);
+
+  const tabListNode = (
+    <div
+      ref={scrollRef}
+      className={
+        isVertical
+          ? className
+          : `overflow-x-auto no-scrollbar ${
+              variant === "underline" && showBottomBorder && !showArrows
+                ? "border-b border-slate-200 dark:border-slate-700/70"
+                : ""
+            } ${scrollWrapperClassName} ${!showArrows ? className : ""}`
+      }
+    >
       <div
         ref={containerRef}
         role="tablist"
@@ -180,6 +239,50 @@ export default function SlidingTabs({
           );
         })}
       </div>
+    </div>
+  );
+
+  if (isVertical || !showArrows) {
+    return tabListNode;
+  }
+
+  return (
+    <div
+      className={`relative flex items-center ${
+        variant === "underline" && showBottomBorder
+          ? "border-b border-slate-200 dark:border-slate-700/70"
+          : ""
+      } ${className}`}
+    >
+      {canScrollLeft && (
+        <div className="absolute left-0 top-0 bottom-0 z-20 flex items-center bg-gradient-to-r from-white via-white/95 to-transparent pr-5 dark:from-[#0B1120] dark:via-[#0B1120]/95">
+          <button
+            type="button"
+            onClick={() => handleScrollBy(-1)}
+            aria-label="Scroll tabs left"
+            title="More tabs to the left"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-xs transition-colors hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 dark:border-slate-700 dark:bg-[#1C2536] dark:text-slate-300 dark:hover:border-primary-500/50 dark:hover:bg-primary-500/15 dark:hover:text-primary-300"
+          >
+            <ChevronLeft size={15} />
+          </button>
+        </div>
+      )}
+
+      <div className="min-w-0 flex-1">{tabListNode}</div>
+
+      {canScrollRight && (
+        <div className="absolute right-0 top-0 bottom-0 z-20 flex items-center bg-gradient-to-l from-white via-white/95 to-transparent pl-5 dark:from-[#0B1120] dark:via-[#0B1120]/95">
+          <button
+            type="button"
+            onClick={() => handleScrollBy(1)}
+            aria-label="Scroll tabs right"
+            title="More tabs to the right"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-xs transition-colors hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 dark:border-slate-700 dark:bg-[#1C2536] dark:text-slate-300 dark:hover:border-primary-500/50 dark:hover:bg-primary-500/15 dark:hover:text-primary-300"
+          >
+            <ChevronRight size={15} />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

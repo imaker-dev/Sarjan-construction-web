@@ -466,7 +466,7 @@ export default function FinanceWalletsPage() {
               { value: "wallets", label: "Site Wallets" },
               {
                 value: "queue",
-                label: "Funding Queue",
+                label: "Approve & Pay",
                 badge:
                   queueList.filter((r) =>
                     ["SUBMITTED", "APPROVED", "PARTIALLY_FUNDED"].includes(r.status)
@@ -628,9 +628,16 @@ export default function FinanceWalletsPage() {
         onClose={() => setCreateWalletOpen(false)}
         sitesList={sitesList}
         isSubmitting={isSubmitting}
-        onSubmit={async (siteId) => {
-          await dispatch(createSiteWallet({ siteId })).unwrap();
-          toast.success("Site wallet ready");
+        onSubmit={async (siteId, values = {}) => {
+          const res = await dispatch(createSiteWallet({ siteId, values })).unwrap();
+          const opening = Number(values?.initialAmount || 0);
+          if (res?.replayed) {
+            toast.info("Site wallet already exists");
+          } else if (opening > 0) {
+            toast.success(`Site wallet created with opening balance ${formatInr(opening)}`);
+          } else {
+            toast.success("Site wallet ready");
+          }
           setCreateWalletOpen(false);
           loadAll();
         }}

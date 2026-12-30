@@ -125,6 +125,12 @@ const machineryBookingApi = {
     Api.get(`/machinery-operators/${employeeId}/work-history`, { params }),
   getOperatorWorkSummaryApi: (employeeId, params = {}) =>
     Api.get(`/machinery-operators/${employeeId}/work-summary`, { params }),
+
+  // ------------------------------------------------------------------
+  // Booking Settings (Work Evidence Rollout & Booking Rules)
+  // ------------------------------------------------------------------
+  getBookingSettingsApi: () => Api.get("/machinery/booking-settings"),
+  updateBookingSettingsApi: (values) => Api.put("/machinery/booking-settings", values),
 };
 
 export default machineryBookingApi;

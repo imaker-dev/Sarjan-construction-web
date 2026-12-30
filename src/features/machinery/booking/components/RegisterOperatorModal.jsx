@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { IconPlus, IconTrash, IconUpload, IconUserPlus } from "@tabler/icons-react";
+import { IconPlus, IconTrash, IconUserPlus } from "@tabler/icons-react";
 import { toast } from "sonner";
 import ModalBasic from "@components/ui/ModalBasic";
+import DragDropUploader from "@components/fields/DragDropUploader";
 import { InputField } from "@components/fields/InputField";
 import { SelectField } from "@components/fields/SelectField";
 import { TextareaField } from "@components/fields/TextareaField";
@@ -179,8 +180,7 @@ export default function RegisterOperatorModal({ isOpen, onClose, onRegistered })
     setExistingNotes("");
   };
 
-  const handlePhotoUpload = async (e) => {
-    const file = e.target.files?.[0];
+  const handlePhotoUpload = async (file) => {
     if (!file) return;
     setUploading(true);
     try {
@@ -192,12 +192,10 @@ export default function RegisterOperatorModal({ isOpen, onClose, onRegistered })
       toast.error(formatBookingErrorMessage(err, "Failed to upload photo"));
     } finally {
       setUploading(false);
-      e.target.value = "";
     }
   };
 
-  const handleDocUpload = async (e, idx) => {
-    const file = e.target.files?.[0];
+  const handleDocUpload = async (file, idx) => {
     if (!file) return;
     setUploading(true);
     try {
@@ -213,7 +211,6 @@ export default function RegisterOperatorModal({ isOpen, onClose, onRegistered })
       toast.error(formatBookingErrorMessage(err, "Failed to upload document"));
     } finally {
       setUploading(false);
-      e.target.value = "";
     }
   };
 
@@ -626,20 +623,20 @@ export default function RegisterOperatorModal({ isOpen, onClose, onRegistered })
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="btn btn-outline btn-xs inline-flex cursor-pointer items-center gap-1.5">
-                  <IconUpload size={13} />
-                  <span>
-                    {profilePhoto ? `Photo: ${profilePhoto.fileName}` : "Upload Profile Photo"}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handlePhotoUpload}
-                    className="hidden"
-                    disabled={uploading}
-                  />
-                </label>
+              <div className="space-y-2">
+                <DragDropUploader
+                  value={[]}
+                  onChange={(files) => handlePhotoUpload(files?.[0])}
+                  accept="image/jpeg,image/png,image/webp"
+                  size="sm"
+                  title={
+                    profilePhoto
+                      ? `Uploaded: ${profilePhoto.fileName} (click to replace)`
+                      : "Drop profile photo or click to browse"
+                  }
+                  description="JPG, PNG, or WebP"
+                  disabled={uploading}
+                />
                 {profilePhoto && (
                   <button
                     type="button"
@@ -715,20 +712,18 @@ export default function RegisterOperatorModal({ isOpen, onClose, onRegistered })
                       )
                     }
                   />
-                  <div className="flex items-end justify-between gap-2">
-                    <label className="btn btn-outline btn-xs inline-flex cursor-pointer items-center gap-1.5 truncate">
-                      <IconUpload size={13} />
-                      <span className="truncate">
-                        {d.fileName || "Upload File"}
-                      </span>
-                      <input
-                        type="file"
+                  <div className="flex items-end justify-between gap-2 sm:col-span-2 lg:col-span-1">
+                    <div className="min-w-0 flex-1">
+                      <DragDropUploader
+                        value={[]}
+                        onChange={(files) => handleDocUpload(files?.[0], idx)}
                         accept="application/pdf,image/jpeg,image/png,image/webp"
-                        onChange={(e) => handleDocUpload(e, idx)}
-                        className="hidden"
+                        size="sm"
+                        title={d.fileName || "Drop file or browse"}
+                        description="PDF, JPG, PNG, WebP"
                         disabled={uploading}
                       />
-                    </label>
+                    </div>
                     <button
                       type="button"
                       onClick={() =>

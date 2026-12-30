@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertTriangle, Eye } from "lucide-react";
+import {
+  AlertTriangle,
+  Camera,
+  CheckCircle2,
+  Eye,
+  MapPin,
+  User,
+  UserCheck,
+} from "lucide-react";
 import DataTable from "@components/ui/DataTable";
 import EntityLink from "@components/ui/EntityLink";
 import ListFilterBar from "@components/ui/ListFilterBar";
@@ -26,6 +34,41 @@ const SEVERITY_OPTIONS = [
   { value: "MEDIUM", label: "Medium" },
   { value: "LOW", label: "Low" },
 ];
+
+const ACRONYMS = new Map([
+  ["ppe", "PPE"],
+  ["gps", "GPS"],
+  ["loto", "LOTO"],
+  ["ehs", "EHS"],
+  ["hse", "HSE"],
+  ["tbt", "TBT"],
+]);
+
+function formatCategoryLabel(raw) {
+  if (!raw) return null;
+  const formatted = formatText(raw);
+  return formatted
+    .split(/\s+/)
+    .map((word) => ACRONYMS.get(word.toLowerCase()) || word)
+    .join(" ");
+}
+
+function cleanLocationLabel(raw) {
+  if (!raw) return null;
+  // Strip inline "(GPS: ...)" coordinates from table rows; full GPS lives in details view.
+  const cleaned = String(raw)
+    .replace(/\s*\(GPS:[^)]*\)/gi, "")
+    .trim();
+  return cleaned || null;
+}
+
+function getPhotoCount(h) {
+  if (typeof h?.photoCount === "number") return h.photoCount;
+  if (Array.isArray(h?.photos)) return h.photos.length;
+  if (Array.isArray(h?.documentIds)) return h.documentIds.length;
+  if (Array.isArray(h?.attachmentDocumentIds)) return h.attachmentDocumentIds.length;
+  return 0;
+}
 
 export default function HazardsListPanel({ siteId = null }) {
   const dispatch = useDispatch();
@@ -139,22 +182,37 @@ export default function HazardsListPanel({ siteId = null }) {
 
   const filteredRows = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    if (!q) return hazards;
-    return hazards.filter((h) => {
-      const sName = h.site?.name || siteById.get(h.siteId)?.name || "";
-      return [
-        h.code,
-        h.title,
-        h.category,
-        h.location,
-        h.zone,
-        h.floor,
-        sName,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase()
-        .includes(q);
+    const list = !q
+      ? hazards
+      : hazards.filter((h) => {
+          const sName = h.site?.name || siteById.get(h.siteId)?.name || "";
+          const reporterName =
+            h.reportedBy?.displayName ||
+            h.reportedByEmployee?.displayName ||
+            h.reporterName ||
+            "";
+          return [
+            h.code,
+            h.title,
+            h.category,
+            h.location,
+            h.zone,
+            h.floor,
+            sName,
+            reporterName,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase()
+            .includes(q);
+        });
+
+    // Always guarantee newest reported date first.
+    return [...list].sort((a, b) => {
+      const ta = a?.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const tb = b?.createdAt ? new Date(b.createdAt).getTime() : 0;
+      if (tb !== ta) return tb - ta;
+      return String(b?.code || "").localeCompare(String(a?.code || ""));
     });
   }, [hazards, searchTerm, siteById]);
 
@@ -163,35 +221,67 @@ export default function HazardsListPanel({ siteId = null }) {
       {
         key: "title",
         header: "Hazard",
-        render: (h) => (
-          <div className="leading-tight">
-            <div className="flex flex-wrap items-center gap-2">
-              {h.code && (
+        render: (h) => {
+          const isClosed = h.status === "CLOSED";
+          const photos = getPhotoCount(h);
+          const reporter =
+            h.reportedBy?.displayName ||
+            h.reportedByEmployee?.displayName ||
+            h.reporterName ||
+            null;
+          const categoryLabel = formatCategoryLabel(h.category);
+          const locationLabel = cleanLocationLabel(h.location);
+          const placeText = [locationLabel, h.zone].filter(Boolean).join(", ");
+
+          return (
+            <div className={`min-w-0 space-y-1 ${isClosed ? "opacity-65" : ""}`}>
+              {/* Primary line: Title + subtle mono code */}
+              <div className="flex flex-wrap items-center gap-2">
                 <Link
                   to={`${ROUTES.SAFETY.HAZARD_DETAILS}?hazardId=${h.id}`}
-                  className="font-mono text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                  className="truncate text-[13.5px] font-semibold text-slate-900 transition-colors hover:text-primary-600 dark:text-slate-100 dark:hover:text-primary-400"
                 >
-                  {h.code}
+                  {h.title}
                 </Link>
-              )}
-              <Link
-                to={`${ROUTES.SAFETY.HAZARD_DETAILS}?hazardId=${h.id}`}
-                className="text-[13.5px] font-semibold text-slate-800 hover:text-indigo-600 hover:underline dark:text-slate-100 dark:hover:text-indigo-400"
-              >
-                {h.title}
-              </Link>
+                {h.code && (
+                  <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-slate-500 tabular-nums dark:bg-slate-800 dark:text-slate-400">
+                    {h.code}
+                  </span>
+                )}
+              </div>
+
+              {/* Secondary line: evenly spaced icon metadata */}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-slate-500 dark:text-slate-400">
+                {categoryLabel && (
+                  <span className="font-medium text-slate-600 dark:text-slate-300">
+                    {categoryLabel}
+                  </span>
+                )}
+                {placeText && (
+                  <span className="inline-flex min-w-0 items-center gap-1">
+                    <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
+                    <span className="truncate">{placeText}</span>
+                  </span>
+                )}
+                {reporter && (
+                  <span className="inline-flex items-center gap-1">
+                    <User className="h-3 w-3 shrink-0 text-slate-400" />
+                    <span>{reporter}</span>
+                  </span>
+                )}
+                {photos > 0 && (
+                  <span
+                    title={`${photos} photo${photos === 1 ? "" : "s"} attached`}
+                    className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400"
+                  >
+                    <Camera className="h-3 w-3 shrink-0 text-primary-500" />
+                    <span className="tabular-nums font-medium">{photos}</span>
+                  </span>
+                )}
+              </div>
             </div>
-            <div className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
-              {[
-                h.category ? formatText(h.category) : null,
-                h.location,
-                h.zone,
-              ]
-                .filter(Boolean)
-                .join(" · ") || "—"}
-            </div>
-          </div>
-        ),
+          );
+        },
       },
       ...(!siteId
         ? [
@@ -233,97 +323,99 @@ export default function HazardsListPanel({ siteId = null }) {
         key: "createdAt",
         header: "Reported",
         render: (h) => (
-          <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
+          <span className="whitespace-nowrap text-xs tabular-nums text-slate-500 dark:text-slate-400">
             {h.createdAt ? formatDate(h.createdAt) : "—"}
           </span>
         ),
       },
+    ],
+    [siteId, siteById],
+  );
+
+  const rowActions = useCallback(
+    (h) => [
       {
-        key: "_action",
-        header: "",
-        render: (h) => (
-          <button
-            type="button"
-            onClick={() =>
-              navigate(`${ROUTES.SAFETY.HAZARD_DETAILS}?hazardId=${h.id}`)
-            }
-            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-              h.status === "RESOLUTION_SUBMITTED"
-                ? "bg-amber-500 text-white hover:bg-amber-600"
-                : "border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-            }`}
-          >
-            <Eye className="h-3.5 w-3.5" />
-            {h.status === "RESOLUTION_SUBMITTED" ? "Verify" : "View"}
-          </button>
-        ),
+        label: h.status === "RESOLUTION_SUBMITTED" ? "Verify Resolution" : "View Details",
+        icon: Eye,
+        onClick: () => navigate(`${ROUTES.SAFETY.HAZARD_DETAILS}?hazardId=${h.id}`),
+      },
+      {
+        label: "Claim / Accept",
+        icon: UserCheck,
+        hidden: () => h.status !== "OPEN",
+        onClick: () => navigate(`${ROUTES.SAFETY.HAZARD_DETAILS}?hazardId=${h.id}`),
+      },
+      {
+        label: "Close Hazard",
+        icon: CheckCircle2,
+        hidden: () => h.status === "CLOSED",
+        onClick: () => navigate(`${ROUTES.SAFETY.HAZARD_DETAILS}?hazardId=${h.id}`),
       },
     ],
-    [siteId, siteById, navigate],
+    [navigate],
   );
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <ListFilterBar
-            searchValue={searchTerm}
-            onSearchChange={setSearchTerm}
-            searchPlaceholder="Search hazard code, title, category, or location..."
-            statusValue={statusFilter}
-            onStatusChange={setStatusFilter}
-            statusOptions={statusOptions}
-            filters={[
-              {
-                id: "hazard-severity-filter",
-                label: "Severity",
-                value: severityFilter,
-                onChange: setSeverityFilter,
-                options: SEVERITY_OPTIONS,
-              },
-              ...(!siteId
-                ? [
-                    {
-                      id: "hazard-project-filter",
-                      label: "Project",
-                      value: projectFilter,
-                      onChange: (val) => {
-                        setProjectFilter(val);
-                        setSiteFilter("ALL");
-                      },
-                      options: projectOptions,
-                    },
-                    {
-                      id: "hazard-site-filter",
-                      label: "Site",
-                      value: siteFilter,
-                      onChange: setSiteFilter,
-                      options: siteOptions,
-                    },
-                  ]
-                : []),
-            ]}
-            totalCount={hazards.length}
-            filteredCount={filteredRows.length}
-            onReset={() => {
-              setSearchTerm("");
-              setStatusFilter("ALL");
-              setSeverityFilter("ALL");
-              setProjectFilter("ALL");
-              setSiteFilter("ALL");
-            }}
-          />
-        </div>
-        <RefreshButton
-          onClick={() => fetchHazards()}
-          loading={isListingHazards}
-        />
-      </div>
+      <ListFilterBar
+        searchValue={searchTerm}
+        onSearchChange={setSearchTerm}
+        searchPlaceholder="Search code, title, location, reporter..."
+        statusValue={statusFilter}
+        onStatusChange={setStatusFilter}
+        statusOptions={statusOptions}
+        filters={[
+          {
+            id: "hazard-severity-filter",
+            label: "Severity",
+            value: severityFilter,
+            onChange: setSeverityFilter,
+            options: SEVERITY_OPTIONS,
+          },
+          ...(!siteId
+            ? [
+                {
+                  id: "hazard-project-filter",
+                  label: "Project",
+                  value: projectFilter,
+                  onChange: (val) => {
+                    setProjectFilter(val);
+                    setSiteFilter("ALL");
+                  },
+                  options: projectOptions,
+                },
+                {
+                  id: "hazard-site-filter",
+                  label: "Site",
+                  value: siteFilter,
+                  onChange: setSiteFilter,
+                  options: siteOptions,
+                },
+              ]
+            : []),
+        ]}
+        totalCount={hazards.length}
+        filteredCount={filteredRows.length}
+        onReset={() => {
+          setSearchTerm("");
+          setStatusFilter("ALL");
+          setSeverityFilter("ALL");
+          setProjectFilter("ALL");
+          setSiteFilter("ALL");
+        }}
+      />
 
       <DataTable
         title="Safety Hazards"
+        headerExtra={
+          <RefreshButton
+            onClick={() => fetchHazards()}
+            loading={isListingHazards}
+          />
+        }
         columns={columns}
         data={filteredRows}
+        actions={rowActions}
         loading={isListingHazards && hazards.length === 0}
         empty={{
           icon: AlertTriangle,

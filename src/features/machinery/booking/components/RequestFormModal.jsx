@@ -1,28 +1,20 @@
 import { useState } from "react";
-import { IconPaperclip, IconTrash } from "@tabler/icons-react";
+import { IconTrash } from "@tabler/icons-react";
 import { toast } from "sonner";
 import ModalBasic from "@components/ui/ModalBasic";
+import DragDropUploader from "@components/fields/DragDropUploader";
 import { InputField } from "@components/fields/InputField";
 import { SelectField } from "@components/fields/SelectField";
 import { TextareaField } from "@components/fields/TextareaField";
 import machineryBookingApi from "@store/api/machineryBooking.api";
 import siteApi from "@store/api/site.api";
+import { toDateTimeLocal } from "@utils/date.utils";
 import {
   REQUEST_PRIORITY_OPTIONS,
   REQUEST_PURPOSE_OPTIONS,
   formatBookingErrorMessage,
   makeBookingIdempotencyKey,
 } from "../booking.constants";
-
-function toDateTimeLocal(iso) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-    d.getHours()
-  )}:${pad(d.getMinutes())}`;
-}
 
 function defaultWindow() {
   const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -428,31 +420,21 @@ function RequestFormInner({
         4. Supporting Documents
       </p>
       <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700/60 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span className="font-semibold text-slate-700 dark:text-slate-200 block">
-              Attachments ({attachments.length}/10)
-            </span>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              Accepted: PDF, JPG, PNG, WebP (up to 10 files).
-            </span>
-          </div>
-          <label className="btn btn-outline btn-xs cursor-pointer inline-flex items-center gap-1 focus-within:ring-2 focus-within:ring-indigo-500">
-            <IconPaperclip size={13} />
-            <span>{uploading ? "Uploading..." : "Upload Document"}</span>
-            <input
-              type="file"
-              className="sr-only"
-              disabled={uploading || attachments.length >= 10}
-              accept="application/pdf,image/jpeg,image/png,image/webp"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleUploadAttachment(file);
-                e.target.value = "";
-              }}
-            />
-          </label>
-        </div>
+        <span className="font-semibold text-slate-700 dark:text-slate-200 block">
+          Attachments ({attachments.length}/10)
+        </span>
+        <DragDropUploader
+          value={[]}
+          onChange={(files) => {
+            const file = files?.[0];
+            if (file) handleUploadAttachment(file);
+          }}
+          accept="application/pdf,image/jpeg,image/png,image/webp"
+          size="sm"
+          title={uploading ? "Uploading..." : "Drop supporting document or click to browse"}
+          description="Accepted: PDF, JPG, PNG, WebP (up to 10 files)"
+          disabled={uploading || attachments.length >= 10}
+        />
         {attachments.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {attachments.map((att) => (

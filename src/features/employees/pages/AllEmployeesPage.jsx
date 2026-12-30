@@ -583,7 +583,8 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
       {
         label: "View",
         icon: Eye,
-        onClick: onView,
+        onClick: (employee) =>
+          navigate(ROUTES.EMPLOYEES.DETAILS.replace(":id", encodeURIComponent(employee.id))),
       },
       {
         label: "Edit",

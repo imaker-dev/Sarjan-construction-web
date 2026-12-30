@@ -120,7 +120,7 @@ export default function TvtScheduleModal({
     <ModalBasic
       isOpen={isOpen}
       onClose={onClose}
-      title={isEdit ? "Edit Daily TVT Schedule" : "New Daily TVT Schedule"}
+      title={isEdit ? "Edit Daily TBT Schedule" : "New Daily TBT Schedule"}
       description="Automatically creates a daily toolbox talk at your chosen time and sends reminders before it starts."
       size="2xl"
     >

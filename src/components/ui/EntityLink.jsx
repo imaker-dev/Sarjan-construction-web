@@ -38,7 +38,8 @@ const ENTITY_LINK_CONFIG = {
     ],
   },
   employee: {
-    buildTo: (id) => `${ROUTES.EMPLOYEES.DOCUMENTS}?employeeId=${id}`,
+    buildTo: (id) =>
+      ROUTES.EMPLOYEES.DETAILS.replace(":id", encodeURIComponent(id)),
     permissions: [PERMISSIONS.EMPLOYEE.READ],
   },
   tvtSession: {

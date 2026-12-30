@@ -541,7 +541,7 @@ const attendanceSlice = createSlice({
       })
       .addCase(getTvtSessions.rejected, (state, action) => {
         state.isFetchingTvtSessions = false;
-        toast.error(action.error.message || "Failed to fetch TVT sessions");
+        toast.error(action.error.message || "Failed to fetch TBT sessions");
       })
 
       .addCase(getTvtSession.pending, (state) => {
@@ -553,7 +553,7 @@ const attendanceSlice = createSlice({
       })
       .addCase(getTvtSession.rejected, (state, action) => {
         state.isFetchingTvtSession = false;
-        toast.error(action.error.message || "Failed to fetch TVT session");
+        toast.error(action.error.message || "Failed to fetch TBT session");
       })
 
       .addCase(createTvtSession.pending, (state) => {
@@ -567,11 +567,11 @@ const attendanceSlice = createSlice({
           state.tvtSessions.unshift(session);
         }
 
-        toast.success(action.payload?.message || "TVT recorded successfully!");
+        toast.success(action.payload?.message || "TBT recorded successfully!");
       })
       .addCase(createTvtSession.rejected, (state, action) => {
         state.isCreatingTvtSession = false;
-        toast.error(action.error.message || "Failed to record TVT");
+        toast.error(action.error.message || "Failed to record TBT");
       })
 
       .addCase(addTvtAttendees.pending, (state) => {
@@ -579,11 +579,11 @@ const attendanceSlice = createSlice({
       })
       .addCase(addTvtAttendees.fulfilled, (state, action) => {
         state.isAddingTvtAttendees = false;
-        toast.success(action.payload?.message || "TVT attendees added successfully!");
+        toast.success(action.payload?.message || "TBT attendees added successfully!");
       })
       .addCase(addTvtAttendees.rejected, (state, action) => {
         state.isAddingTvtAttendees = false;
-        toast.error(action.error.message || "Failed to add TVT attendees");
+        toast.error(action.error.message || "Failed to add TBT attendees");
       })
 
       // ----------------------------------------------
@@ -599,7 +599,7 @@ const attendanceSlice = createSlice({
       })
       .addCase(getTvtReminders.rejected, (state, action) => {
         state.isFetchingTvtReminders = false;
-        toast.error(extractApiError(action.payload, "Failed to load TVT reminders"));
+        toast.error(extractApiError(action.payload, "Failed to load TBT reminders"));
       })
 
       .addCase(createTvtReminder.pending, (state) => {
@@ -607,11 +607,11 @@ const attendanceSlice = createSlice({
       })
       .addCase(createTvtReminder.fulfilled, (state) => {
         state.isSavingTvtReminder = false;
-        toast.success("TVT reminder created.");
+        toast.success("TBT reminder created.");
       })
       .addCase(createTvtReminder.rejected, (state, action) => {
         state.isSavingTvtReminder = false;
-        toast.error(extractApiError(action.payload, "Failed to create TVT reminder"));
+        toast.error(extractApiError(action.payload, "Failed to create TBT reminder"));
       })
 
       .addCase(updateTvtReminder.pending, (state) => {
@@ -619,11 +619,11 @@ const attendanceSlice = createSlice({
       })
       .addCase(updateTvtReminder.fulfilled, (state) => {
         state.isSavingTvtReminder = false;
-        toast.success("TVT reminder updated.");
+        toast.success("TBT reminder updated.");
       })
       .addCase(updateTvtReminder.rejected, (state, action) => {
         state.isSavingTvtReminder = false;
-        toast.error(extractApiError(action.payload, "Failed to update TVT reminder"));
+        toast.error(extractApiError(action.payload, "Failed to update TBT reminder"));
       })
 
       // ----------------------------------------------

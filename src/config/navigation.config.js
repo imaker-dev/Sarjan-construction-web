@@ -145,6 +145,11 @@ export const NAV_CONFIG = [
             permissions: [PERMISSIONS.ATTENDANCE.READ],
           },
           {
+            title: "Monthly Report",
+            path: ROUTES.ATTENDANCE.MONTHLY_REPORT,
+            permissions: [PERMISSIONS.ATTENDANCE.READ],
+          },
+          {
             title: "Attendance Policies",
             path: ROUTES.ATTENDANCE.POLICIES,
             permissions: [PERMISSIONS.ATTENDANCE.MANAGE],
@@ -180,7 +185,7 @@ export const NAV_CONFIG = [
         ],
       },
       {
-        title: "TVT Sessions",
+        title: "TBT Sessions",
         icon: IconBellRinging,
         path: ROUTES.TVT.ROOT,
         permissions: [PERMISSIONS.TVT.SESSION_READ, PERMISSIONS.ATTENDANCE.READ],

@@ -1,6 +1,7 @@
 import React from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
+import { IconExternalLink, IconFileText } from "@tabler/icons-react";
 import ModalBasic from "@components/ui/ModalBasic";
 import { InputField } from "@components/fields/InputField";
 import { TextareaField } from "@components/fields/TextareaField";
@@ -63,7 +64,7 @@ export default function ConfirmReceiptModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Confirm Physical Receipt"
-      size="md"
+      size="lg"
     >
       <form onSubmit={formik.handleSubmit} className="p-6 space-y-4">
         <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 bg-slate-50/70 dark:bg-slate-800/30 p-3 text-xs space-y-1">
@@ -80,6 +81,60 @@ export default function ConfirmReceiptModal({
             </span>
           </div>
         </div>
+
+        {/* Attached Transfer Proof (Cash Voucher / Payment Screenshot) */}
+        {Array.isArray(transfer?.evidenceDocuments) &&
+          transfer.evidenceDocuments.length > 0 && (
+            <div className="space-y-3 rounded-xl bg-slate-50/70 p-3.5 dark:bg-slate-800/35">
+              {transfer.evidenceDocuments.map((doc) => {
+                const isImage = String(doc.contentType || "").startsWith("image/");
+                const isPdf = String(doc.contentType || "") === "application/pdf";
+                return (
+                  <div key={doc.documentId} className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
+                        <IconFileText size={14} className="shrink-0 text-primary-500" />
+                        <span className="truncate">
+                          {doc.originalFileName || "Attached Payment Proof"}
+                        </span>
+                      </span>
+                      {doc.url && (
+                        <a
+                          href={doc.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex shrink-0 items-center gap-1 font-semibold text-primary-600 hover:underline dark:text-primary-300"
+                        >
+                          <span>Open Full Size</span>
+                          <IconExternalLink size={12} />
+                        </a>
+                      )}
+                    </div>
+                    {isImage && doc.url ? (
+                      <a
+                        href={doc.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block overflow-hidden rounded-xl bg-white dark:bg-[#1C2536]"
+                      >
+                        <img
+                          src={doc.url}
+                          alt={doc.originalFileName || "Transfer proof"}
+                          className="max-h-72 w-full object-contain"
+                        />
+                      </a>
+                    ) : isPdf && doc.url ? (
+                      <iframe
+                        src={doc.url}
+                        title={doc.originalFileName || "Transfer voucher PDF"}
+                        className="h-72 w-full rounded-xl bg-white dark:bg-[#1C2536]"
+                      />
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
         <p className="text-xs text-emerald-600 dark:text-emerald-400">
           Only the amount you confirm here will be credited to the site wallet.

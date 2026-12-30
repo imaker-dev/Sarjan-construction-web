@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import DataTable from "@components/ui/DataTable";
 import ModalBasic from "@components/ui/ModalBasic";
+import DragDropUploader from "@components/fields/DragDropUploader";
 import StatusBadge from "@components/ui/StatusBadge";
 import { InputField } from "@components/fields/InputField";
 import { SelectField } from "@components/fields/SelectField";
@@ -103,21 +104,19 @@ export default function EntityDocumentsPanel({
     setSelectedFile(null);
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
+  const handleFileChange = (files) => {
+    const file = files?.[0];
     if (!file) {
       setSelectedFile(null);
       return;
     }
     if (!ALLOWED_MIME_TYPES.has(file.type)) {
       toast.error("Only JPEG, PNG, or PDF files are allowed.");
-      e.target.value = "";
       setSelectedFile(null);
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
       toast.error("File size must be 10 MB or less.");
-      e.target.value = "";
       setSelectedFile(null);
       return;
     }
@@ -325,12 +324,15 @@ export default function EntityDocumentsPanel({
               File (JPEG, PNG, PDF &le; 10 MB){" "}
               <span className="text-rose-500">*</span>
             </label>
-            <input
-              type="file"
-              accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+            <DragDropUploader
+              value={selectedFile ? [selectedFile] : []}
               onChange={handleFileChange}
-              required
-              className="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-indigo-600 hover:file:bg-indigo-100 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-200 dark:file:bg-indigo-500/15 dark:file:text-indigo-300"
+              accept="image/jpeg,image/png,application/pdf"
+              maxSize={MAX_FILE_BYTES}
+              size="sm"
+              title="Drop document or click to browse"
+              description="JPEG, PNG, or PDF (max 10 MB)"
+              disabled={uploading}
             />
           </div>
 

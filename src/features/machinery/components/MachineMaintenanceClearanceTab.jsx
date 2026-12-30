@@ -24,8 +24,7 @@ import { extractList } from "@utils/api.utils";
 import { formatDate } from "@utils/date.utils";
 import { formatText } from "@utils/text.utils";
 
-const makeIdempotencyKey = (prefix) =>
-  `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+import { makeIdempotencyKey } from "@utils/idempotency.utils";
 
 export default function MachineMaintenanceClearanceTab({ machineId }) {
   const { can } = useAccess();

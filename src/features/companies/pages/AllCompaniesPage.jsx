@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Eye, Pencil, Building2, Plus, KeyRound } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -10,6 +10,8 @@ import {
   getAllCompanies,
   reissueCompanyClaimToken,
 } from "@store/slices/company.slice";
+import companyApi from "@store/api/company.api";
+import { toast } from "sonner";
 import { ROUTES } from "@constants/routes";
 import { formatText } from "@utils/text.utils";
 import { handleResponse } from "@utils/async.utils";
@@ -72,14 +74,37 @@ const AllCompaniesPage = () => {
   const handleConfirmRegenerate = async () => {
     if (!regenerateConfirmation) return;
 
+    let adminPrincipalId =
+      regenerateConfirmation.adminPrincipalId ||
+      regenerateConfirmation.ownerPrincipalId ||
+      regenerateConfirmation.admin?.principalId ||
+      regenerateConfirmation.owner?.principalId;
+
+    if (!adminPrincipalId) {
+      try {
+        const res = await companyApi.getCompanyDetailsApi(regenerateConfirmation.id);
+        const details = res?.data?.data ?? res?.data;
+        adminPrincipalId =
+          details?.admin?.principalId ||
+          details?.adminPrincipalId ||
+          details?.ownerPrincipalId ||
+          details?.owner?.principalId;
+      } catch {
+        toast.error("Could not load company admin details.");
+        return;
+      }
+    }
+
+    if (!adminPrincipalId) {
+      toast.error("No admin principal found for this company.");
+      return;
+    }
+
     await handleResponse(
       dispatch(
         reissueCompanyClaimToken({
           companyId: regenerateConfirmation.id,
-          adminPrincipalId:
-            regenerateConfirmation.adminPrincipalId ||
-            regenerateConfirmation.ownerPrincipalId ||
-            regenerateConfirmation.owner?.principalId,
+          adminPrincipalId,
         }),
       ),
       (res) => {

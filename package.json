@@ -31,6 +31,7 @@
     "react-redux": "^9.3.0",
     "react-router-dom": "^7.18.3",
     "react-top-loading-bar": "^3.0.2",
+    "recharts": "^3.11.3",
     "sonner": "^2.0.8",
     "tailwindcss": "^4.3.3",
     "yup": "^1.7.1"

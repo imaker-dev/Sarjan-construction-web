@@ -444,7 +444,7 @@ export default function HazardDetailsPage() {
         ? [
             {
               key: "_escalate",
-              header: "",
+              header: "Actions",
               render: (a) =>
                 a.status !== "CLOSED" &&
                 a.status !== "COMPLETED" &&

@@ -304,7 +304,7 @@ export default function TvtSchedulesPanel({ siteId = null, canManage = false }) 
           icon: CalendarClock,
           title: "No recurring schedules",
           description:
-            "Create a standing daily TVT schedule to auto-generate sessions every day.",
+            "Create a standing daily TBT schedule to auto-generate sessions every day.",
         }}
       />
 

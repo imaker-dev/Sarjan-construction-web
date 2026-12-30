@@ -481,7 +481,7 @@ export default function TvtSessionDetailsPage() {
         ? [
             {
               key: "_actions",
-              header: "",
+              header: "Actions",
               render: (r) => (
                 <button
                   type="button"
@@ -627,7 +627,7 @@ export default function TvtSessionDetailsPage() {
     return (
       <div className="space-y-4">
         <PageHeaderBanner
-          title="TVT Session Details"
+          title="TBT Session Details"
           description="No session selected."
         />
         <button
@@ -636,7 +636,7 @@ export default function TvtSessionDetailsPage() {
           className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#1C2536] dark:text-slate-200"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to TVT Sessions
+          Back to TBT Sessions
         </button>
       </div>
     );
@@ -645,7 +645,7 @@ export default function TvtSessionDetailsPage() {
   return (
     <div className="space-y-5">
       <PageHeaderBanner
-        title={sessionDetails?.title || "TVT Session Details"}
+        title={sessionDetails?.title || "TBT Session Details"}
         description={
           sessionDetails?.topic ||
           sessionDetails?.description ||
@@ -725,7 +725,7 @@ export default function TvtSessionDetailsPage() {
               type="button"
               onClick={async () => {
                 if (!sessionId) return;
-                const safeTitle = (sessionDetails?.title || "tvt-session")
+                const safeTitle = (sessionDetails?.title || "tbt-session")
                   .toLowerCase()
                   .replace(/[^a-z0-9]+/g, "-")
                   .replace(/^-|-$/g, "");
@@ -742,7 +742,7 @@ export default function TvtSessionDetailsPage() {
                   (res) => {
                     downloadFile({
                       data: res.payload,
-                      fileName: `${safeTitle || "tvt-session"}.csv`,
+                      fileName: `${safeTitle || "tbt-session"}.csv`,
                     });
                   },
                 );
@@ -758,7 +758,7 @@ export default function TvtSessionDetailsPage() {
               type="button"
               onClick={async () => {
                 if (!sessionId) return;
-                const safeTitle = (sessionDetails?.title || "tvt-session")
+                const safeTitle = (sessionDetails?.title || "tbt-session")
                   .toLowerCase()
                   .replace(/[^a-z0-9]+/g, "-")
                   .replace(/^-|-$/g, "");
@@ -775,7 +775,7 @@ export default function TvtSessionDetailsPage() {
                   (res) => {
                     downloadFile({
                       data: res.payload,
-                      fileName: `${safeTitle || "tvt-session"}.pdf`,
+                      fileName: `${safeTitle || "tbt-session"}.pdf`,
                     });
                   },
                 );
@@ -833,7 +833,7 @@ export default function TvtSessionDetailsPage() {
       <SlidingTabs
         variant="pill"
         size="sm"
-        ariaLabel="TVT session sections"
+        ariaLabel="TBT session sections"
         value={activeTab}
         onChange={setActiveTab}
         tabs={[
@@ -979,7 +979,7 @@ export default function TvtSessionDetailsPage() {
               icon: Users,
               title: "No roster entries",
               description:
-                "No workers match the current filter for this TVT session.",
+                "No workers match the current filter for this TBT session.",
             }}
           />
 
@@ -1065,7 +1065,7 @@ export default function TvtSessionDetailsPage() {
       <ModalBasic
         isOpen={Boolean(correctionTarget)}
         onClose={() => setCorrectionTarget(null)}
-        title="Correct TVT Attendance"
+        title="Correct TBT Attendance"
         description={
           correctionTarget
             ? `Adjust attendance for ${correctionTarget.displayName || correctionTarget.employeeCode}`

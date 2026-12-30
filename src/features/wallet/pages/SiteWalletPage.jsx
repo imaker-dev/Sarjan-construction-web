@@ -4,7 +4,9 @@ import { toast } from "sonner";
 import {
   IconCheck,
   IconEdit,
+  IconExternalLink,
   IconEye,
+  IconFileText,
   IconFileTypePdf,
   IconFileUpload,
   IconPlus,
@@ -53,6 +55,7 @@ import FundingRequestModal from "../components/FundingRequestModal";
 import ConfirmReceiptModal from "../components/ConfirmReceiptModal";
 import PostExpenseModal from "../components/PostExpenseModal";
 import VoucherDetailModal from "../components/VoucherDetailModal";
+import EvidencePreviewList from "../components/EvidencePreviewList";
 import {
   EvidenceModal,
   ReversalRequestModal,
@@ -83,6 +86,7 @@ export default function SiteWalletPage() {
   const [reqDetailOpen, setReqDetailOpen] = useState(false);
   const [confirmTransferTarget, setConfirmTransferTarget] = useState(null);
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
+  const [expenseEvidenceTarget, setExpenseEvidenceTarget] = useState(null);
   const [voucherIdTarget, setVoucherIdTarget] = useState(null);
   const [reversalEntryTarget, setReversalEntryTarget] = useState(null);
   const [evidenceEntryTarget, setEvidenceEntryTarget] = useState(null);
@@ -269,6 +273,30 @@ export default function SiteWalletPage() {
         ),
       },
       {
+        key: "evidence",
+        header: "Evidence",
+        render: (ex) => {
+          const count = Array.isArray(ex.evidenceDocuments)
+            ? ex.evidenceDocuments.length
+            : 0;
+          if (count === 0) {
+            return <span className="text-[11px] text-slate-400">None</span>;
+          }
+          return (
+            <button
+              type="button"
+              onClick={() => setExpenseEvidenceTarget(ex)}
+              className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-0.5 text-[11px] font-semibold text-primary-700 hover:bg-primary-100 dark:bg-primary-500/15 dark:text-primary-300"
+            >
+              <IconEye size={12} />
+              <span>
+                {count} {count === 1 ? "file" : "files"}
+              </span>
+            </button>
+          );
+        },
+      },
+      {
         key: "status",
         header: "Status",
         render: (ex) => (
@@ -386,7 +414,7 @@ export default function SiteWalletPage() {
                 { value: "ledger", label: "Ledger" },
                 {
                   value: "requests",
-                  label: "Funding Requests",
+                  label: "My Cash Requests",
                   badge:
                     requestsList.filter((r) =>
                       ["APPROVED", "PARTIALLY_FUNDED", "RETURNED"].includes(r.status)
@@ -510,6 +538,14 @@ export default function SiteWalletPage() {
               loading={isLoadingSiteExpenses}
               actions={[
                 {
+                  label: "View Evidence",
+                  icon: IconEye,
+                  hidden: (ex) =>
+                    !Array.isArray(ex.evidenceDocuments) ||
+                    ex.evidenceDocuments.length === 0,
+                  onClick: (ex) => setExpenseEvidenceTarget(ex),
+                },
+                {
                   label: "PDF Voucher",
                   icon: IconFileTypePdf,
                   hidden: (ex) => !ex.voucherId && !ex.voucher?.id,
@@ -547,74 +583,168 @@ export default function SiteWalletPage() {
         </div>
       )}
 
+      {/* Expense Evidence Preview Modal */}
+      <ModalBasic
+        id="expense-evidence-modal"
+        isOpen={Boolean(expenseEvidenceTarget)}
+        onClose={() => setExpenseEvidenceTarget(null)}
+        title={
+          expenseEvidenceTarget
+            ? `Expense Evidence — ${expenseEvidenceTarget.payee || "Expense"}`
+            : "Expense Evidence"
+        }
+        size="2xl"
+      >
+        <div className="p-6 space-y-4">
+          {expenseEvidenceTarget && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50/70 px-4 py-2.5 text-xs dark:bg-slate-800/35">
+              <div className="min-w-0">
+                <p className="font-semibold text-slate-800 dark:text-white">
+                  {expenseEvidenceTarget.payee || "—"}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {expenseEvidenceTarget.description || "—"}
+                </p>
+              </div>
+              <span className="font-bold text-rose-500 tabular-nums">
+                -{formatInr(expenseEvidenceTarget.amount)}
+              </span>
+            </div>
+          )}
+          <EvidencePreviewList
+            documents={expenseEvidenceTarget?.evidenceDocuments || []}
+            emptyText="No bill/receipt evidence attached to this expense."
+            maxHeightClass="max-h-80"
+          />
+        </div>
+      </ModalBasic>
+
       {/* Funding Request Detail & Transfers Modal */}
       <ModalBasic
         id="site-funding-detail-modal"
         isOpen={reqDetailOpen}
         onClose={() => setReqDetailOpen(false)}
         title="Funding Request & Transfers"
-        size="lg"
+        size="2xl"
       >
         <div className="p-6 space-y-4">
           {detailTransfers.length === 0 ? (
             <p className="text-xs text-slate-400 text-center py-6">
-              No bank transfers recorded yet for this request.
+              No transfers recorded yet for this request.
             </p>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-700/60 border border-slate-200 dark:border-slate-700/60 rounded-xl">
+            <div className="space-y-4">
               {detailTransfers.map((tr) => (
                 <div
                   key={tr.id}
-                  className="p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs"
+                  className="overflow-hidden rounded-xl border border-slate-200/80 bg-white dark:border-slate-700/60 dark:bg-[#1C2536]"
                 >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-slate-800 dark:text-white tabular-nums">
-                        {formatInr(tr.amount)}
-                      </span>
-                      <StatusBadge
-                        label={tr.status}
-                        tone={WALLET_STATUS_TONES[tr.status] || "slate"}
-                        size="xs"
-                      />
+                  {/* Transfer Header */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 text-xs">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-slate-900 dark:text-white tabular-nums">
+                          {formatInr(tr.amount)}
+                        </span>
+                        <StatusBadge
+                          label={tr.status}
+                          tone={WALLET_STATUS_TONES[tr.status] || "slate"}
+                          size="xs"
+                        />
+                      </div>
+                      <p className="mt-0.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                        Ref: {tr.reference} • Confirmed: {formatInr(tr.confirmedAmount)}
+                      </p>
                     </div>
-                    <p className="text-slate-400 mt-0.5 font-mono">
-                      Ref: {tr.reference} • Confirmed:{" "}
-                      {formatInr(tr.confirmedAmount)}
-                    </p>
-                  </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        try {
-                          const res = await walletApi.getSiteTransferPdfApi({
-                            siteId: activeSiteId,
-                            transferId: tr.id,
-                          });
-                          openPdfBlob(res.data);
-                        } catch {
-                          toast.error("Failed to download transfer receipt PDF");
-                        }
-                      }}
-                      className="btn btn-outline btn-xs inline-flex items-center gap-1"
-                    >
-                      <IconFileTypePdf size={13} className="text-rose-500" />
-                      <span>PDF</span>
-                    </button>
-
-                    {canManage && tr.status === "RECORDED" && (
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setConfirmTransferTarget(tr)}
-                        className="btn btn-primary btn-xs inline-flex items-center gap-1"
+                        onClick={async () => {
+                          try {
+                            const res = await walletApi.getSiteTransferPdfApi({
+                              siteId: activeSiteId,
+                              transferId: tr.id,
+                            });
+                            openPdfBlob(res.data);
+                          } catch {
+                            toast.error("Failed to download transfer receipt PDF");
+                          }
+                        }}
+                        className="btn btn-outline btn-xs inline-flex items-center gap-1"
                       >
-                        <IconCheck size={13} />
-                        <span>Confirm Receipt</span>
+                        <IconFileTypePdf size={13} className="text-rose-500" />
+                        <span>PDF</span>
                       </button>
-                    )}
+
+                      {canManage && tr.status === "RECORDED" && (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmTransferTarget(tr)}
+                          className="btn btn-primary btn-xs inline-flex items-center gap-1"
+                        >
+                          <IconCheck size={13} />
+                          <span>Confirm Receipt</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
+
+                  {/* Full Inline Proof Preview (No Click Required) */}
+                  {Array.isArray(tr.evidenceDocuments) &&
+                    tr.evidenceDocuments.length > 0 && (
+                      <div className="space-y-3 border-t border-slate-100 bg-slate-50/70 p-4 dark:border-slate-700/60 dark:bg-slate-800/35">
+                        {tr.evidenceDocuments.map((doc) => {
+                          const isImage = String(doc.contentType || "").startsWith("image/");
+                          const isPdf = String(doc.contentType || "") === "application/pdf";
+                          return (
+                            <div key={doc.documentId} className="space-y-2">
+                              <div className="flex items-center justify-between gap-2 text-[11px]">
+                                <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
+                                  <IconFileText size={14} className="shrink-0 text-primary-500" />
+                                  <span className="truncate">
+                                    {doc.originalFileName || "Attached Payment Proof"}
+                                  </span>
+                                </span>
+                                {doc.url && (
+                                  <a
+                                    href={doc.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex shrink-0 items-center gap-1 font-semibold text-primary-600 hover:underline dark:text-primary-300"
+                                  >
+                                    <span>Open Full Size</span>
+                                    <IconExternalLink size={12} />
+                                  </a>
+                                )}
+                              </div>
+
+                              {isImage && doc.url ? (
+                                <a
+                                  href={doc.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="block overflow-hidden rounded-xl bg-white dark:bg-[#1C2536]"
+                                  title="Click to open full resolution"
+                                >
+                                  <img
+                                    src={doc.url}
+                                    alt={doc.originalFileName || "Transfer proof"}
+                                    className="max-h-80 w-full object-contain"
+                                  />
+                                </a>
+                              ) : isPdf && doc.url ? (
+                                <iframe
+                                  src={doc.url}
+                                  title={doc.originalFileName || "Transfer voucher PDF"}
+                                  className="h-80 w-full rounded-xl bg-white dark:bg-[#1C2536]"
+                                />
+                              ) : null}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                 </div>
               ))}
             </div>
@@ -686,6 +816,7 @@ export default function SiteWalletPage() {
       <PostExpenseModal
         isOpen={expenseModalOpen}
         onClose={() => setExpenseModalOpen(false)}
+        siteId={activeSiteId}
         accountHeads={headsList}
         isSubmitting={isSubmitting}
         onSubmit={async (values) => {

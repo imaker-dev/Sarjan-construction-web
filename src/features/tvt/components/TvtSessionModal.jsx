@@ -125,7 +125,7 @@ export default function TvtSessionModal({
     <ModalBasic
       isOpen={isOpen}
       onClose={onClose}
-      title={isEdit ? "Edit TVT Session" : "Schedule TVT Session"}
+      title={isEdit ? "Edit TBT Session" : "Schedule TBT Session"}
       description="Schedule a toolbox talk for a specific date and track worker attendance by QR or checklist."
       size="2xl"
     >

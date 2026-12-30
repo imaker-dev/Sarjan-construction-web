@@ -91,7 +91,7 @@ export function InputField({
               <button
                 type="button"
                 onClick={() => setShowPassword((p) => !p)}
-                className="flex items-center justify-center hover:text-gray-600 focus:outline-none"
+                className="flex items-center justify-center rounded hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>

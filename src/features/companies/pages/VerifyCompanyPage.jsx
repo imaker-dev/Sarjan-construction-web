@@ -345,7 +345,7 @@ const ConfirmationModal = ({ isOpen, onClose, onConfirm, values, loading }) => {
 
 const VerifyCompanyPage = () => {
   const { get } = useQueryParams();
-  const token = get("claimCode");
+  const token = get("claimCode") || get("token");
 
   const dispatch = useDispatch();
   const navigate = useNavigate();

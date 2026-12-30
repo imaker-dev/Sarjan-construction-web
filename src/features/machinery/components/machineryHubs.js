@@ -73,6 +73,11 @@ export const MACHINERY_HUBS = {
           PERMISSIONS.MACHINERY.MACHINE_READ,
         ],
       },
+      {
+        label: "Booking Settings",
+        to: ROUTES.MACHINERY.BOOKING_SETTINGS,
+        permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL],
+      },
     ],
   },
   health: {

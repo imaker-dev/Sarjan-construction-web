@@ -2,6 +2,7 @@ import { APP_CONFIG } from "@config/app.config";
 import { useSelector } from "react-redux";
 import MfaVerifyForm from "../components/MfaVerifyForm";
 import LoginForm from "../components/LoginForm";
+import ClaimTokenEntry from "../components/ClaimTokenEntry";
 
 const LOGIN_IMAGE = "/Images/login-illustration.webp";
 const MFA_IMAGE = "/Images/two-step-illustration.svg"; // your shield illustration
@@ -81,7 +82,10 @@ export default function LoginPage() {
           {mfaChallenge ? (
             <MfaVerifyForm key={mfaChallenge.mfaToken} />
           ) : (
-            <LoginForm />
+            <>
+              <LoginForm />
+              <ClaimTokenEntry />
+            </>
           )}
         </div>
       </div>

@@ -6,26 +6,19 @@ import {
   IconCalendarEvent,
   IconCheck,
   IconEdit,
-  IconFileText,
   IconGauge,
   IconHeartbeat,
   IconHistory,
   IconMapPin,
   IconPhoto,
-  IconPlus,
   IconPower,
   IconQrcode,
   IconRefresh,
-  IconRotateClockwise,
   IconSend,
-  IconSettings,
   IconShieldLock,
-  IconStar,
   IconTag,
   IconTool,
   IconTractor,
-  IconTrash,
-  IconX,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import Breadcrumbs from "@components/ui/Breadcrumbs";
@@ -44,6 +37,9 @@ import MachineInspectionsHoldsTab from "../components/MachineInspectionsHoldsTab
 import MachineMaintenanceClearanceTab from "../components/MachineMaintenanceClearanceTab";
 import MachineAvailabilityScheduleTab from "../booking/components/MachineAvailabilityScheduleTab";
 import MachineFuelTab from "../fuel/components/MachineFuelTab";
+import MachineEvidenceTab from "../components/MachineEvidenceTab";
+import MachineOverviewTab from "../components/MachineOverviewTab";
+import MachineQrTab from "../components/MachineQrTab";
 import {
   getMachineDetails,
   listMachineEvents,
@@ -518,7 +514,7 @@ export default function MachineDetailsPage() {
             </span>
             <div className="min-w-0">
               <span className="block text-[10px] text-slate-400">Ownership</span>
-              <span className="block truncate font-semibold text-slate-800 dark:text-slate-100">
+              <span className="block wrap-anywhere font-semibold text-slate-800 dark:text-slate-100">
                 {formatText(m.ownershipType || "COMPANY_OWNED")}
               </span>
             </div>
@@ -531,7 +527,7 @@ export default function MachineDetailsPage() {
             <div className="min-w-0">
               <span className="block text-[10px] text-slate-400">Site</span>
               {m.siteId ? (
-                <EntityLink type="site" id={m.siteId} className="block truncate font-semibold">
+                <EntityLink type="site" id={m.siteId} className="block wrap-anywhere font-semibold">
                   {m.site?.name || "Assigned Site"}
                 </EntityLink>
               ) : (
@@ -547,7 +543,7 @@ export default function MachineDetailsPage() {
             <div className="min-w-0">
               <span className="block text-[10px] text-slate-400">Department</span>
               {m.departmentId ? (
-                <EntityLink type="department" id={m.departmentId} className="block truncate font-semibold">
+                <EntityLink type="department" id={m.departmentId} className="block wrap-anywhere font-semibold">
                   {m.department?.name || "Machinery Department"}
                 </EntityLink>
               ) : (
@@ -566,7 +562,7 @@ export default function MachineDetailsPage() {
                 <EntityLink
                   type="machineryCategory"
                   id={m.categoryId}
-                  className="block truncate font-semibold"
+                  className="block wrap-anywhere font-semibold"
                 >
                   {m.category?.name || "Equipment Category"}
                 </EntityLink>
@@ -591,573 +587,40 @@ export default function MachineDetailsPage() {
         }))}
       />
 
-      {tab === "overview" && (() => {
-        const formatCurrency = (amount, currency = "INR") => {
-          if (amount === null || amount === undefined || amount === "") return null;
-          const n = Number(amount);
-          const formatted = Number.isNaN(n) ? String(amount) : n.toLocaleString("en-IN");
-          return currency === "INR" ? `₹ ${formatted}` : `${formatted} ${currency}`;
-        };
-        const owned = m.owned || {};
-        const rented = m.rented || {};
-        const provided = m.provided || {};
-        const commercialRows = [
-          ["Purchase Date", (owned.purchaseDate ?? m.purchaseDate) ? formatDate(owned.purchaseDate ?? m.purchaseDate) : null],
-          ["Invoice Number", owned.invoiceNumber ?? m.invoiceNumber],
-          ["Purchase Amount", formatCurrency(owned.purchaseAmount ?? m.purchaseAmount, owned.purchaseCurrency ?? m.purchaseCurrency ?? "INR")],
-          ["Supplier", owned.supplierName ?? m.supplier?.name],
-          ["Asset Accounting Ref", owned.assetAccountingRef ?? m.assetAccountingRef],
-          ["Warranty Start", (owned.warrantyStart ?? m.warrantyStart) ? formatDate(owned.warrantyStart ?? m.warrantyStart) : null],
-          ["Warranty End", (owned.warrantyEnd ?? m.warrantyEnd) ? formatDate(owned.warrantyEnd ?? m.warrantyEnd) : null],
-          ["Service Contact", owned.serviceContact ?? m.serviceContact],
-          ["Rental Vendor", rented.rentalVendorName ?? m.rentalVendor?.name],
-          ["Agreement Ref", rented.agreementReference ?? m.agreementReference],
-          ["Agreement Start", (rented.agreementStart ?? m.agreementStart) ? formatDate(rented.agreementStart ?? m.agreementStart) : null],
-          ["Agreement End", (rented.agreementEnd ?? m.agreementEnd) ? formatDate(rented.agreementEnd ?? m.agreementEnd) : null],
-          ["Rental Rate", formatCurrency(rented.rateAmount ?? m.rateAmount, rented.rateCurrency ?? m.rateCurrency ?? "INR")],
-          ["Billing Basis", (rented.billingBasis ?? m.billingBasis) ? formatText(rented.billingBasis ?? m.billingBasis) : null],
-          [
-            "Minimum Billing",
-            (rented.minimumBillingQuantity ?? m.minimumBillingQuantity) != null
-              ? `${rented.minimumBillingQuantity ?? m.minimumBillingQuantity} ${rented.minimumBillingUnit ?? m.minimumBillingUnit ?? ""}`.trim()
-              : null,
-          ],
-          ["Overtime Terms", rented.overtimeTerms ?? m.overtimeTerms],
-          ["Mobilization Charge", formatCurrency(rented.mobilizationCharge ?? m.mobilizationCharge, rented.rateCurrency ?? m.rateCurrency ?? "INR")],
-          ["Demobilization Charge", formatCurrency(rented.demobilizationCharge ?? m.demobilizationCharge, rented.rateCurrency ?? m.rateCurrency ?? "INR")],
-          ["Security Deposit", formatCurrency(rented.depositAmount ?? m.depositAmount, rented.rateCurrency ?? m.rateCurrency ?? "INR")],
-          ["Fuel Responsibility", (rented.fuelResponsibility ?? m.fuelResponsibility) ? formatText(rented.fuelResponsibility ?? m.fuelResponsibility) : null],
-          ["Operator Responsibility", (rented.operatorResponsibility ?? m.operatorResponsibility) ? formatText(rented.operatorResponsibility ?? m.operatorResponsibility) : null],
-          ["Maintenance Responsibility", (rented.maintenanceResponsibility ?? m.maintenanceResponsibility) ? formatText(rented.maintenanceResponsibility ?? m.maintenanceResponsibility) : null],
-          ["Transport Responsibility", (rented.transportResponsibility ?? m.transportResponsibility) ? formatText(rented.transportResponsibility ?? m.transportResponsibility) : null],
-          ["Operating Limits", rented.includedOperatingLimits ?? m.includedOperatingLimits],
-          ["Providing Vendor", provided.providingVendorName ?? m.providingVendor?.name],
-          ["Providing Contractor", provided.providingContractorName ?? m.providingContractor?.name],
-          ["Authorization Ref", provided.authorizationReference ?? m.authorizationReference],
-          ["Available From", (provided.availabilityStart ?? m.availabilityStart) ? formatDate(provided.availabilityStart ?? m.availabilityStart) : null],
-          ["Available Until", (provided.availabilityEnd ?? m.availabilityEnd) ? formatDate(provided.availabilityEnd ?? m.availabilityEnd) : null],
-          ["Ownership Note", provided.provenanceExplanation ?? m.provenanceExplanation],
-        ].filter(([, val]) => val !== null && val !== undefined && val !== "");
-
-        const specEntries =
-          m.specifications && typeof m.specifications === "object"
-            ? Object.entries(m.specifications).filter(
-                ([, val]) => val !== null && val !== undefined && val !== ""
-              )
-            : [];
-
-        return (
-          <div className="space-y-6">
-            {(m.primaryPhotoUrl || m.photos?.length > 0) && (
-              <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <h3 className="text-[15px] font-semibold text-slate-800 dark:text-white">
-                    Machine Gallery ({m.photos?.length || m.photoUrls?.length || 1})
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => setTab("evidence")}
-                    className="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400"
-                  >
-                    Manage Photos & Documents →
-                  </button>
-                </div>
-                <div className="flex gap-3 overflow-x-auto pb-1">
-                  {(m.photos?.length ? m.photos : (m.photoUrls || []).map((url, idx) => ({ id: idx, url, isPrimary: url === m.primaryPhotoUrl }))).map((p) => (
-                    <a
-                      key={p.id}
-                      href={p.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="relative shrink-0 group rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700"
-                    >
-                      <img
-                        src={p.url}
-                        alt={p.caption || m.name}
-                        className="h-28 w-40 object-cover transition-transform group-hover:scale-105"
-                      />
-                      {p.isPrimary && (
-                        <span className="absolute top-1.5 left-1.5 rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                          Primary
-                        </span>
-                      )}
-                    </a>
-                  ))}
-                  {canManage && isDraftOrReturned && (
-                    <button
-                      type="button"
-                      onClick={() => setPhotoModal({ open: true, files: [], caption: "" })}
-                      className="flex h-28 w-36 shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-primary-200 bg-primary-50/40 text-xs font-medium text-primary-600 hover:bg-primary-50 dark:border-primary-500/30 dark:bg-primary-500/10 dark:text-primary-300"
-                    >
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-100 dark:bg-primary-500/20">
-                        <IconPlus size={15} />
-                      </span>
-                      <span className="text-center leading-tight">Add Photo<br />or Document</span>
-                    </button>
-                  )}
-                </div>
-              </section>
-            )}
-
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
-                <h3 className="flex items-center gap-2 text-[15px] font-semibold text-slate-800 dark:text-white mb-3">
-                  <IconSettings size={17} className="text-primary-500" />
-                  <span>Identity & Technical Specs</span>
-                </h3>
-                {m.description && (
-                  <p className="mb-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800/50 dark:text-slate-300">
-                    {m.description}
-                  </p>
-                )}
-                <dl className="divide-y divide-slate-100 dark:divide-slate-700/60 text-sm">
-                  {[
-                    ["Code", m.code],
-                    ["Ownership Type", formatText(m.ownershipType)],
-                    ...(m.subcategory ? [["Subcategory", formatText(m.subcategory)]] : []),
-                    ["Category Revision", `v${m.categoryRevision ?? m.categoryVersionPinned ?? 1}`],
-                    ["Manufacturer", m.manufacturer || "—"],
-                    ["Model", m.model || "—"],
-                    ["Year", m.manufacturingYear || "—"],
-                    ["Serial Number", m.serialNumber || "—"],
-                    ...(m.registrationNumber ? [["Registration No", m.registrationNumber]] : []),
-                    ...(m.engineNumber ? [["Engine Number", m.engineNumber]] : []),
-                    ...(m.chassisNumber ? [["Chassis Number", m.chassisNumber]] : []),
-                    ...(m.vendorEquipmentRef ? [["Vendor Equipment Ref", m.vendorEquipmentRef]] : []),
-                    ["Energy Type", formatText(m.energyType || "—")],
-                    ...(m.capacityValue ? [["Capacity", `${m.capacityValue} ${m.capacityUnit || ""}`]] : []),
-                    ...(m.ratedPowerValue ? [["Rated Power", `${m.ratedPowerValue} ${m.ratedPowerUnit || ""}`]] : []),
-                    ...specEntries.map(([k, v]) => [
-                      formatText(k),
-                      Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v),
-                    ]),
-                  ].map(([k, v]) => (
-                    <div key={k} className="flex justify-between py-2.5 gap-4">
-                      <dt className="text-slate-500 dark:text-slate-400">{k}</dt>
-                      <dd className="font-medium text-right text-slate-800 dark:text-slate-100 tabular-nums">
-                        {v}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-
-              <div className="space-y-6">
-                <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
-                  <h3 className="flex items-center gap-2 text-[15px] font-semibold text-slate-800 dark:text-white mb-3">
-                    <IconGauge size={17} className="text-primary-500" />
-                    <span>Meters, Receipt & Site Placement</span>
-                  </h3>
-                  <dl className="divide-y divide-slate-100 dark:divide-slate-700/60 text-sm">
-                    {[
-                      ["Hour Meter", m.initialHourMeterReading != null && m.initialHourMeterReading !== "" ? `${Number(m.initialHourMeterReading).toLocaleString()} hrs` : "—"],
-                      ...(m.hasOdometer ? [["Odometer", m.initialOdometerReading != null && m.initialOdometerReading !== "" ? `${Number(m.initialOdometerReading).toLocaleString()} km` : "—"]] : []),
-                      ...(m.readingAt ? [["Meter Reading Date", formatDate(m.readingAt)]] : []),
-                      ["Tank Capacity", m.tankCapacityLitres ? `${m.tankCapacityLitres} L` : "—"],
-                      ...(m.plannedArrivalAt ? [["Planned Arrival", formatDate(m.plannedArrivalAt)]] : []),
-                      ["Received Date", m.receivedAt ? formatDate(m.receivedAt) : "—"],
-                      ["Receipt Source", formatText(m.receiptSource || "—")],
-                      ...(m.receiptReference ? [["Receipt Reference", m.receiptReference]] : []),
-                      ...(m.receivedByEmployee?.displayName
-                        ? [["Received By", m.receivedByEmployee.displayName]]
-                        : []),
-                      ...(m.project?.name ? [["Project", m.project.name]] : []),
-                      [
-                        "Initial Condition",
-                        m.initialCondition ? (
-                          <StatusBadge
-                            label={formatText(m.initialCondition)}
-                            tone={
-                              m.initialCondition === "NEW" || m.initialCondition === "GOOD"
-                                ? "emerald"
-                                : m.initialCondition === "FAIR"
-                                ? "amber"
-                                : "rose"
-                            }
-                            size="xs"
-                          />
-                        ) : (
-                          "—"
-                        ),
-                      ],
-                      ...(m.observedDamage ? [["Observed Damage", m.observedDamage]] : []),
-                      ...(m.conditionRemarks ? [["Condition Remarks", m.conditionRemarks]] : []),
-                      ...(m.workArea || m.zone ? [["Work Area / Zone", [m.workArea, m.zone].filter(Boolean).join(" • ")]] : []),
-                      ...(m.storageLocation ? [["Storage Location", m.storageLocation]] : []),
-                    ].map(([k, v]) => (
-                      <div key={k} className="flex justify-between py-2.5 gap-4">
-                        <dt className="text-slate-500 dark:text-slate-400">{k}</dt>
-                        <dd className="font-medium text-right text-slate-800 dark:text-slate-100 tabular-nums">
-                          {v}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </section>
-
-                <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
-                  <h3 className="flex items-center gap-2 text-[15px] font-semibold text-slate-800 dark:text-white mb-3">
-                    <IconFileText size={17} className="text-primary-500" />
-                    <span>Commercial & Ownership Terms</span>
-                  </h3>
-                  {!commercialRows.length ? (
-                    <div className="rounded-lg bg-amber-50 p-4 text-xs text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
-                      Financial and ownership details are either not entered yet or restricted to authorized commercial reviewers.
-                    </div>
-                  ) : (
-                    <dl className="divide-y divide-slate-100 dark:divide-slate-700/60 text-sm">
-                      {commercialRows.map(([k, v]) => (
-                        <div key={k} className="flex justify-between py-2.5 gap-4">
-                          <dt className="text-slate-500 dark:text-slate-400">{k}</dt>
-                          <dd className="font-medium text-right text-slate-800 dark:text-slate-100 tabular-nums">
-                            {String(v)}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                </section>
-
-                <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
-                  <h3 className="flex items-center gap-2 text-[15px] font-semibold text-slate-800 dark:text-white mb-3">
-                    <IconHistory size={17} className="text-primary-500" />
-                    <span>Workflow & Record History</span>
-                  </h3>
-                  <dl className="divide-y divide-slate-100 dark:divide-slate-700/60 text-sm">
-                    {[
-                      ["Status", formatText(m.status || "DRAFT")],
-                      ...(m.registerState
-                        ? [
-                            [
-                              "Register State",
-                              m.registerState === "ACTIVE_ENTRY"
-                                ? "Active in Fleet"
-                                : m.registerState === "DEACTIVATED_ENTRY"
-                                ? "Deactivated"
-                                : formatText(m.registerState),
-                            ],
-                          ]
-                        : []),
-                      ["Submission Revision", `Rev ${m.latestSubmissionRevision ?? 0}`],
-                      ["Record Version", `v${m.version ?? 0}`],
-                      ...(m.returnCount > 0 ? [["Return Count", `${m.returnCount}×`]] : []),
-                      ...(m.returnReason ? [["Last Return Reason", m.returnReason]] : []),
-                      ...(m.createdAt ? [["Created", formatDate(m.createdAt)]] : []),
-                      ...(m.updatedAt ? [["Last Updated", formatDate(m.updatedAt)]] : []),
-                    ].map(([k, v]) => (
-                      <div key={k} className="flex justify-between py-2.5 gap-4">
-                        <dt className="text-slate-500 dark:text-slate-400">{k}</dt>
-                        <dd className="font-medium text-right text-slate-800 dark:text-slate-100 tabular-nums">
-                          {v}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </section>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {tab === "overview" && (
+        <MachineOverviewTab
+          machine={m}
+          canManage={canManage}
+          isDraftOrReturned={isDraftOrReturned}
+          onOpenEvidenceTab={() => setTab("evidence")}
+          onOpenPhotoModal={() => setPhotoModal({ open: true, files: [], caption: "" })}
+        />
+      )}
 
       {tab === "evidence" && (
-        <div className="space-y-6">
-          {/* Photos */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-[15px] font-semibold text-slate-800 dark:text-white">
-                Machine Photos
-              </h3>
-              {canManage && isDraftOrReturned && (
-                <button
-                  type="button"
-                  onClick={() => setPhotoModal({ open: true, files: [], caption: "" })}
-                  className="btn btn-primary btn-xs inline-flex items-center gap-1"
-                >
-                  <IconPlus size={14} />
-                  <span>Upload Photo</span>
-                </button>
-              )}
-            </div>
-            {!m.photos?.length ? (
-              <p className="text-xs text-slate-400">No photos attached yet.</p>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {m.photos.map((p) => (
-                  <div
-                    key={p.id}
-                    className="overflow-hidden rounded-xl bg-slate-50/70 dark:bg-slate-800/35 text-xs"
-                  >
-                    {p.url && (
-                      <a
-                        href={p.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block relative group"
-                      >
-                        <img
-                          src={p.url}
-                          alt={p.caption || "Machine Photo"}
-                          className="h-44 w-full object-cover transition-transform group-hover:scale-[1.02]"
-                        />
-                        {p.isPrimary && (
-                          <span className="absolute top-2 left-2 rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white shadow">
-                            Primary
-                          </span>
-                        )}
-                      </a>
-                    )}
-                    <div className="p-3 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <span className="font-semibold block truncate">
-                          {p.caption || "Machine Photo"}
-                        </span>
-                        <span className="text-[11px] text-slate-400 block">
-                          {p.attachedAt ? formatDate(p.attachedAt) : "—"}
-                        </span>
-                      </div>
-                      {canManage && isDraftOrReturned && (
-                        <div className="flex items-center gap-1 shrink-0">
-                          {!p.isPrimary && (
-                            <button
-                              type="button"
-                              title="Set as primary photo"
-                              aria-label="Set as primary photo"
-                              onClick={() =>
-                                runAction(
-                                  machineryApi.setPrimaryPhotoApi,
-                                  { id: m.id, photoId: p.id },
-                                  "Primary photo updated"
-                                )
-                              }
-                              className="p-1.5 text-amber-500 hover:bg-amber-50 rounded"
-                            >
-                              <IconStar size={14} />
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            title="Remove photo"
-                            aria-label="Remove photo"
-                            onClick={() => setPhotoDeleteTarget(p)}
-                            className="p-1.5 text-rose-500 hover:bg-rose-50 rounded"
-                          >
-                            <IconTrash size={14} />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* Documents */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-[15px] font-semibold text-slate-800 dark:text-white">
-                Compliance & Ownership Documents
-              </h3>
-              {canManage && isDraftOrReturned && (
-                <button
-                  type="button"
-                  onClick={() => setDocModal({ ...EMPTY_DOC_MODAL, open: true })}
-                  className="btn btn-primary btn-xs inline-flex items-center gap-1"
-                >
-                  <IconPlus size={14} />
-                  <span>Upload Document</span>
-                </button>
-              )}
-            </div>
-            {!m.documents?.length ? (
-              <p className="text-xs text-slate-400">No documents attached yet.</p>
-            ) : (
-              <div className="space-y-2.5">
-                {m.documents.map((doc) => (
-                  <div
-                    key={doc.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50/70 dark:bg-slate-800/35 p-3 text-xs"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <IconFileText size={18} className="text-primary-500" />
-                      <div>
-                        <span className="font-semibold block">
-                          {doc.documentType?.name ||
-                            (doc.documentTypeKey ? formatText(doc.documentTypeKey) : "Compliance Document")}
-                        </span>
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                          {doc.documentNumber && (
-                            <span className="font-mono">No: {doc.documentNumber}</span>
-                          )}
-                          {doc.issueDate && <span>Issued: {formatDate(doc.issueDate)}</span>}
-                          {doc.expiryDate && <span>Expires: {formatDate(doc.expiryDate)}</span>}
-                          {doc.remarks && <span>• {doc.remarks}</span>}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {doc.url && (
-                        <a
-                          href={doc.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn btn-outline btn-xs"
-                        >
-                          View
-                        </a>
-                      )}
-                      <StatusBadge
-                        label={formatText(doc.verificationStatus || "PENDING")}
-                        tone={
-                          doc.verificationStatus === "VERIFIED"
-                            ? "emerald"
-                            : doc.verificationStatus === "REJECTED"
-                            ? "rose"
-                            : "amber"
-                        }
-                        size="xs"
-                      />
-                      {canReview && doc.verificationStatus !== "VERIFIED" && (
-                        <>
-                          <button
-                            type="button"
-                            title="Verify document"
-                            aria-label="Verify document"
-                            onClick={() =>
-                              runAction(
-                                machineryApi.verifyDocumentApi,
-                                { id: m.id, docId: doc.id, expectedVersion: doc.version ?? 0 },
-                                "Document verified"
-                              )
-                            }
-                            className="btn btn-outline btn-xs text-emerald-600"
-                          >
-                            <IconCheck size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            title="Reject document"
-                            aria-label="Reject document"
-                            onClick={() =>
-                              setActionModal({
-                                type: "rejectDoc",
-                                targetId: doc.id,
-                                docVersion: doc.version ?? 0,
-                                text: "",
-                              })
-                            }
-                            className="btn btn-outline btn-xs text-rose-500"
-                          >
-                            <IconX size={13} />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
+        <MachineEvidenceTab
+          machine={m}
+          canManage={canManage}
+          canReview={canReview}
+          isDraftOrReturned={isDraftOrReturned}
+          onRunAction={runAction}
+          onOpenPhotoModal={() => setPhotoModal({ open: true, files: [], caption: "" })}
+          onOpenDocModal={() => setDocModal({ ...EMPTY_DOC_MODAL, open: true })}
+          onSelectPhotoDelete={setPhotoDeleteTarget}
+          onOpenActionModal={setActionModal}
+        />
       )}
 
       {tab === "fuel" && <MachineFuelTab machineId={m.id} />}
 
       {tab === "qr" && (
-        <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700/60 dark:bg-[#1C2536] space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-[15px] font-semibold text-slate-800 dark:text-white">
-                Machine QR Card
-              </h3>
-              <p className="text-xs text-slate-400">
-                QR labels can only be issued once this machine is approved and registered.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {m.status === "REGISTERED" && canManage && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    runAction(machineryApi.issueQrApi, m.id, "QR code issued")
-                  }
-                  className="btn btn-primary btn-sm inline-flex items-center gap-1.5"
-                >
-                  <IconQrcode size={15} />
-                  <span>Issue QR</span>
-                </button>
-              )}
-              {m.status === "REGISTERED" && (
-                <button
-                  type="button"
-                  onClick={handleOpenQrPrint}
-                  className="btn btn-outline btn-sm inline-flex items-center gap-1.5"
-                >
-                  <IconQrcode size={15} />
-                  <span>Print QR Label</span>
-                </button>
-              )}
-              {m.status === "REGISTERED" && canManage && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setActionModal({ type: "reissueQr", text: "" })}
-                    className="btn btn-outline btn-sm inline-flex items-center gap-1.5"
-                  >
-                    <IconRotateClockwise size={15} />
-                    <span>Reissue</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActionModal({ type: "revokeQr", text: "" })}
-                    className="btn btn-outline btn-sm text-rose-500"
-                  >
-                    Revoke
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-
-          {(m.qrStatus || m.qrCodeValue || m.qrIssuedAt) && (
-            <dl className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4 text-xs sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-700/60 dark:bg-slate-800/40">
-              {m.qrStatus && (
-                <div>
-                  <dt className="text-slate-500 dark:text-slate-400">QR Status</dt>
-                  <dd className="mt-0.5 font-semibold">
-                    <StatusBadge
-                      label={formatText(m.qrStatus)}
-                      tone={m.qrStatus === "ACTIVE" ? "emerald" : m.qrStatus === "REVOKED" ? "rose" : "slate"}
-                      size="xs"
-                    />
-                  </dd>
-                </div>
-              )}
-              {m.qrCodeValue && (
-                <div>
-                  <dt className="text-slate-500 dark:text-slate-400">QR Value</dt>
-                  <dd className="mt-0.5 font-mono font-medium break-all">{m.qrCodeValue}</dd>
-                </div>
-              )}
-              {m.qrIssuedAt && (
-                <div>
-                  <dt className="text-slate-500 dark:text-slate-400">Issued On</dt>
-                  <dd className="mt-0.5 font-medium">{formatDate(m.qrIssuedAt)}</dd>
-                </div>
-              )}
-              {m.qrRevokedAt && (
-                <div>
-                  <dt className="text-slate-500 dark:text-slate-400">Revoked On</dt>
-                  <dd className="mt-0.5 font-medium text-rose-600">
-                    {formatDate(m.qrRevokedAt)}
-                    {m.qrRevokeReason ? ` (${m.qrRevokeReason})` : ""}
-                  </dd>
-                </div>
-              )}
-            </dl>
-          )}
-        </section>
+        <MachineQrTab
+          machine={m}
+          canManage={canManage}
+          onRunAction={runAction}
+          onOpenQrPrint={handleOpenQrPrint}
+          onOpenActionModal={setActionModal}
+        />
       )}
 
       {tab === "health" && <MachineHealthPreviewTab machineId={m.id} />}

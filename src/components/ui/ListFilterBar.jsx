@@ -207,7 +207,7 @@ export default function ListFilterBar({
             onChange={(e) => onSearchChange?.(e.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
-            className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/70 pl-9 pr-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700/60 dark:bg-slate-800/50 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-800"
+            className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/70 pl-9 pr-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 dark:border-slate-700/60 dark:bg-slate-800/50 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-800"
           />
           {searchValue && (
             <button
@@ -232,7 +232,7 @@ export default function ListFilterBar({
               aria-label={f.label}
               value={f.value}
               onChange={(e) => f.onChange?.(e.target.value)}
-              className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-slate-50/70 pl-8 pr-7 text-xs text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700/60 dark:bg-slate-800/50 dark:text-slate-100 dark:focus:bg-slate-800"
+              className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-slate-50/70 pl-8 pr-7 text-xs text-slate-800 focus:border-primary-500 focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 dark:border-slate-700/60 dark:bg-slate-800/50 dark:text-slate-100 dark:focus:bg-slate-800"
             >
               {(f.options || []).map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -267,7 +267,7 @@ export default function ListFilterBar({
                   aria-label={f.label}
                   value={f.value}
                   onChange={(e) => f.onChange?.(e.target.value)}
-                  className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-slate-50/70 pl-8 pr-7 text-xs text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700/60 dark:bg-slate-800/50 dark:text-slate-100 dark:focus:bg-slate-800"
+                  className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-slate-50/70 pl-8 pr-7 text-xs text-slate-800 focus:border-primary-500 focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 dark:border-slate-700/60 dark:bg-slate-800/50 dark:text-slate-100 dark:focus:bg-slate-800"
                 >
                   {(f.options || []).map((opt) => (
                     <option key={opt.value} value={opt.value}>

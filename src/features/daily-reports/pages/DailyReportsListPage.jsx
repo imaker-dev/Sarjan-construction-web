@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   IconCalculator,
+  IconCalendarMonth,
   IconFileSpreadsheet,
   IconClipboardList,
 } from "@tabler/icons-react";
@@ -12,6 +13,7 @@ import LockReportModal from "../components/LockReportModal";
 import RecalculateReportModal from "../components/RecalculateReportModal";
 import SiteReportsTab from "../components/SiteReportsTab";
 import OfficeAttendanceTab from "../components/OfficeAttendanceTab";
+import MonthlyAttendanceReportPage from "@features/attendance/pages/MonthlyAttendanceReportPage";
 import {
   listDailyReports,
   exportDailySiteReport,
@@ -40,8 +42,10 @@ export default function DailyReportsListPage() {
   const firstProjectId = assignments.find((a) => a.projectId)?.projectId;
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Active Tab: "reports" (Site Reports) vs "muster-roll" (Office Attendance)
-  const activeTab = searchParams.get("tab") === "muster-roll" ? "muster-roll" : "reports";
+  // Active Tab: "reports" (Site Reports) vs "muster-roll" (Office Attendance) vs "monthly-report"
+  const rawTab = searchParams.get("tab");
+  const activeTab =
+    rawTab === "muster-roll" || rawTab === "monthly-report" ? rawTab : "reports";
 
   const handleTabChange = (tabKey) => {
     setSearchParams({ tab: tabKey });
@@ -266,6 +270,11 @@ export default function DailyReportsListPage() {
                   },
                 ]
               : []),
+            {
+              value: "monthly-report",
+              label: "Monthly Report",
+              icon: IconCalendarMonth,
+            },
           ]}
         />
 
@@ -343,6 +352,11 @@ export default function DailyReportsListPage() {
           onExportMuster={handleExportOfficeMuster}
           isExportingReport={isExportingReport}
         />
+      )}
+
+      {/* TAB 3: Monthly Attendance Matrix */}
+      {activeTab === "monthly-report" && (
+        <MonthlyAttendanceReportPage embedded />
       )}
 
       {/* Modals */}

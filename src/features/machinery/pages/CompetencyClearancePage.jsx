@@ -45,8 +45,7 @@ const COMPETENCY_OPTIONS = [
   { value: "COMPETENT_PERSON_EXTERNAL", label: "External Competent Person" },
 ];
 
-const makeIdempotencyKey = (prefix) =>
-  `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+import { makeIdempotencyKey } from "@utils/idempotency.utils";
 
 export default function CompetencyClearancePage() {
   const dispatch = useDispatch();

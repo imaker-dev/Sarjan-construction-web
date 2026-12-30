@@ -179,7 +179,7 @@ export default function SequenceManagerPage() {
       },
       {
         key: "_edit",
-        header: "",
+        header: "Actions",
         render: (s) => (
           <button
             type="button"

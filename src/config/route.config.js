@@ -9,6 +9,9 @@ import { lazyLoad } from "@utils/lazy.utils";
 /* -------------------------------------------------------------------------- */
 const LoginPage = lazyLoad(() => import("@features/auth/pages/LoginPage"));
 const VerifyCompanyPage = lazyLoad(() => import("@features/companies/pages/VerifyCompanyPage"));
+const PrivacyPolicyPage = lazyLoad(() => import("@features/legal/pages/PrivacyPolicyPage"));
+const TermsAndConditionsPage = lazyLoad(() => import("@features/legal/pages/TermsAndConditionsPage"));
+const AccountDeletionPage = lazyLoad(() => import("@features/legal/pages/AccountDeletionPage"));
 const VerifyEmployeePage = lazyLoad(() => import("@features/employees/pages/VerifyEmployeePage"));
 
 
@@ -107,6 +110,9 @@ export const publicRouteConfig = [
   // Open to everyone
   { path: ROUTES.COMPANIES.VERIFY, element: VerifyCompanyPage },
   { path: ROUTES.EMPLOYEES.VERIFY, element: VerifyEmployeePage },
+  { path: ROUTES.LEGAL.PRIVACY_POLICY, element: PrivacyPolicyPage },
+  { path: ROUTES.LEGAL.TERMS, element: TermsAndConditionsPage },
+  { path: ROUTES.LEGAL.ACCOUNT_DELETION, element: AccountDeletionPage },
 
   // Guests only
   { path: ROUTES.AUTH.ROOT, element: LoginPage, guestOnly: true },

@@ -256,4 +256,13 @@ export const ROUTES = {
     FUEL_CONSUMPTION: "/machinery/fuel/consumption",
     FUEL_SETTINGS: "/machinery/fuel/settings",
   },
+
+  // =========================
+  // PUBLIC LEGAL PAGES (Play Store / App Store)
+  // =========================
+  LEGAL: {
+    PRIVACY_POLICY: "/privacy-policy",
+    TERMS: "/terms-and-conditions",
+    ACCOUNT_DELETION: "/account-deletion",
+  },
 };

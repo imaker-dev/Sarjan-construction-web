@@ -8,10 +8,6 @@ import {
   fetchDepartmentMembers,
   listDepartments,
 } from "@store/slices/department.slice";
-import { getAllHeadOffices } from "@store/slices/head-office.slice";
-import { addEmployeeMembership } from "@store/slices/employeeMembership.slice";
-import { assignEmployeeRole } from "@store/slices/employeeRole.slice";
-import { toast } from "sonner";
 import { extractList } from "@utils/api.utils";
 import {
   Eye,
@@ -94,8 +90,6 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
     departmentMembers,
     isLoadingDepartmentMembers,
   } = useSelector((state) => state.department);
-  const { headOfficesData } = useSelector((state) => state.headOffice);
-  const [isInvitingFlow, setIsInvitingFlow] = useState(false);
   const [isOnboardOpen, setIsOnboardOpen] = useState(false);
   const teamItems = firstProjectId ? projectTeam : siteTeam;
 
@@ -378,10 +372,6 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
   const handleOpenInvite = useCallback(
     (employee) => {
       dispatch(clearEmployeeInviteData());
-      dispatch(listDepartments());
-      dispatch(getAllHeadOffices());
-      dispatch(listProjects());
-      dispatch(listSites());
 
       setSelectedEmployee(employee);
       setInviteResult(null);
@@ -390,7 +380,7 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
   );
 
   const handleCloseInvite = () => {
-    if (isSendingEmployeeInvite || isInvitingFlow) return;
+    if (isSendingEmployeeInvite) return;
 
     setSelectedEmployee(null);
     setInviteResult(null);
@@ -398,69 +388,11 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
     dispatch(clearEmployeeInviteData());
   };
 
-  const handleSendInvite = async ({ id, values, department, role }) => {
-    setIsInvitingFlow(true);
-    try {
-      const inviteRes = await dispatch(sendEmployeeInvite({ id, values }));
-      if (!sendEmployeeInvite.fulfilled.match(inviteRes)) {
-        toast.error(
-          inviteRes.payload?.message ||
-            inviteRes.error?.message ||
-            "Failed to send employee invitation",
-        );
-        return;
-      }
-
-      const warnings = [];
-
-      if (department?.departmentId) {
-        const memRes = await dispatch(
-          addEmployeeMembership({
-            employeeId: id,
-            values: {
-              departmentId: department.departmentId,
-              isPrimary: Boolean(department.isPrimary),
-            },
-          }),
-        );
-        if (!addEmployeeMembership.fulfilled.match(memRes)) {
-          warnings.push(
-            memRes.payload?.message ||
-              memRes.error?.message ||
-              "Department could not be added",
-          );
-        }
-      }
-
-      if (role?.roleKey) {
-        const roleRes = await dispatch(
-          assignEmployeeRole({
-            employeeId: id,
-            values: {
-              roleKey: role.roleKey,
-              scopeType: role.scopeType,
-              scopeId: role.scopeType === "COMPANY" ? null : role.scopeId,
-            },
-          }),
-        );
-        if (!assignEmployeeRole.fulfilled.match(roleRes)) {
-          warnings.push(
-            roleRes.payload?.message ||
-              roleRes.error?.message ||
-              "Role could not be assigned",
-          );
-        }
-      }
-
-      if (warnings.length > 0) {
-        toast.warning(`Invite created, but: ${warnings.join(" • ")}`);
-      }
-
-      setInviteResult({ ...inviteRes.payload, warnings });
+  const handleSendInvite = async (payload) => {
+    await handleResponse(dispatch(sendEmployeeInvite(payload)), (res) => {
+      setInviteResult(res.payload);
       dispatch(listEmployees());
-    } finally {
-      setIsInvitingFlow(false);
-    }
+    });
   };
 
   const handleOpenResendConfirmation = useCallback((employee) => {
@@ -901,13 +833,9 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
         isOpen={!!selectedEmployee}
         onClose={handleCloseInvite}
         employee={selectedEmployee}
-        loading={isSendingEmployeeInvite || isInvitingFlow}
+        loading={isSendingEmployeeInvite}
         onSubmit={handleSendInvite}
         inviteResult={inviteResult}
-        departments={allDepartments}
-        headOffices={extractList(headOfficesData)}
-        projects={allProjects}
-        sites={allSites}
       />
 
       {/* Employee Status Confirmation */}

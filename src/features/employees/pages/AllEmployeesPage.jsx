@@ -805,6 +805,7 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
             icon: Plus,
             variant: "primary",
             onClick: () => {
+              dispatch(listSites());
               dispatch(listDepartments());
               setIsOnboardOpen(true);
             },
@@ -824,6 +825,7 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
         isOpen={isOnboardOpen}
         onClose={() => setIsOnboardOpen(false)}
         departments={allDepartments}
+        sites={allSites}
         defaultEngagementType="DIRECT_EMPLOYEE"
         onSuccess={() => dispatch(listEmployees())}
       />

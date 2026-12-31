@@ -22,6 +22,7 @@ export default function OnboardWorkerModal({
   onClose,
   departmentId,
   departments = [],
+  sites = [],
   defaultEngagementType = "DAILY_WAGE",
   onSuccess,
 }) {
@@ -29,17 +30,25 @@ export default function OnboardWorkerModal({
   const { isMutatingMembers: isMutating } = useSelector((state) => state.department);
   const needsDepartmentPicker = !departmentId;
 
-  const departmentOptions = (Array.isArray(departments) ? departments : [])
-    .filter((d) => d.status === "ACTIVE")
-    .map((d) => ({
-      label: d.code ? `${d.name} (${d.code})` : d.name || "Unnamed Department",
-      value: d.id,
-    }))
-    .filter((o) => o.value);
+  const siteOptions = [
+    { label: "All Sites / Company-wide", value: "" },
+    ...(Array.isArray(sites) ? sites : [])
+      .filter((s) => s.status !== "ARCHIVED" && s.status !== "INACTIVE")
+      .map((s) => ({
+        label: s.code ? `${s.name} (${s.code})` : s.name || s.id,
+        value: s.id,
+      }))
+      .filter((o) => o.value),
+  ];
+
+  const siteNameById = new Map(
+    (Array.isArray(sites) ? sites : []).map((s) => [s.id, s.name || s.code]),
+  );
 
   const formik = useFormik({
     enableReinitialize: true,
     initialValues: {
+      siteFilterId: "",
       departmentId: departmentId || "",
       employeeCode: "",
       displayName: "",
@@ -123,19 +132,49 @@ export default function OnboardWorkerModal({
       <form onSubmit={formik.handleSubmit} className="space-y-4 p-6">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {needsDepartmentPicker && (
-            <div className="sm:col-span-2">
-              <SelectField
-                id="onboardDepartmentId"
-                name="departmentId"
-                label="Department"
-                required
-                placeholder="Select department"
-                options={departmentOptions}
-                value={formik.values.departmentId}
-                onChange={formik.handleChange}
-                error={formik.touched.departmentId && formik.errors.departmentId}
-              />
-            </div>
+            <>
+              {siteOptions.length > 1 && (
+                <SelectField
+                  id="onboardSiteFilterId"
+                  name="siteFilterId"
+                  label="Site (Filter)"
+                  placeholder="All Sites / Company-wide"
+                  options={siteOptions}
+                  value={formik.values.siteFilterId}
+                  onChange={(e) => {
+                    formik.setFieldValue("siteFilterId", e.target.value);
+                    formik.setFieldValue("departmentId", "");
+                  }}
+                />
+              )}
+              <div className={siteOptions.length > 1 ? "" : "sm:col-span-2"}>
+                <SelectField
+                  id="onboardDepartmentId"
+                  name="departmentId"
+                  label="Department"
+                  required
+                  placeholder="Select department"
+                  options={(Array.isArray(departments) ? departments : [])
+                    .filter((d) => {
+                      if (d.status !== "ACTIVE") return false;
+                      if (!formik.values.siteFilterId) return true;
+                      return d.siteId === formik.values.siteFilterId;
+                    })
+                    .map((d) => {
+                      const siteName = d.siteId ? siteNameById.get(d.siteId) : null;
+                      const base = d.code ? `${d.name} (${d.code})` : d.name || "Unnamed Department";
+                      return {
+                        label: siteName ? `${base} — ${siteName}` : base,
+                        value: d.id,
+                      };
+                    })
+                    .filter((o) => o.value)}
+                  value={formik.values.departmentId}
+                  onChange={formik.handleChange}
+                  error={formik.touched.departmentId && formik.errors.departmentId}
+                />
+              </div>
+            </>
           )}
           <InputField
             id="displayName"

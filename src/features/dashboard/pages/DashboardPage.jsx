@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Building2, HardHat, Truck, Wallet } from "lucide-react";
+import { Building2, HardHat, ShieldCheck, Truck, Wallet } from "lucide-react";
 import useAccess from "@hooks/useAccess";
 import { PERMISSIONS } from "@constants/permissions";
 import SlidingTabs from "@components/ui/SlidingTabs";
@@ -9,6 +9,7 @@ import AdminDashboardView from "../components/AdminDashboardView";
 import FinanceDashboardView from "../components/FinanceDashboardView";
 import SiteDashboardView from "../components/SiteDashboardView";
 import MachineryDashboardView from "../components/MachineryDashboardView";
+import SafetyDashboardView from "../components/SafetyDashboardView";
 
 const DashboardPage = () => {
   const { can, user } = useAccess();
@@ -35,6 +36,11 @@ const DashboardPage = () => {
     can({
       permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL],
     });
+  const canSafety =
+    canAdmin ||
+    can({
+      permissions: [PERMISSIONS.SAFETY.HAZARD_READ],
+    });
 
   const tabs = useMemo(() => {
     const list = [];
@@ -47,11 +53,14 @@ const DashboardPage = () => {
     if (canMachinery) {
       list.push({ id: "machinery", label: "Machinery", icon: Truck });
     }
+    if (canSafety) {
+      list.push({ id: "safety", label: "Safety", icon: ShieldCheck });
+    }
     if (canSite || list.length === 0) {
       list.push({ id: "site", label: "Site / PI-PD", icon: HardHat });
     }
     return list;
-  }, [canAdmin, canFinance, canMachinery, canSite]);
+  }, [canAdmin, canFinance, canMachinery, canSafety, canSite]);
 
   const [activeTab, setActiveTab] = useState(tabs[0]?.id || "site");
   const [period, setPeriod] = useState("7d");
@@ -60,13 +69,14 @@ const DashboardPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [machineryRefreshKey, setMachineryRefreshKey] = useState(0);
+  const [safetyRefreshKey, setSafetyRefreshKey] = useState(0);
 
   const resolvedTab = tabs.some((t) => t.id === activeTab)
     ? activeTab
     : tabs[0]?.id || "site";
 
   const fetchDashboard = useCallback(async () => {
-    if (resolvedTab === "machinery") return null;
+    if (resolvedTab === "machinery" || resolvedTab === "safety") return null;
     let res;
     if (resolvedTab === "admin") {
       res = await dashboardApi.getAdminDashboardApi({ period });
@@ -86,6 +96,10 @@ const DashboardPage = () => {
       setMachineryRefreshKey((k) => k + 1);
       return;
     }
+    if (resolvedTab === "safety") {
+      setSafetyRefreshKey((k) => k + 1);
+      return;
+    }
     setLoading(true);
     setError("");
     try {
@@ -103,7 +117,7 @@ const DashboardPage = () => {
   }, [fetchDashboard, resolvedTab]);
 
   useEffect(() => {
-    if (resolvedTab === "machinery") return undefined;
+    if (resolvedTab === "machinery" || resolvedTab === "safety") return undefined;
     let cancelled = false;
     fetchDashboard()
       .then((payload) => {
@@ -190,6 +204,12 @@ const DashboardPage = () => {
       {resolvedTab === "machinery" && (
         <MachineryDashboardView
           key={machineryRefreshKey}
+          period={period}
+        />
+      )}
+      {resolvedTab === "safety" && (
+        <SafetyDashboardView
+          key={safetyRefreshKey}
           period={period}
         />
       )}

@@ -8,6 +8,10 @@ import {
   fetchDepartmentMembers,
   listDepartments,
 } from "@store/slices/department.slice";
+import { getAllHeadOffices } from "@store/slices/head-office.slice";
+import { addEmployeeMembership } from "@store/slices/employeeMembership.slice";
+import { assignEmployeeRole } from "@store/slices/employeeRole.slice";
+import { toast } from "sonner";
 import { extractList } from "@utils/api.utils";
 import {
   Eye,
@@ -89,6 +93,8 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
     departmentMembers,
     isLoadingDepartmentMembers,
   } = useSelector((state) => state.department);
+  const { headOfficesData } = useSelector((state) => state.headOffice);
+  const [isInvitingFlow, setIsInvitingFlow] = useState(false);
   const teamItems = firstProjectId ? projectTeam : siteTeam;
 
   // --------------------------------------------------
@@ -370,6 +376,10 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
   const handleOpenInvite = useCallback(
     (employee) => {
       dispatch(clearEmployeeInviteData());
+      dispatch(listDepartments());
+      dispatch(getAllHeadOffices());
+      dispatch(listProjects());
+      dispatch(listSites());
 
       setSelectedEmployee(employee);
       setInviteResult(null);
@@ -378,7 +388,7 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
   );
 
   const handleCloseInvite = () => {
-    if (isSendingEmployeeInvite) return;
+    if (isSendingEmployeeInvite || isInvitingFlow) return;
 
     setSelectedEmployee(null);
     setInviteResult(null);
@@ -386,10 +396,69 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
     dispatch(clearEmployeeInviteData());
   };
 
-  const handleSendInvite = async (payload) => {
-    await handleResponse(dispatch(sendEmployeeInvite(payload)), (res) => {
-      setInviteResult(res.payload);
-    });
+  const handleSendInvite = async ({ id, values, department, role }) => {
+    setIsInvitingFlow(true);
+    try {
+      const inviteRes = await dispatch(sendEmployeeInvite({ id, values }));
+      if (!sendEmployeeInvite.fulfilled.match(inviteRes)) {
+        toast.error(
+          inviteRes.payload?.message ||
+            inviteRes.error?.message ||
+            "Failed to send employee invitation",
+        );
+        return;
+      }
+
+      const warnings = [];
+
+      if (department?.departmentId) {
+        const memRes = await dispatch(
+          addEmployeeMembership({
+            employeeId: id,
+            values: {
+              departmentId: department.departmentId,
+              isPrimary: Boolean(department.isPrimary),
+            },
+          }),
+        );
+        if (!addEmployeeMembership.fulfilled.match(memRes)) {
+          warnings.push(
+            memRes.payload?.message ||
+              memRes.error?.message ||
+              "Department could not be added",
+          );
+        }
+      }
+
+      if (role?.roleKey) {
+        const roleRes = await dispatch(
+          assignEmployeeRole({
+            employeeId: id,
+            values: {
+              roleKey: role.roleKey,
+              scopeType: role.scopeType,
+              scopeId: role.scopeType === "COMPANY" ? null : role.scopeId,
+            },
+          }),
+        );
+        if (!assignEmployeeRole.fulfilled.match(roleRes)) {
+          warnings.push(
+            roleRes.payload?.message ||
+              roleRes.error?.message ||
+              "Role could not be assigned",
+          );
+        }
+      }
+
+      if (warnings.length > 0) {
+        toast.warning(`Invite created, but: ${warnings.join(" • ")}`);
+      }
+
+      setInviteResult({ ...inviteRes.payload, warnings });
+      dispatch(listEmployees());
+    } finally {
+      setIsInvitingFlow(false);
+    }
   };
 
   const handleOpenResendConfirmation = useCallback((employee) => {
@@ -456,6 +525,19 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
   // Table Columns
   // --------------------------------------------------
 
+  const hasLoginId = useMemo(
+    () => filteredRows.some((e) => Boolean(e?.loginId)),
+    [filteredRows],
+  );
+  const hasContact = useMemo(
+    () => filteredRows.some((e) => Boolean(e?.contactEmail || e?.contactPhone)),
+    [filteredRows],
+  );
+  const hasJoiningDate = useMemo(
+    () => filteredRows.some((e) => Boolean(e?.joiningDate)),
+    [filteredRows],
+  );
+
   const columns = useMemo(
     () => [
       {
@@ -479,17 +561,46 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
           </div>
         ),
       },
+      ...(hasLoginId
+        ? [
+            {
+              key: "loginId",
+              header: "Login ID",
+              render: (e) =>
+                e.loginId ? (
+                  <span className="text-[13px] text-slate-600 dark:text-slate-300">
+                    {e.loginId}
+                  </span>
+                ) : (
+                  <Muted>—</Muted>
+                ),
+            },
+          ]
+        : []),
       {
-        key: "loginId",
-        header: "Login ID",
-        render: (e) =>
-          e.loginId ? (
-            <span className="text-[13px] text-slate-600 dark:text-slate-300">
-              {e.loginId}
-            </span>
-          ) : (
-            <Muted>Not configured</Muted>
-          ),
+        key: "department",
+        header: "Department",
+        render: (e) => {
+          const list = Array.isArray(e.memberships) ? e.memberships : [];
+          const primary =
+            list.find((m) => !m.endedAt && m.isPrimary) ||
+            list.find((m) => !m.endedAt) ||
+            list[0];
+          const dept = primary?.department;
+          if (!dept) return <Muted>—</Muted>;
+          return (
+            <div className="leading-tight">
+              <div className="text-[13px] font-medium text-slate-700 dark:text-slate-200">
+                {dept.name || "—"}
+              </div>
+              {dept.scopeType && (
+                <div className="text-[11.5px] text-slate-400 dark:text-slate-500">
+                  {formatText(dept.scopeType)}
+                </div>
+              )}
+            </div>
+          );
+        },
       },
       {
         key: "designation",
@@ -509,36 +620,44 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
             <Muted>—</Muted>
           ),
       },
-      {
-        key: "contact",
-        header: "Contact",
-        render: (e) =>
-          e.contactEmail || e.contactPhone ? (
-            <div className="leading-tight">
-              <div>{e.contactEmail || "—"}</div>
+      ...(hasContact
+        ? [
+            {
+              key: "contact",
+              header: "Contact",
+              render: (e) =>
+                e.contactEmail || e.contactPhone ? (
+                  <div className="leading-tight">
+                    <div>{e.contactEmail || "—"}</div>
 
-              {e.contactPhone && (
-                <div className="text-[12.5px] text-slate-400 dark:text-slate-500">
-                  {e.contactPhone}
-                </div>
-              )}
-            </div>
-          ) : (
-            <Muted>—</Muted>
-          ),
-      },
+                    {e.contactPhone && (
+                      <div className="text-[12.5px] text-slate-400 dark:text-slate-500">
+                        {e.contactPhone}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <Muted>—</Muted>
+                ),
+            },
+          ]
+        : []),
       {
         key: "engagementType",
         header: "Engagement",
         render: (e) =>
           e.engagementType ? formatText(e.engagementType) : <Muted>—</Muted>,
       },
-      {
-        key: "joiningDate",
-        header: "Joined",
-        className: "whitespace-nowrap",
-        render: (e) => formatDate(e.joiningDate),
-      },
+      ...(hasJoiningDate
+        ? [
+            {
+              key: "joiningDate",
+              header: "Joined",
+              className: "whitespace-nowrap",
+              render: (e) => formatDate(e.joiningDate),
+            },
+          ]
+        : []),
       {
         key: "status",
         header: "Status",
@@ -571,7 +690,7 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
         ),
       },
     ],
-    [isUpdatingEmployeeStatus],
+    [isUpdatingEmployeeStatus, hasLoginId, hasContact, hasJoiningDate],
   );
 
   // --------------------------------------------------
@@ -594,24 +713,28 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
       {
         label: "Manage Roles",
         icon: ShieldCheck,
+        hidden: (employee) => employee.accountStatus === "NOT_INVITED",
         onClick: (employee) =>
           navigate(`${ROUTES.EMPLOYEES.ROLES}?employeeId=${employee.id}`),
       },
       {
         label: "View Memberships",
         icon: Users,
+        hidden: (employee) => employee.accountStatus === "NOT_INVITED",
         onClick: (employee) =>
           navigate(`${ROUTES.EMPLOYEES.MEMBERSHIPS}?employeeId=${employee.id}`),
       },
       {
         label: "Manage Operations",
         icon: KeyRound,
+        hidden: (employee) => employee.accountStatus === "NOT_INVITED",
         onClick: (employee) =>
           navigate(`${ROUTES.EMPLOYEES.OPERATIONS}?employeeId=${employee.id}`),
       },
       {
         label: "Manage Documents",
         icon: Files,
+        hidden: (employee) => employee.accountStatus === "NOT_INVITED",
         onClick: (employee) =>
           navigate(`${ROUTES.EMPLOYEES.DOCUMENTS}?employeeId=${employee.id}`),
       },
@@ -747,9 +870,13 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
         isOpen={!!selectedEmployee}
         onClose={handleCloseInvite}
         employee={selectedEmployee}
-        loading={isSendingEmployeeInvite}
+        loading={isSendingEmployeeInvite || isInvitingFlow}
         onSubmit={handleSendInvite}
         inviteResult={inviteResult}
+        departments={allDepartments}
+        headOffices={extractList(headOfficesData)}
+        projects={allProjects}
+        sites={allSites}
       />
 
       {/* Employee Status Confirmation */}

@@ -1,0 +1,21 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Stop rewriting if already at index.html (prevents 500 infinite loop)
+  RewriteRule ^index\.html$ - [L]
+
+  # Serve existing files and directories directly (assets, images, favicon, etc.)
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+
+  # Route everything else to React Router (preserves query strings like ?claimCode=...)
+  RewriteRule . /index.html [L]
+</IfModule>
+
+# Always serve fresh index.html on new deploys
+<IfModule mod_headers.c>
+  <FilesMatch "^index\.html$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+</IfModule>

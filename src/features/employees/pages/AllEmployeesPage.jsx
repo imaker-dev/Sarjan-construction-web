@@ -43,6 +43,7 @@ import {
 import { PERMISSIONS } from "@constants/permissions";
 
 import SendInviteModal from "../components/SendInviteModal";
+import OnboardWorkerModal from "@features/departments/components/OnboardWorkerModal";
 import { formatDate } from "@utils/date.utils";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@constants/routes";
@@ -95,6 +96,7 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
   } = useSelector((state) => state.department);
   const { headOfficesData } = useSelector((state) => state.headOffice);
   const [isInvitingFlow, setIsInvitingFlow] = useState(false);
+  const [isOnboardOpen, setIsOnboardOpen] = useState(false);
   const teamItems = firstProjectId ? projectTeam : siteTeam;
 
   // --------------------------------------------------
@@ -543,6 +545,7 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
       {
         key: "displayName",
         header: "Employee",
+        className: "whitespace-nowrap",
         render: (e) => (
           <div className="flex items-center gap-3">
             <Avatar name={e.displayName} size={34} />
@@ -566,6 +569,7 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
             {
               key: "loginId",
               header: "Login ID",
+              className: "whitespace-nowrap",
               render: (e) =>
                 e.loginId ? (
                   <span className="text-[13px] text-slate-600 dark:text-slate-300">
@@ -580,6 +584,7 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
       {
         key: "department",
         header: "Department",
+        className: "whitespace-nowrap",
         render: (e) => {
           const list = Array.isArray(e.memberships) ? e.memberships : [];
           const primary =
@@ -605,6 +610,7 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
       {
         key: "designation",
         header: "Designation",
+        className: "whitespace-nowrap",
         render: (e) =>
           e.designation || e.tradeCategory ? (
             <div className="leading-tight">
@@ -625,26 +631,38 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
             {
               key: "contact",
               header: "Contact",
-              render: (e) =>
-                e.contactEmail || e.contactPhone ? (
+              className: "whitespace-nowrap",
+              render: (e) => {
+                const showEmail =
+                  e.contactEmail &&
+                  e.contactEmail.toLowerCase() !==
+                    (e.loginId || "").toLowerCase();
+                if (!showEmail && !e.contactPhone) return <Muted>—</Muted>;
+                return (
                   <div className="leading-tight">
-                    <div>{e.contactEmail || "—"}</div>
+                    {showEmail && <div>{e.contactEmail}</div>}
 
                     {e.contactPhone && (
-                      <div className="text-[12.5px] text-slate-400 dark:text-slate-500">
+                      <div
+                        className={
+                          showEmail
+                            ? "text-[12.5px] text-slate-400 dark:text-slate-500"
+                            : "text-[13px] text-slate-600 dark:text-slate-300"
+                        }
+                      >
                         {e.contactPhone}
                       </div>
                     )}
                   </div>
-                ) : (
-                  <Muted>—</Muted>
-                ),
+                );
+              },
             },
           ]
         : []),
       {
         key: "engagementType",
         header: "Engagement",
+        className: "whitespace-nowrap",
         render: (e) =>
           e.engagementType ? formatText(e.engagementType) : <Muted>—</Muted>,
       },
@@ -661,9 +679,10 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
       {
         key: "status",
         header: "Status",
+        className: "whitespace-nowrap",
         mobilePosition: "header",
         render: (e) => (
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 whitespace-nowrap">
             <div className="form-switch">
               <input
                 type="checkbox"
@@ -850,10 +869,13 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
         }
         headerActions={[
           {
-            label: "Add Employee",
+            label: "Onboard Worker",
             icon: Plus,
             variant: "primary",
-            onClick: () => navigate(ROUTES.EMPLOYEES.CREATE),
+            onClick: () => {
+              dispatch(listDepartments());
+              setIsOnboardOpen(true);
+            },
           },
         ]}
         empty={{
@@ -863,6 +885,15 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
             ? "Try adjusting your search or clearing the active filters."
             : "Employees you add will show up here.",
         }}
+      />
+
+      {/* Onboard Worker Modal */}
+      <OnboardWorkerModal
+        isOpen={isOnboardOpen}
+        onClose={() => setIsOnboardOpen(false)}
+        departments={allDepartments}
+        defaultEngagementType="DIRECT_EMPLOYEE"
+        onSuccess={() => dispatch(listEmployees())}
       />
 
       {/* Employee Invitation Modal */}

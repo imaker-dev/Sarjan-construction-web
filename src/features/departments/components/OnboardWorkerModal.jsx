@@ -21,16 +21,29 @@ export default function OnboardWorkerModal({
   isOpen,
   onClose,
   departmentId,
+  departments = [],
+  defaultEngagementType = "DAILY_WAGE",
   onSuccess,
 }) {
   const dispatch = useDispatch();
   const { isMutatingMembers: isMutating } = useSelector((state) => state.department);
+  const needsDepartmentPicker = !departmentId;
+
+  const departmentOptions = (Array.isArray(departments) ? departments : [])
+    .filter((d) => d.status === "ACTIVE")
+    .map((d) => ({
+      label: d.code ? `${d.name} (${d.code})` : d.name || "Unnamed Department",
+      value: d.id,
+    }))
+    .filter((o) => o.value);
 
   const formik = useFormik({
+    enableReinitialize: true,
     initialValues: {
+      departmentId: departmentId || "",
       employeeCode: "",
       displayName: "",
-      engagementType: "DAILY_WAGE",
+      engagementType: defaultEngagementType,
       designation: "",
       tradeCategory: "",
       joiningDate: getTodayIsoDate(),
@@ -40,6 +53,9 @@ export default function OnboardWorkerModal({
       emergencyContactPhone: "",
     },
     validationSchema: Yup.object({
+      departmentId: needsDepartmentPicker
+        ? Yup.string().required("Department is required")
+        : Yup.string(),
       employeeCode: Yup.string().trim().max(40, "Max 40 characters"),
       displayName: Yup.string().trim().max(200, "Max 200 characters").required("Full name is required"),
       engagementType: Yup.string().required("Engagement type is required"),
@@ -83,7 +99,7 @@ export default function OnboardWorkerModal({
       try {
         await dispatch(
           onboardDepartmentEmployee({
-            departmentId,
+            departmentId: departmentId || values.departmentId,
             values: payload,
           })
         ).unwrap();
@@ -106,6 +122,21 @@ export default function OnboardWorkerModal({
     >
       <form onSubmit={formik.handleSubmit} className="space-y-4 p-6">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {needsDepartmentPicker && (
+            <div className="sm:col-span-2">
+              <SelectField
+                id="onboardDepartmentId"
+                name="departmentId"
+                label="Department"
+                required
+                placeholder="Select department"
+                options={departmentOptions}
+                value={formik.values.departmentId}
+                onChange={formik.handleChange}
+                error={formik.touched.departmentId && formik.errors.departmentId}
+              />
+            </div>
+          )}
           <InputField
             id="displayName"
             name="displayName"

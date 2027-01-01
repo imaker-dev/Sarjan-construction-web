@@ -101,6 +101,7 @@ export const FUEL_REQUEST_STATUS_OPTIONS = [
   { value: "SUBMITTED", label: "Submitted" },
   { value: "APPROVED", label: "Approved" },
   { value: "PARTIALLY_APPROVED", label: "Partially Approved" },
+  { value: "PARTIALLY_ISSUED", label: "Partially Issued" },
   { value: "FULFILLED", label: "Fulfilled" },
   { value: "REJECTED", label: "Rejected" },
   { value: "CANCELLED", label: "Cancelled" },
@@ -112,6 +113,7 @@ export const FUEL_REQUEST_STATUS_TONES = {
   SUBMITTED: "amber",
   APPROVED: "emerald",
   PARTIALLY_APPROVED: "sky",
+  PARTIALLY_ISSUED: "cyan",
   FULFILLED: "indigo",
   REJECTED: "rose",
   CANCELLED: "slate",
@@ -127,11 +129,10 @@ export const FUEL_ACK_TONES = {
 
 export const FUEL_TRANSFER_STATUS_TONES = {
   DRAFT: "slate",
-  DISPATCHED: "amber",
   IN_TRANSIT: "amber",
-  PARTIALLY_RECEIVED: "sky",
   RECEIVED: "emerald",
   DISPUTED: "rose",
+  RETURNED_TO_SOURCE: "sky",
   CLOSED: "indigo",
   CANCELLED: "slate",
 };

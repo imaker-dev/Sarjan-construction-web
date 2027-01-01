@@ -271,15 +271,13 @@ const siteSlice = createSlice({
         state.isUpdatingSiteStatus = false;
         const { id } = action.payload;
         if (Array.isArray(state.sitesData)) {
-          state.sitesData = state.sitesData.map((s) =>
-            s.id === id ? { ...s, status: "ARCHIVED" } : s,
-          );
+          state.sitesData = state.sitesData.filter((s) => s.id !== id);
         } else if (Array.isArray(state.sitesData?.data)) {
-          state.sitesData.data = state.sitesData.data.map((s) =>
-            s.id === id ? { ...s, status: "ARCHIVED" } : s,
-          );
+          state.sitesData.data = state.sitesData.data.filter((s) => s.id !== id);
+        } else if (Array.isArray(state.sitesData?.items)) {
+          state.sitesData.items = state.sitesData.items.filter((s) => s.id !== id);
         }
-        toast.success("Site archived successfully.");
+        toast.success("Site deleted (archived) successfully.");
       })
       .addCase(deleteSite.rejected, (state, action) => {
         state.isUpdatingSiteStatus = false;

@@ -285,7 +285,7 @@ export default function LeavePoliciesPanel() {
     enableReinitialize: true,
     initialValues: {
       typeDefId: typeDefOptions[0]?.value || "",
-      employeeId: user?.employee?.id || "",
+      employeeId: user?.employeeId || user?.employee?.id || "",
       asOf: getTodayIsoDate(),
     },
     onSubmit: (values) => {

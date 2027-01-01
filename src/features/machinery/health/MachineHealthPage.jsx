@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
 import SlidingTabs from "@components/ui/SlidingTabs";
 import DataTable from "@components/ui/DataTable";
+import ListFilterBar from "@components/ui/ListFilterBar";
 import ModalBasic from "@components/ui/ModalBasic";
 import RefreshButton from "@components/ui/RefreshButton";
 import StatusBadge from "@components/ui/StatusBadge";
@@ -87,6 +88,12 @@ export default function MachineHealthPage() {
   const [overrideAction, setOverrideAction] = useState(null); // { ov, decision }
   const [confirmBusy, setConfirmBusy] = useState(false);
 
+  // Template filters
+  const [tplSearch, setTplSearch] = useState("");
+  const [tplStatusFilter, setTplStatusFilter] = useState("ALL");
+  const [tplPurposeFilter, setTplPurposeFilter] = useState("ALL");
+  const [tplScopeFilter, setTplScopeFilter] = useState("ALL");
+
   // Modals
   const [templateModal, setTemplateModal] = useState(false);
   const [tplForm, setTplForm] = useState({
@@ -119,14 +126,24 @@ export default function MachineHealthPage() {
     reminderLeadDays: 30,
   });
 
+  const buildTemplateParams = useCallback(
+    () => ({
+      limit: 200,
+      ...(tplStatusFilter !== "ALL" ? { status: tplStatusFilter } : {}),
+      ...(tplPurposeFilter !== "ALL" ? { purpose: tplPurposeFilter } : {}),
+      ...(tplScopeFilter !== "ALL" ? { scopeLevel: tplScopeFilter } : {}),
+    }),
+    [tplStatusFilter, tplPurposeFilter, tplScopeFilter],
+  );
+
   const loadAll = useCallback(() => {
     dispatch(fetchHealthLibrary());
-    dispatch(listChecklistTemplates({ limit: 50 }));
+    dispatch(listChecklistTemplates(buildTemplateParams()));
     dispatch(listHealthOverrides({ limit: 50 }));
     dispatch(listHealthDocRequirements({ limit: 50 }));
     dispatch(listMachineryCategories());
     dispatch(listMachineryDocumentTypes());
-  }, [dispatch]);
+  }, [dispatch, buildTemplateParams]);
 
   useEffect(() => {
     loadAll();
@@ -175,7 +192,7 @@ export default function MachineHealthPage() {
             required: true,
             naAllowed: false,
             severity: tplForm.severity,
-            competency: tplForm.competency,
+            competency: tplForm.competency || "TRAINED_INSPECTOR",
             holdEffect: tplForm.severity === "CRITICAL" ? "ON_FAIL" : "NONE",
           },
         ],
@@ -183,7 +200,7 @@ export default function MachineHealthPage() {
       await machineryHealthApi.createTemplateApi(payload);
       toast.success("Checklist template created as DRAFT");
       setTemplateModal(false);
-      dispatch(listChecklistTemplates({ limit: 50 }));
+      dispatch(listChecklistTemplates(buildTemplateParams()));
     } catch (err) {
       toast.error(extractApiError(err, "Failed to create template"));
     }
@@ -197,7 +214,7 @@ export default function MachineHealthPage() {
           expectedVersion: tpl.version ?? 1,
         });
         toast.success(`Published ${tpl.name}`);
-        dispatch(listChecklistTemplates({ limit: 50 }));
+        dispatch(listChecklistTemplates(buildTemplateParams()));
       } catch (err) {
         const code = err?.response?.data?.error?.code;
         if (code === "MACHINERY_WEAKENING_REVIEW_REQUIRED") {
@@ -216,9 +233,23 @@ export default function MachineHealthPage() {
     [dispatch]
   );
 
+  const filteredTemplates = useMemo(() => {
+    const term = tplSearch.trim().toLowerCase();
+    return templates.filter((t) => {
+      if (tplStatusFilter !== "ALL" && t.status !== tplStatusFilter) return false;
+      if (tplPurposeFilter !== "ALL" && t.purpose !== tplPurposeFilter) return false;
+      if (tplScopeFilter !== "ALL" && t.scopeLevel !== tplScopeFilter) return false;
+      if (term) {
+        const hay = `${t.name || ""} ${t.key || ""} ${t.purpose || ""}`.toLowerCase();
+        if (!hay.includes(term)) return false;
+      }
+      return true;
+    });
+  }, [templates, tplSearch, tplStatusFilter, tplPurposeFilter, tplScopeFilter]);
+
   const draftTemplates = useMemo(
-    () => templates.filter((t) => t.status === "DRAFT"),
-    [templates]
+    () => filteredTemplates.filter((t) => t.status === "DRAFT"),
+    [filteredTemplates]
   );
 
   const handleBulkPublish = async () => {
@@ -248,7 +279,7 @@ export default function MachineHealthPage() {
       if (failed > 0) {
         toast.warning(`${failed} template(s) failed to publish: ${firstError}`);
       }
-      dispatch(listChecklistTemplates({ limit: 50 }));
+      dispatch(listChecklistTemplates(buildTemplateParams()));
     } finally {
       setBulkPublishing(false);
     }
@@ -305,7 +336,7 @@ export default function MachineHealthPage() {
         });
         toast.success("Template retired");
         setRetireTemplateTarget(null);
-        dispatch(listChecklistTemplates({ limit: 50 }));
+        dispatch(listChecklistTemplates(buildTemplateParams()));
       } catch (err) {
         toast.error(extractApiError(err, "Failed to retire template"));
       } finally {
@@ -426,7 +457,7 @@ export default function MachineHealthPage() {
           try {
             await machineryHealthApi.openRevisionApi({ id: t.id, expectedVersion: t.version ?? 0 });
             toast.success("Revision draft opened");
-            dispatch(listChecklistTemplates({ limit: 50 }));
+            dispatch(listChecklistTemplates(buildTemplateParams()));
           } catch (err) {
             toast.error(extractApiError(err, "Failed to open revision"));
           }
@@ -809,17 +840,67 @@ export default function MachineHealthPage() {
       })()}
 
       {tab === "templates" && (
-        <DataTable
-          columns={templateColumns}
-          data={templates}
-          actions={templateActions}
-          loading={isLoadingTemplates}
-          empty={{
-            icon: IconClipboardList,
-            title: "No Checklist Templates",
-            description: "Import starter drafts or create a custom checklist template.",
-          }}
-        />
+        <div className="space-y-4">
+          <ListFilterBar
+            searchValue={tplSearch}
+            onSearchChange={setTplSearch}
+            searchPlaceholder="Search template name or key..."
+            filters={[
+              {
+                key: "status",
+                value: tplStatusFilter,
+                onChange: setTplStatusFilter,
+                options: [
+                  { label: "All Statuses", value: "ALL" },
+                  { label: "Draft", value: "DRAFT" },
+                  { label: "Published", value: "PUBLISHED" },
+                  { label: "Retired", value: "RETIRED" },
+                ],
+              },
+              {
+                key: "purpose",
+                value: tplPurposeFilter,
+                onChange: setTplPurposeFilter,
+                options: [
+                  { label: "All Purposes", value: "ALL" },
+                  ...PURPOSE_OPTIONS,
+                ],
+              },
+              {
+                key: "scopeLevel",
+                value: tplScopeFilter,
+                onChange: setTplScopeFilter,
+                options: [
+                  { label: "All Scopes", value: "ALL" },
+                  { label: "Common", value: "COMMON" },
+                  { label: "Category", value: "CATEGORY" },
+                  { label: "Model", value: "MODEL" },
+                  { label: "Site", value: "SITE" },
+                  { label: "Machine", value: "MACHINE" },
+                ],
+              },
+            ]}
+            onClear={() => {
+              setTplSearch("");
+              setTplStatusFilter("ALL");
+              setTplPurposeFilter("ALL");
+              setTplScopeFilter("ALL");
+            }}
+            resultCount={filteredTemplates.length}
+            totalCount={templates.length}
+          />
+          <DataTable
+            columns={templateColumns}
+            data={filteredTemplates}
+            actions={templateActions}
+            loading={isLoadingTemplates}
+            empty={{
+              icon: IconClipboardList,
+              title: "No Checklist Templates",
+              description: "Import starter drafts or create a custom checklist template.",
+            }}
+          />
+        </div>
       )}
 
       {tab === "overrides" && (
@@ -956,6 +1037,7 @@ export default function MachineHealthPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SelectField
               label="Required Inspector Competency"
+              required
               options={[
                 { value: "OPERATOR", label: "Operator" },
                 { value: "TRAINED_INSPECTOR", label: "Trained Inspector" },
@@ -970,11 +1052,8 @@ export default function MachineHealthPage() {
               options={[
                 { value: "CRITICAL", label: "Critical" },
                 { value: "MAJOR", label: "Major" },
-                { value: "HIGH", label: "High" },
-                { value: "MEDIUM", label: "Medium" },
                 { value: "MINOR", label: "Minor" },
-                { value: "LOW", label: "Low" },
-                { value: "INFO", label: "Info" },
+                { value: "ADVISORY", label: "Advisory" },
               ]}
               value={tplForm.severity}
               onChange={(e) => setTplForm((p) => ({ ...p, severity: e.target.value }))}

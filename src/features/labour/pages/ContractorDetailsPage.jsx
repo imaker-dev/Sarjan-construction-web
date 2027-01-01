@@ -238,7 +238,7 @@ export default function ContractorDetailsPage() {
           history={contractorDocuments?.history || []}
           loading={isListingContractorDocuments}
           uploading={isUploadingContractorDocument}
-          canUpload={!isReadOnlyViewer || canManageContractors}
+          canUpload={canManageContractors && !isReadOnlyViewer}
           onUpload={handleUploadDocument}
           onFallbackDownload={handleDownloadDocument}
         />

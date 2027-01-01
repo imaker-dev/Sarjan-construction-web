@@ -82,7 +82,7 @@ export default function DepartmentMembersPanel({
   useEffect(() => {
     if (!isAddMemberOpen) return;
     if (isCompanyAdmin && !employeesData) {
-      dispatch(listEmployees({ limit: 200 }));
+      dispatch(listEmployees({ limit: 100 }));
     } else if (!isCompanyAdmin && department?.siteId && siteTeam.length === 0) {
       dispatch(fetchSiteTeam({ siteId: department.siteId }));
     } else if (!isCompanyAdmin && department?.projectId && projectTeam.length === 0) {
@@ -243,8 +243,9 @@ export default function DepartmentMembersPanel({
               await dispatch(
                 manageDepartmentMember({
                   departmentId,
-                  membershipId: m.id,
+                  membershipId: m.membershipId || m.id,
                   op: "end",
+                  values: { expectedVersion: m.version ?? 0 },
                 })
               ).unwrap();
               loadMembers();
@@ -294,9 +295,12 @@ export default function DepartmentMembersPanel({
       await dispatch(
         manageDepartmentMember({
           departmentId,
-          membershipId: transferTarget.id,
+          membershipId: transferTarget.membershipId || transferTarget.id,
           op: "transfer",
-          values: { toDepartmentId: targetDeptId },
+          values: {
+            toDepartmentId: targetDeptId,
+            expectedVersion: transferTarget.version ?? 0,
+          },
         })
       ).unwrap();
       setTransferTarget(null);

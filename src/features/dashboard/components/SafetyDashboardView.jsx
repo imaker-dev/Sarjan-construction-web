@@ -56,6 +56,8 @@ export default function SafetyDashboardView({ period = "7d" }) {
   const [workforce, setWorkforce] = useState(null);
   const [actions, setActions] = useState([]);
   const [activity, setActivity] = useState([]);
+  const [upcoming, setUpcoming] = useState(null);
+  const [overdueOnly, setOverdueOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -97,6 +99,11 @@ export default function SafetyDashboardView({ period = "7d" }) {
         safetyDashboardApi.getWorkforceApi(scope),
         safetyDashboardApi.getActionsApi({ ...scope, limit: 8 }),
         safetyDashboardApi.getActivityApi({ ...scope, limit: 8 }),
+        safetyDashboardApi.getUpcomingApi({
+          ...scope,
+          dueWithinDays: 7,
+          ...(overdueOnly ? { overdueOnly: "true" } : {}),
+        }),
       ])
         .then((results) => {
           if (!active) return;
@@ -122,6 +129,7 @@ export default function SafetyDashboardView({ period = "7d" }) {
           setWorkforce(unwrap(results[7]));
           setActions(unwrap(results[8])?.items || []);
           setActivity(unwrap(results[9])?.items || []);
+          setUpcoming(unwrap(results[10]));
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -131,7 +139,7 @@ export default function SafetyDashboardView({ period = "7d" }) {
     return () => {
       active = false;
     };
-  }, [siteId, range.from, range.to]);
+  }, [siteId, range.from, range.to, overdueOnly]);
 
   if (loading && !overview) {
     return (
@@ -431,8 +439,75 @@ export default function SafetyDashboardView({ period = "7d" }) {
         </div>
       )}
 
-      {/* Action Queue + Recent Safety Activity */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      {/* Upcoming Schedule + Action Queue + Recent Safety Activity */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <QueueCard
+          title="Upcoming (7 Days)"
+          count={upcoming?.totals?.items ?? 0}
+          items={(upcoming?.items || []).slice(0, 8)}
+          emptyText={
+            overdueOnly
+              ? "No overdue scheduled items."
+              : "Nothing scheduled in the next 7 days."
+          }
+          headerExtra={
+            <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+              <input
+                type="checkbox"
+                checked={overdueOnly}
+                onChange={(e) => setOverdueOnly(e.target.checked)}
+                className="form-checkbox h-3.5 w-3.5"
+              />
+              Overdue only
+              {upcoming?.totals?.overdue > 0 && (
+                <span className="font-semibold text-rose-600 dark:text-rose-400">
+                  ({upcoming.totals.overdue})
+                </span>
+              )}
+            </label>
+          }
+          renderItem={(item) => {
+            const targetRoute =
+              item.type === "TVT_SESSION"
+                ? ROUTES.TVT.ROOT
+                : item.type === "MACHINE_INSPECTION_TASK"
+                  ? ROUTES.MACHINERY.INSPECTIONS
+                  : item.type === "DOCUMENT_EXPIRY"
+                    ? ROUTES.EMPLOYEES.DOCUMENTS
+                    : ROUTES.SAFETY.HAZARDS;
+            const dueLabel = item.at
+              ? new Date(item.at).toLocaleString("en-IN", {
+                  day: "2-digit",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })
+              : item.businessDate || "";
+            return (
+              <button
+                type="button"
+                onClick={() => navigate(targetRoute)}
+                className="flex w-full items-center justify-between gap-2 text-left"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                    {item.title || formatText(item.type || "ITEM")}
+                  </p>
+                  <p className="truncate text-[11px] text-slate-400">
+                    {formatText(item.type || "Item")}
+                    {dueLabel ? ` • ${dueLabel}` : ""}
+                  </p>
+                </div>
+                <StatusBadge
+                  label={item.overdue ? "OVERDUE" : item.status || "DUE"}
+                  tone={item.overdue ? "rose" : "amber"}
+                  size="xs"
+                />
+              </button>
+            );
+          }}
+        />
+
         <QueueCard
           title="My Safety Actions"
           count={actions.length}

@@ -556,7 +556,7 @@ export default function FuelRequestsDispensePage() {
         label: "Close Remainder",
         icon: IconCheck,
         hidden: (r) =>
-          !canManage || !["APPROVED", "PARTIALLY_APPROVED"].includes(r.status),
+          !canManage || !["APPROVED", "PARTIALLY_APPROVED", "PARTIALLY_ISSUED"].includes(r.status),
         onClick: (r) => {
           setCloseRemTarget(r);
           setCloseRemReason("");
@@ -575,7 +575,7 @@ export default function FuelRequestsDispensePage() {
         label: "Dispense",
         icon: IconDroplet,
         hidden: (r) =>
-          !canManage || !["APPROVED", "PARTIALLY_APPROVED"].includes(r.status),
+          !canManage || !["APPROVED", "PARTIALLY_APPROVED", "PARTIALLY_ISSUED"].includes(r.status),
         onClick: (r) => {
           const remaining = Math.max(
             0,

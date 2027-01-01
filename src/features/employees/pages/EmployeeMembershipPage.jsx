@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import AddEmployeeMembershipModal from "../components/AddEmployeeMembershipModal";
 import { handleResponse } from "@utils/async.utils";
+import { extractList } from "@utils/api.utils";
 import { formatDate } from "@utils/date.utils";
 import { formatText } from "@utils/text.utils";
 import ModalAction from "@components/ui/ModalAction";
@@ -220,7 +221,7 @@ const EmployeeMembershipPage = () => {
       <AddEmployeeMembershipModal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
-        departments={departmentsData}
+        departments={extractList(departmentsData)}
         loading={isAddingMembership}
         onSubmit={handleAddMembership}
       />

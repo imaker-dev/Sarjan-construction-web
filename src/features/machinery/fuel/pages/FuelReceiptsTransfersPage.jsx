@@ -293,10 +293,12 @@ export default function FuelReceiptsTransfersPage() {
         align: "right",
         render: (t) => (
           <div className="text-xs text-right tabular-nums">
-            <span className="block font-semibold">{formatLitres(t.quantityLitres)}</span>
-            {t.receivedQuantityLitres != null && (
+            <span className="block font-semibold">
+              {formatLitres(t.dispatchedQuantityLitres ?? t.quantityLitres)}
+            </span>
+            {(t.totalReceivedLitres ?? t.receivedQuantityLitres) != null && (
               <span className="block text-[10px] text-slate-400">
-                Rcvd: {formatLitres(t.receivedQuantityLitres)}
+                Rcvd: {formatLitres(t.totalReceivedLitres ?? t.receivedQuantityLitres)}
               </span>
             )}
           </div>
@@ -352,12 +354,11 @@ export default function FuelReceiptsTransfersPage() {
       {
         label: "Receive",
         icon: IconArrowDownLeft,
-        hidden: (t) =>
-          !canManage || !["DISPATCHED", "IN_TRANSIT", "PARTIALLY_RECEIVED"].includes(t.status),
+        hidden: (t) => !canManage || t.status !== "IN_TRANSIT",
         onClick: (t) => {
           setTrReceiveTarget(t);
           setTrReceiveForm({
-            receivedQuantityLitres: String(t.quantityLitres ?? ""),
+            receivedQuantityLitres: String(t.dispatchedQuantityLitres ?? t.quantityLitres ?? ""),
             receivedAt: new Date().toISOString().slice(0, 16),
             note: "",
             dispute: false,
@@ -367,8 +368,7 @@ export default function FuelReceiptsTransfersPage() {
       {
         label: "Return to Source",
         icon: IconArrowBackUp,
-        hidden: (t) =>
-          !canManage || !["DISPATCHED", "IN_TRANSIT", "PARTIALLY_RECEIVED", "DISPUTED"].includes(t.status),
+        hidden: (t) => !canManage || !["IN_TRANSIT", "DISPUTED"].includes(t.status),
         onClick: (t) => {
           setTrReturnTarget(t);
           setTrReturnForm({
@@ -381,7 +381,7 @@ export default function FuelReceiptsTransfersPage() {
       {
         label: "Close",
         icon: IconCheck,
-        hidden: (t) => !canManage || !["DISPUTED", "PARTIALLY_RECEIVED", "RECEIVED"].includes(t.status),
+        hidden: (t) => !canManage || !["IN_TRANSIT", "DISPUTED", "RECEIVED"].includes(t.status),
         onClick: (t) => {
           setTrCloseTarget(t);
           setTrCloseForm({ lossAcceptedLitres: "0", lossReasonText: "", closureNote: "" });

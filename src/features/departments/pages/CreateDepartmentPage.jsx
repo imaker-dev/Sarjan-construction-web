@@ -325,21 +325,32 @@ const CreateDepartmentPage = () => {
     const currentValues = formik.values;
 
     const trimmedCode = currentValues.code.trim().toUpperCase();
-    const payload = {
-      ...(currentValues.baseHeadOfficeId ? { baseHeadOfficeId: currentValues.baseHeadOfficeId } : {}),
-      scopeType: currentValues.scopeType,
-      ...(trimmedCode ? { code: trimmedCode } : {}),
-      name: currentValues.name.trim(),
-      category: currentValues.category,
-    };
-
-    if (currentValues.scopeType !== "COMPANY") {
-      payload.scopeId = currentValues.scopeId.trim();
-    }
-
-    if (currentValues.category === "CUSTOM") {
-      payload.categoryLabel = currentValues.categoryLabel.trim();
-    }
+    const payload = isEditMode
+      ? {
+          name: currentValues.name.trim(),
+          ...(currentValues.baseHeadOfficeId
+            ? { baseHeadOfficeId: currentValues.baseHeadOfficeId }
+            : {}),
+          expectedVersion:
+            departmentDetailsData?.version ??
+            departmentDetailsData?.data?.version ??
+            0,
+        }
+      : {
+          ...(currentValues.baseHeadOfficeId
+            ? { baseHeadOfficeId: currentValues.baseHeadOfficeId }
+            : {}),
+          scopeType: currentValues.scopeType,
+          ...(trimmedCode ? { code: trimmedCode } : {}),
+          name: currentValues.name.trim(),
+          category: currentValues.category,
+          ...(currentValues.scopeType !== "COMPANY"
+            ? { scopeId: currentValues.scopeId.trim() }
+            : {}),
+          ...(currentValues.category === "CUSTOM"
+            ? { categoryLabel: currentValues.categoryLabel.trim() }
+            : {}),
+        };
 
     const action = isEditMode
       ? updateDepartment({ id: departmentId, values: payload })
@@ -555,12 +566,16 @@ const CreateDepartmentPage = () => {
         isOpen={isConfirmationOpen}
         onClose={handleCloseConfirmation}
         onSubmit={handleConfirm}
-        title="Create Department?"
-        desc="Are you sure you want to create this department?"
+        title={isEditMode ? "Update Department?" : "Create Department?"}
+        desc={
+          isEditMode
+            ? "Are you sure you want to update this department?"
+            : "Are you sure you want to create this department?"
+        }
         icon={IconBuilding}
         theme="primary"
-        submitText="Confirm & Create"
-        loadingText="Creating..."
+        submitText={isEditMode ? "Confirm & Update" : "Confirm & Create"}
+        loadingText={isEditMode ? "Updating..." : "Creating..."}
         cancelText="Go Back"
         loading={isSaving}
         closeOnBackdrop={!isSaving}

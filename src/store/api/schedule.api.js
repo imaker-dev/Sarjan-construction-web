@@ -33,7 +33,7 @@ const scheduleApi = {
   bulkAddHolidaysApi: ({ id, values }) =>
     Api.post(`/holiday-calendars/${id}/holidays/bulk`, values),
   cancelHolidayApi: ({ calendarId, holidayId }) =>
-    Api.post(`/holiday-calendars/${calendarId}/holidays/${holidayId}/cancel`),
+    Api.post(`/holiday-calendars/${calendarId}/holidays/${holidayId}/cancel`, {}),
 };
 
 export default scheduleApi;

@@ -147,7 +147,7 @@ export default function SiteDetailsPage() {
               color="cyan"
               icon={IconMapPin}
               label="Geofence radius"
-              value={site?.geoRadiusMeters ? `${site.geoRadiusMeters} m` : "—"}
+              value={site?.geoFenceRadiusM != null ? `${site.geoFenceRadiusM} m` : site?.geoRadiusMeters ? `${site.geoRadiusMeters} m` : "—"}
             />
             <StatCard
               color="amber"
@@ -220,21 +220,21 @@ export default function SiteDetailsPage() {
                 <div className="flex items-center justify-between gap-4 py-3">
                   <dt className="text-sm text-gray-500 dark:text-gray-400">Coordinates</dt>
                   <dd className="text-right font-mono tabular-nums text-sm font-medium text-gray-900 dark:text-gray-100">
-                    {site?.geoLatitude && site?.geoLongitude ? `${site.geoLatitude}, ${site.geoLongitude}` : "—"}
+                    {site?.geoLatitude != null && site?.geoLongitude != null ? `${site.geoLatitude}, ${site.geoLongitude}` : "—"}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-4 py-3">
                   <dt className="text-sm text-gray-500 dark:text-gray-400">Radius</dt>
                   <dd className="text-right tabular-nums text-sm font-medium text-gray-900 dark:text-gray-100">
-                    {site?.geoRadiusMeters ? `${site.geoRadiusMeters} m` : "—"}
+                    {site?.geoFenceRadiusM != null ? `${site.geoFenceRadiusM} m` : site?.geoRadiusMeters ? `${site.geoRadiusMeters} m` : "—"}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-4 py-3">
                   <dt className="text-sm text-gray-500 dark:text-gray-400">Geofence</dt>
                   <dd>
                     <StatusBadge
-                      label={site?.geoLatitude && site?.geoLongitude ? "Configured" : "Not set"}
-                      tone={site?.geoLatitude && site?.geoLongitude ? "emerald" : "slate"}
+                      label={site?.geoLatitude != null && site?.geoLongitude != null ? "Configured" : "Not set"}
+                      tone={site?.geoLatitude != null && site?.geoLongitude != null ? "emerald" : "slate"}
                       size="xs"
                     />
                   </dd>

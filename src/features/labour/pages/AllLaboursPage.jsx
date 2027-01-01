@@ -22,13 +22,11 @@ const SOURCE_FILTER_OPTIONS = [
   { value: "SUBCONTRACTOR", label: "Subcontractor" },
 ];
 
-const SKILL_LEVEL_OPTIONS = [
-  { value: "ALL", label: "All Skill Levels" },
+const SKILL_CATEGORY_OPTIONS = [
+  { value: "ALL", label: "All Skill Categories" },
   { value: "UNSKILLED", label: "Unskilled" },
-  { value: "SEMI_SKILLED", label: "Semi-Skilled" },
   { value: "SKILLED", label: "Skilled" },
-  { value: "HIGHLY_SKILLED", label: "Highly Skilled" },
-  { value: "SUPERVISORY", label: "Supervisory" },
+  { value: "ALL_ROUNDER", label: "All Rounder" },
 ];
 
 export default function AllLaboursPage() {
@@ -75,13 +73,13 @@ export default function AllLaboursPage() {
       listLabours({
         limit,
         ...(currentCursor ? { cursor: currentCursor } : {}),
-        ...(debouncedSearch ? { search: debouncedSearch } : {}),
+        ...(debouncedSearch ? { q: debouncedSearch } : {}),
         ...(statusFilter !== "ALL" ? { status: statusFilter } : {}),
         ...(siteFilter !== "ALL" ? { siteId: siteFilter } : {}),
         ...(sourceFilter !== "ALL" ? { source: sourceFilter } : {}),
         ...(contractorFilter !== "ALL" ? { contractorId: contractorFilter } : {}),
         ...(tradeFilter !== "ALL" ? { tradeCategory: tradeFilter } : {}),
-        ...(skillFilter !== "ALL" ? { skillLevel: skillFilter } : {}),
+        ...(skillFilter !== "ALL" ? { skillCategory: skillFilter } : {}),
         ...(onlyIncomplete ? { onlyIncomplete: true } : {}),
       }),
     );
@@ -118,9 +116,9 @@ export default function AllLaboursPage() {
       { value: "ALL", label: "All", count: labours.length },
       { value: "ACTIVE", label: "Active", count: counts.get("ACTIVE") || 0 },
       {
-        value: "INACTIVE",
-        label: "Inactive",
-        count: counts.get("INACTIVE") || 0,
+        value: "ENDED",
+        label: "Ended",
+        count: counts.get("ENDED") || 0,
       },
     ];
   }, [labours]);
@@ -399,10 +397,10 @@ export default function AllLaboursPage() {
           },
           {
             id: "labour-skill-filter",
-            label: "Filter by skill level",
+            label: "Filter by skill category",
             value: skillFilter,
             onChange: applyFilter(setSkillFilter),
-            options: SKILL_LEVEL_OPTIONS,
+            options: SKILL_CATEGORY_OPTIONS,
           },
         ]}
         toggles={[

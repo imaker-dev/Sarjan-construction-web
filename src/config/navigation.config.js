@@ -185,6 +185,16 @@ export const NAV_CONFIG = [
         ],
       },
       {
+        title: "Safety Reports",
+        icon: IconClipboardList,
+        path: ROUTES.SAFETY.RECORDS,
+        permissions: [
+          PERMISSIONS.SAFETY.RECORD_READ,
+          PERMISSIONS.SAFETY.HAZARD_READ,
+          PERMISSIONS.SITE.READ,
+        ],
+      },
+      {
         title: "TBT Sessions",
         icon: IconBellRinging,
         path: ROUTES.TVT.ROOT,

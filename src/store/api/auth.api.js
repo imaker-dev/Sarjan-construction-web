@@ -6,10 +6,17 @@ export default false
     }
   : {
       logInApi: (values) => {
-        return Api.post("/auth/login", values);
+        const payload = { ...(values || {}) };
+        delete payload.remember;
+        return Api.post("/auth/login", payload);
       },
       verifyMfaApi: (values) => {
-        return Api.post("/auth/mfa/verify", values);
+        const payload = { ...(values || {}) };
+        delete payload.remember;
+        return Api.post("/auth/mfa/verify", payload);
+      },
+      logoutApi: () => {
+        return Api.post("/auth/logout", {});
       },
       meApi: () => {
         return Api.get("/auth/me");

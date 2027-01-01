@@ -25,6 +25,19 @@ export const fetchMe = createAsyncThunk("/auth/me", async () => {
   return res.data;
 });
 
+export const logoutUser = createAsyncThunk(
+  "/auth/logout",
+  async (_, { dispatch }) => {
+    try {
+      await authApi.logoutApi();
+    } catch {
+      // Best-effort revocation; always clear local session regardless of network/401.
+    } finally {
+      dispatch(authSlice.actions.logout());
+    }
+  },
+);
+
 export const verifyCompanyClaimToken = createAsyncThunk(
   "/auth/verifyCompanyClaimToken",
   async (token) => {
@@ -103,6 +116,7 @@ const authSlice = createSlice({
             mfaType: response.mfaType,
             maskedEmail: response.maskedEmail,
             expiresInSeconds: response.expiresInSeconds,
+            remember: Boolean(action.meta.arg?.remember),
           };
           return;
         }

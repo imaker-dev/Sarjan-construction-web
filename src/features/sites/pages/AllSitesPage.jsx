@@ -52,7 +52,7 @@ const AllSitesPage = () => {
   }, [dispatch, projects.length]);
 
   const canCreateSite = can({ permissions: [PERMISSIONS.SITE.CREATE] });
-  const canArchiveSite = can({ permissions: [PERMISSIONS.SITE.STATUS] });
+  const canArchiveSite = isCompanyAdmin && can({ permissions: [PERMISSIONS.SITE.STATUS] });
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const projectById = useMemo(() => {
@@ -328,7 +328,7 @@ const AllSitesPage = () => {
           ...(canArchiveSite
             ? [
                 {
-                  label: "Archive Site",
+                  label: "Delete Site",
                   icon: Trash2,
                   danger: true,
                   hidden: (row) => row.status === "ARCHIVED",
@@ -364,12 +364,12 @@ const AllSitesPage = () => {
             () => setDeleteTarget(null),
           );
         }}
-        title="Archive Site"
-        desc="Are you sure you want to archive this site?"
+        title="Delete Site"
+        desc="This site will be archived and hidden from all default lists and dropdowns. Historical records will stay intact."
         icon={Trash2}
         theme="danger"
-        submitText="Archive Site"
-        loadingText="Archiving..."
+        submitText="Delete Site"
+        loadingText="Deleting..."
         submitDisabled={!deleteTarget}
         cancelText="Cancel"
       >

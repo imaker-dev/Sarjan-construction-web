@@ -15,13 +15,48 @@
     @apply inline-flex select-none items-center justify-center gap-2
       whitespace-nowrap rounded-lg border border-transparent
       text-sm font-medium leading-5
-      transition duration-150 ease-out
       focus:outline-none
       focus-visible:ring-2 focus-visible:ring-offset-2
       dark:focus-visible:ring-offset-slate-900
-      active:scale-[0.98]
       motion-reduce:transform-none motion-reduce:transition-none
       disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none;
+    transition:
+      transform var(--motion-exit, 150ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)),
+      background-color var(--motion-exit, 150ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)),
+      border-color var(--motion-exit, 150ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)),
+      color var(--motion-exit, 150ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)),
+      box-shadow var(--motion-enter, 220ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)),
+      filter var(--motion-exit, 150ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .btn:not(:disabled):not([aria-disabled="true"]):hover,
+  .btn-lg:not(:disabled):not([aria-disabled="true"]):hover,
+  .btn-sm:not(:disabled):not([aria-disabled="true"]):hover,
+  .btn-xs:not(:disabled):not([aria-disabled="true"]):hover {
+    transform: translateY(-0.5px);
+    filter: brightness(1.03);
+  }
+
+  .btn:not(:disabled):not([aria-disabled="true"]):active,
+  .btn-lg:not(:disabled):not([aria-disabled="true"]):active,
+  .btn-sm:not(:disabled):not([aria-disabled="true"]):active,
+  .btn-xs:not(:disabled):not([aria-disabled="true"]):active {
+    transform: translateY(0) scale(0.97);
+    filter: brightness(0.98);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn:hover,
+    .btn:active,
+    .btn-lg:hover,
+    .btn-lg:active,
+    .btn-sm:hover,
+    .btn-sm:active,
+    .btn-xs:hover,
+    .btn-xs:active {
+      transform: none !important;
+      filter: none !important;
+    }
   }
 
   /* Anchors / non-button elements can't use :disabled */

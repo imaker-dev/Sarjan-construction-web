@@ -575,9 +575,27 @@ export default function FuelStorageDetailsPage() {
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {[
-              { label: "Current Balance", val: positions.current?.balanceLitres ?? positions.current?.postedBalanceLitres },
-              { label: "As Posted", val: positions.asPosted?.balanceLitres ?? positions.asPosted?.postedBalanceLitres },
-              { label: "As Observed", val: positions.asObserved?.balanceLitres ?? positions.asObserved?.postedBalanceLitres },
+              {
+                label: "Current Balance",
+                val:
+                  positions.current?.current?.balanceLitres ??
+                  positions.current?.balanceLitres ??
+                  positions.current?.postedBalanceLitres,
+              },
+              {
+                label: "As Posted",
+                val:
+                  positions.asPosted?.asPosted?.balanceLitres ??
+                  positions.asPosted?.balanceLitres ??
+                  positions.asPosted?.postedBalanceLitres,
+              },
+              {
+                label: "As Observed",
+                val:
+                  positions.asObserved?.asObserved?.balanceLitres ??
+                  positions.asObserved?.balanceLitres ??
+                  positions.asObserved?.postedBalanceLitres,
+              },
             ].map((c) => (
               <div
                 key={c.label}

@@ -655,7 +655,7 @@ export default function LabourDetailsPage() {
                   <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     Restricted Profile
                   </p>
-                  <InfoRow label="Email" value={sensitive.contactEmail} />
+                  <InfoRow label="Email" value={worker.contactEmail || sensitive.contactEmail} />
                   <InfoRow
                     label="Date of Birth"
                     value={
@@ -763,7 +763,7 @@ export default function LabourDetailsPage() {
           history={labourDocuments?.history || []}
           loading={isListingLabourDocuments}
           uploading={isUploadingLabourDocument}
-          canUpload={!isReadOnlyViewer || canManageEmployeeOps}
+          canUpload={canManageEmployeeOps && !isReadOnlyViewer}
           onUpload={handleUploadDocument}
           onFallbackDownload={handleDownloadDocument}
         />

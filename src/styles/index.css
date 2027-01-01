@@ -501,6 +501,14 @@ button {
    ======================================================= */
 
 :root {
+   /* 8-Point Spacing Grid */
+   --space-1: 8px;
+   --space-2: 16px;
+   --space-3: 24px;
+   --space-4: 32px;
+   --space-6: 48px;
+
+   /* Motion Tokens (Bounce-Free, Crisp) */
    --motion-enter: 220ms;
    --motion-exit: 150ms;
    --motion-dropdown: 250ms;
@@ -641,6 +649,23 @@ button {
    transition: transform var(--motion-enter) var(--ease-standard), opacity var(--motion-exit) var(--ease-standard);
 }
 
+@keyframes motionBtnSuccess {
+   0% {
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.48);
+   }
+   70% {
+      box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+   }
+   100% {
+      box-shadow: 0 0 0 0 transparent;
+   }
+}
+
+.btn-success-pulse,
+button[data-state="success"] {
+   animation: motionBtnSuccess 520ms var(--ease-standard) 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
    .motion-row-enter,
    .motion-popover-enter,
@@ -651,7 +676,9 @@ button {
    .motion-accordion,
    .motion-filter-reflow,
    .motion-tab-panel-enter,
-   .motion-sliding-indicator {
+   .motion-sliding-indicator,
+   .btn-success-pulse,
+   button[data-state="success"] {
       animation: none !important;
       transition: none !important;
    }

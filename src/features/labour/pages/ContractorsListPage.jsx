@@ -92,7 +92,7 @@ export default function ContractorsListPage() {
     const params = {
       limit,
       ...(currentCursor ? { cursor: currentCursor } : {}),
-      ...(debouncedSearch ? { search: debouncedSearch } : {}),
+      ...(debouncedSearch ? { q: debouncedSearch } : {}),
       ...(statusFilter !== "ALL" ? { status: statusFilter } : {}),
       ...(typeFilter !== "ALL" ? { type: typeFilter } : {}),
       ...(siteFilter !== "ALL" ? { siteId: siteFilter } : {}),

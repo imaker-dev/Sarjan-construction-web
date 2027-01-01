@@ -734,7 +734,7 @@ export default function MachineDetailsPage() {
             value={photoModal.files}
             onChange={(files) => setPhotoModal((p) => ({ ...p, files }))}
             multiple={false}
-            accept="image/jpeg,image/png,image/webp,image/avif"
+            accept="image/jpeg,image/png,image/webp"
             maxFiles={1}
             maxSize={10 * 1024 * 1024}
           />

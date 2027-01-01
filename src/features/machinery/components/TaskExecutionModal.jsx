@@ -385,10 +385,10 @@ function TaskExecutionForm({ report, resolvedItems, onClose, onCompleted }) {
                             const file = files?.[0];
                             if (file) handlePhotoUpload(it.key, file);
                           }}
-                          accept="image/jpeg,image/png,image/webp,image/avif"
+                          accept="image/jpeg,image/png,image/webp"
                           size="sm"
                           title={uploadingKey === it.key ? "Uploading..." : "Drop photo or click to browse"}
-                          description="JPG, PNG, WebP, or AVIF"
+                          description="JPG, PNG, or WebP"
                           disabled={uploadingKey === it.key}
                         />
                         {cur.photoDocumentIds?.length > 0 && (

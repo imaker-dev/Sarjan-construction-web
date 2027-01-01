@@ -66,6 +66,8 @@ export const openPdfBlob = (blobData, fileName = "voucher.pdf") => {
   saveAs(blob, fileName);
 };
 
+import { formatTime12h } from "@utils/time.utils";
+
 export const formatDateTimeParts = (iso) => {
   if (!iso) return { date: "—", time: "" };
   const d = new Date(iso);
@@ -76,11 +78,7 @@ export const formatDateTimeParts = (iso) => {
       month: "short",
       year: "numeric",
     }),
-    time: d.toLocaleTimeString("en-IN", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    }).toUpperCase(),
+    time: formatTime12h(d, ""),
   };
 };
 

@@ -26,6 +26,12 @@ const createIdempotencyKey = () =>
     ? `tvt-sess-${crypto.randomUUID()}`
     : `tvt-sess-${Math.random().toString(36).slice(2, 10)}`;
 
+const minsToHHMM = (mins, fallback) => {
+  if (mins == null || !Number.isFinite(Number(mins))) return fallback;
+  const total = ((Math.floor(Number(mins)) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+};
+
 export default function TvtSessionModal({
   isOpen,
   onClose,
@@ -58,11 +64,13 @@ export default function TvtSessionModal({
       description: session?.description || "",
       trainerName: session?.trainerName || "",
       meetingPoint: session?.meetingPoint || "",
-      localDate: session?.localDate
-        ? String(session.localDate).slice(0, 10)
-        : getTodayIsoDate(),
-      startTime: session?.startTime || "08:00",
-      endTime: session?.endTime || "08:30",
+      localDate: session?.businessDate
+        ? String(session.businessDate).slice(0, 10)
+        : session?.localDate
+          ? String(session.localDate).slice(0, 10)
+          : getTodayIsoDate(),
+      startTime: session?.startTime || minsToHHMM(session?.startMinutes, "08:00"),
+      endTime: session?.endTime || minsToHHMM(session?.endMinutes, "08:30"),
       startMode: session?.startMode || "AUTOMATIC",
       attendanceMethod: session?.attendanceMethod || "BOTH",
       reminderOffsetsMin:
@@ -87,7 +95,7 @@ export default function TvtSessionModal({
     onSubmit: async (values) => {
       const payload = {
         title: values.title.trim(),
-        ...(values.topic.trim() ? { topic: values.topic.trim() } : {}),
+        ...(!isEdit && values.topic.trim() ? { topic: values.topic.trim() } : {}),
         ...(values.description.trim()
           ? { description: values.description.trim() }
           : {}),

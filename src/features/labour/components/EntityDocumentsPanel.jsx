@@ -138,13 +138,14 @@ export default function EntityDocumentsPanel({
       return;
     }
     const formData = new FormData();
-    formData.append("file", selectedFile);
+    // Append text fields before file so multipart parsers always read metadata first.
     formData.append("documentType", documentType);
     if (docTitle.trim()) formData.append("title", docTitle.trim());
     if (documentNumber.trim()) {
       formData.append("documentNumber", documentNumber.trim());
     }
     if (expiryDate) formData.append("expiryDate", expiryDate);
+    formData.append("file", selectedFile);
 
     const ok = await onUpload?.(formData);
     if (ok) {

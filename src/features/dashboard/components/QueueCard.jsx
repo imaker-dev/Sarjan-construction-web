@@ -8,6 +8,7 @@ export default function QueueCard({
   count = 0,
   actionLabel = "View all",
   onAction,
+  headerExtra,
   items = [],
   emptyText = "All caught up — nothing pending.",
   renderItem,
@@ -23,6 +24,7 @@ export default function QueueCard({
             {count}
           </span>
         </div>
+        {headerExtra}
         {onAction && (
           <button
             type="button"

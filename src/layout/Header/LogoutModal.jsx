@@ -2,12 +2,12 @@ import { LogOut } from "lucide-react";
 import Avatar from "@components/ui/Avatar";
 import { useDispatch, useSelector } from "react-redux";
 import ModalAction from "@components/ui/ModalAction";
-import { logout } from "@store/slices/auth.slice";
+import { logoutUser } from "@store/slices/auth.slice";
 
 export default function LogoutModal({ isOpen, onClose, loading = false }) {
   const dispatch = useDispatch();
   const handleConfirm = () => {
-    dispatch(logout());
+    dispatch(logoutUser());
   };
   const { meData } = useSelector((state) => state.auth);
   const { displayName, loginId } = meData || {};

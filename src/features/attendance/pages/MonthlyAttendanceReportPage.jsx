@@ -80,7 +80,7 @@ export default function MonthlyAttendanceReportPage({ embedded = false }) {
   const todayIso = useMemo(() => getTodayIso(), []);
 
   const [month, setMonth] = useState(getCurrentMonth);
-  const [workerClass, setWorkerClass] = useState("");
+  const [workerClass, setWorkerClass] = useState("EMPLOYEE");
   const [projectId, setProjectId] = useState("");
   const [siteId, setSiteId] = useState("");
   const [departmentId, setDepartmentId] = useState("");
@@ -114,7 +114,7 @@ export default function MonthlyAttendanceReportPage({ embedded = false }) {
   );
 
   const clearFilters = () => {
-    setWorkerClass("");
+    setWorkerClass("EMPLOYEE");
     setProjectId("");
     setSiteId("");
     setDepartmentId("");

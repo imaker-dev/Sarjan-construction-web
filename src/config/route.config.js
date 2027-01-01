@@ -36,6 +36,7 @@ const CompanySettingsPage = lazyLoad(() => import("@features/companies/pages/Com
 const SequenceManagerPage = lazyLoad(() => import("@features/sequences/pages/SequenceManagerPage"));
 const SafetyHazardsPage = lazyLoad(() => import("@features/safety/pages/SafetyHazardsPage"));
 const HazardDetailsPage = lazyLoad(() => import("@features/safety/pages/HazardDetailsPage"));
+const SafetyRecordsPage = lazyLoad(() => import("@features/safety/pages/SafetyRecordsPage"));
 const AllHeadOfficesPage = lazyLoad(() => import("@features/head-offices/pages/AllHeadOfficesPage"));
 const CreateHeadOfficePage = lazyLoad(() => import("@features/head-offices/pages/CreateHeadOfficePage"));
 const AllProjectsPage = lazyLoad(() => import("@features/projects/pages/AllProjectsPage"));
@@ -209,6 +210,15 @@ export const privateRouteConfig = [
     path: ROUTES.SAFETY.HAZARD_DETAILS,
     element: HazardDetailsPage,
     permissions: [PERMISSIONS.SAFETY.HAZARD_READ, PERMISSIONS.SITE.READ, PERMISSIONS.PROJECT.READ],
+  },
+  {
+    path: ROUTES.SAFETY.RECORDS,
+    element: SafetyRecordsPage,
+    permissions: [
+      PERMISSIONS.SAFETY.RECORD_READ,
+      PERMISSIONS.SAFETY.HAZARD_READ,
+      PERMISSIONS.SITE.READ,
+    ],
   },
 
   // Leave Routes

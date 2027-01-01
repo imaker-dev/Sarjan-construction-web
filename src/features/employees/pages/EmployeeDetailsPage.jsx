@@ -388,11 +388,13 @@ export default function EmployeeDetailsPage() {
     ["Emergency Phone", employee.emergencyContactPhone, IconPhone],
   ];
 
-  const balanceEntries = Array.isArray(leaveBalance?.balances)
-    ? leaveBalance.balances
-    : Array.isArray(leaveBalance?.items)
-    ? leaveBalance.items
-    : [];
+  const balanceEntries = Array.isArray(leaveBalance)
+    ? leaveBalance
+    : Array.isArray(leaveBalance?.balances)
+      ? leaveBalance.balances
+      : Array.isArray(leaveBalance?.items)
+        ? leaveBalance.items
+        : [];
 
   return (
     <div className="space-y-5 pb-8">

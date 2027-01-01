@@ -1500,7 +1500,7 @@ export default function InspectionsPlansPage() {
         confirmLabel="Cancel Task"
         tone="danger"
         requireReason
-        reasonMinLength={5}
+        reasonMinLength={10}
         loading={confirmBusy}
       />
     </div>

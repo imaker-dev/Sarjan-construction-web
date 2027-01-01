@@ -29,10 +29,10 @@ import { formatDate, getTodayIsoDate } from "@utils/date.utils";
 
 const SESSION_STATUS_OPTIONS = [
   { label: "All Statuses", value: "" },
-  { label: "Active", value: "ACTIVE" },
+  { label: "In Progress", value: "IN_PROGRESS" },
   { label: "Completed", value: "COMPLETED" },
-  { label: "Regularized", value: "REGULARIZED" },
-  { label: "Flagged", value: "FLAGGED" },
+  { label: "Auto Closed", value: "AUTO_CLOSED" },
+  { label: "Rejected", value: "REJECTED" },
 ];
 
 export default function SiteAttendanceMonitorPanel({ siteId, canManage = false }) {

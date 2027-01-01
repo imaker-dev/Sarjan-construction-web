@@ -391,6 +391,14 @@ const employeeSlice = createSlice({
           state.employeesData = state.employeesData.map((e) =>
             e.id === id ? { ...e, status: "ARCHIVED" } : e,
           );
+        } else if (Array.isArray(state.employeesData?.items)) {
+          state.employeesData.items = state.employeesData.items.map((e) =>
+            e.id === id ? { ...e, status: "ARCHIVED" } : e,
+          );
+        } else if (Array.isArray(state.employeesData?.employees)) {
+          state.employeesData.employees = state.employeesData.employees.map((e) =>
+            e.id === id ? { ...e, status: "ARCHIVED" } : e,
+          );
         } else if (Array.isArray(state.employeesData?.data)) {
           state.employeesData.data = state.employeesData.data.map((e) =>
             e.id === id ? { ...e, status: "ARCHIVED" } : e,
@@ -415,10 +423,21 @@ const employeeSlice = createSlice({
       .addCase(sendEmployeeInvite.fulfilled, (state, action) => {
         state.isSendingEmployeeInvite = false;
         state.employeeInviteData = action.payload;
-        toast.success(
-          action.payload?.message ||
-            "Employee invitation created successfully!",
-        );
+        const delivery = action.payload?.delivery;
+        if (delivery === "EMAIL_FAILED") {
+          toast.warning(
+            "Invitation created, but the email failed to send. Share the link manually or check SMTP settings.",
+          );
+        } else if (delivery === "NOT_ATTEMPTED") {
+          toast.warning(
+            "Invitation created, but email delivery is not configured.",
+          );
+        } else {
+          toast.success(
+            action.payload?.message ||
+              "Employee invitation created and email sent!",
+          );
+        }
       })
       .addCase(sendEmployeeInvite.rejected, (state, action) => {
         state.isSendingEmployeeInvite = false;
@@ -435,9 +454,20 @@ const employeeSlice = createSlice({
       .addCase(resendEmployeeInvite.fulfilled, (state, action) => {
         state.isResendingEmployeeInvite = false;
         state.employeeInviteData = action.payload;
-        toast.success(
-          action.payload?.message || "Employee invitation resent successfully!",
-        );
+        const delivery = action.payload?.delivery;
+        if (delivery === "EMAIL_FAILED") {
+          toast.warning(
+            "New invitation link generated, but the email failed to send. Check SMTP settings.",
+          );
+        } else if (delivery === "NOT_ATTEMPTED") {
+          toast.warning(
+            "New invitation link generated, but email delivery is not configured.",
+          );
+        } else {
+          toast.success(
+            action.payload?.message || "Employee invitation email resent!",
+          );
+        }
       })
       .addCase(resendEmployeeInvite.rejected, (state, action) => {
         state.isResendingEmployeeInvite = false;

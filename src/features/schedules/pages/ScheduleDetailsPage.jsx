@@ -33,8 +33,7 @@ const formatMins = (mins) =>
   `${Math.floor((mins ?? 0) / 60)}:${String((mins ?? 0) % 60).padStart(2, "0")}`;
 
 const OVERRIDE_TYPE_OPTIONS = [
-  { label: "Holiday", value: "HOLIDAY" },
-  { label: "Weekly Off", value: "WEEKLY_OFF" },
+  { label: "Off Day (Holiday / Weekly Off)", value: "OFF" },
   { label: "Working Day", value: "WORKING" },
 ];
 
@@ -170,14 +169,20 @@ export default function ScheduleDetailsPage() {
         render: (o) => <span className="font-mono text-xs">{formatDate(o.date)}</span>,
       },
       {
-        key: "dayType",
+        key: "disposition",
         header: "Type",
-        render: (o) => <StatusBadge label={o.dayType} tone="amber" size="xs" />,
+        render: (o) => (
+          <StatusBadge
+            label={o.disposition || o.dayType || "—"}
+            tone={o.disposition === "WORKING" ? "emerald" : "amber"}
+            size="xs"
+          />
+        ),
       },
       {
-        key: "reason",
-        header: "Reason",
-        render: (o) => <span className="text-xs">{o.reason || "—"}</span>,
+        key: "name",
+        header: "Reason / Name",
+        render: (o) => <span className="text-xs">{o.name || o.reason || "—"}</span>,
       },
       {
         key: "status",
@@ -242,8 +247,8 @@ export default function ScheduleDetailsPage() {
           id: scheduleId,
           values: {
             date: overrideDate,
-            dayType: overrideType,
-            ...(overrideReason.trim() ? { reason: overrideReason.trim() } : {}),
+            disposition: overrideType === "WORKING" ? "WORKING" : "OFF",
+            ...(overrideReason.trim() ? { name: overrideReason.trim() } : {}),
           },
         })
       ).unwrap();

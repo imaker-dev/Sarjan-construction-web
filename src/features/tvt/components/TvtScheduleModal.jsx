@@ -20,6 +20,12 @@ const createIdempotencyKey = () =>
     ? `tvt-sched-${crypto.randomUUID()}`
     : `tvt-sched-${Math.random().toString(36).slice(2, 10)}`;
 
+const minsToHHMM = (mins, fallback) => {
+  if (mins == null || !Number.isFinite(Number(mins))) return fallback;
+  const total = ((Math.floor(Number(mins)) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+};
+
 export default function TvtScheduleModal({
   isOpen,
   onClose,
@@ -51,8 +57,8 @@ export default function TvtScheduleModal({
       description: schedule?.description || "",
       trainerName: schedule?.trainerName || "",
       meetingPoint: schedule?.meetingPoint || "",
-      startTime: schedule?.startTime || "08:00",
-      endTime: schedule?.endTime || "08:30",
+      startTime: schedule?.startTime || minsToHHMM(schedule?.startMinutes, "08:00"),
+      endTime: schedule?.endTime || minsToHHMM(schedule?.endMinutes, "08:30"),
       attendanceMethod: schedule?.attendanceMethod || "BOTH",
       reminderOffsetsMin:
         Array.isArray(schedule?.reminderOffsetsMin) &&

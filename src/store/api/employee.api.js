@@ -7,7 +7,7 @@ export default false
   : {
       // Employee APIs
       listEmployeesApi: (values) => {
-        return Api.get("/employees", values);
+        return Api.get("/employees", { params: values?.params ?? values });
       },
       getEmployeeDetailsApi: (id) => {
         return Api.get(`/employees/${id}`);

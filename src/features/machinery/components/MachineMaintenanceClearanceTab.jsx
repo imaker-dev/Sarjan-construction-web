@@ -673,7 +673,7 @@ export default function MachineMaintenanceClearanceTab({ machineId }) {
         tone={confirmAction?.type === "rejectRts" ? "danger" : "primary"}
         requireReason
         reasonLabel={confirmAction?.type === "closeEpisode" ? "Close Notes" : "Review Notes"}
-        reasonMinLength={5}
+        reasonMinLength={10}
         loading={confirmLoading}
       />
     </div>

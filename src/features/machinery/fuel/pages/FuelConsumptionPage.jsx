@@ -157,10 +157,6 @@ export default function FuelConsumptionPage() {
   const handleRecordObs = async (e) => {
     e.preventDefault();
     if (!effectiveMachineId) return;
-    if (cycleForm.method === "ESTIMATED_OBSERVATION" && cycleForm.uncertaintyLabel.trim().length < 3) {
-      toast.error("Uncertainty label must be at least 3 characters.");
-      return;
-    }
     setSubmitting(true);
     try {
       await machineryFuelApi.recordObservationApi({
@@ -194,10 +190,6 @@ export default function FuelConsumptionPage() {
   const handleRecordExt = async (e) => {
     e.preventDefault();
     if (!effectiveMachineId || !extForm.quantityLitres) return;
-    if (cycleForm.method === "ESTIMATED_OBSERVATION" && cycleForm.uncertaintyLabel.trim().length < 3) {
-      toast.error("Uncertainty label must be at least 3 characters.");
-      return;
-    }
     setSubmitting(true);
     try {
       await machineryFuelApi.recordExternalFillApi({
@@ -264,10 +256,6 @@ export default function FuelConsumptionPage() {
     e.preventDefault();
     if (!reviewTarget || reviewForm.reviewNote.trim().length < 10) {
       toast.error("Review note must be at least 10 characters.");
-      return;
-    }
-    if (cycleForm.method === "ESTIMATED_OBSERVATION" && cycleForm.uncertaintyLabel.trim().length < 3) {
-      toast.error("Uncertainty label must be at least 3 characters.");
       return;
     }
     setSubmitting(true);

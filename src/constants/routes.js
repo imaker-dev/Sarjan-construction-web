@@ -222,6 +222,7 @@ export const ROUTES = {
   SAFETY: {
     HAZARDS: "/safety/hazards",
     HAZARD_DETAILS: "/safety/hazards/details",
+    RECORDS: "/safety/records",
   },
 
   // =========================

@@ -42,6 +42,9 @@ const safetyDashboardApi = {
   getActivityApi: (params = {}) =>
     Api.get(`/safety/dashboard/activity${toQuery(params)}`),
 
+  getUpcomingApi: (params = {}) =>
+    Api.get(`/safety/dashboard/upcoming${toQuery(params)}`),
+
   getFilterOptionsApi: (params = {}) =>
     Api.get(`/safety/dashboard/filter-options${toQuery(params)}`),
 };

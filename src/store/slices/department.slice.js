@@ -306,6 +306,10 @@ const departmentSlice = createSlice({
 
         if (Array.isArray(state.departmentsData)) {
           state.departmentsData = updateDepartmentInList(state.departmentsData);
+        } else if (Array.isArray(state.departmentsData?.items)) {
+          state.departmentsData.items = updateDepartmentInList(
+            state.departmentsData.items,
+          );
         } else if (Array.isArray(state.departmentsData?.data)) {
           state.departmentsData.data = updateDepartmentInList(
             state.departmentsData.data,

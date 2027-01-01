@@ -251,6 +251,10 @@ const projectSlice = createSlice({
 
         if (Array.isArray(state.projectsData)) {
           state.projectsData = updateProjectInList(state.projectsData);
+        } else if (Array.isArray(state.projectsData?.items)) {
+          state.projectsData.items = updateProjectInList(
+            state.projectsData.items,
+          );
         } else if (Array.isArray(state.projectsData?.data)) {
           state.projectsData.data = updateProjectInList(
             state.projectsData.data,
@@ -276,6 +280,10 @@ const projectSlice = createSlice({
         const { id } = action.payload;
         if (Array.isArray(state.projectsData)) {
           state.projectsData = state.projectsData.map((p) =>
+            p.id === id ? { ...p, status: "ARCHIVED" } : p,
+          );
+        } else if (Array.isArray(state.projectsData?.items)) {
+          state.projectsData.items = state.projectsData.items.map((p) =>
             p.id === id ? { ...p, status: "ARCHIVED" } : p,
           );
         } else if (Array.isArray(state.projectsData?.data)) {

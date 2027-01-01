@@ -4,14 +4,14 @@ import { useNavigate } from "react-router-dom";
 import { IconClock, IconX } from "@tabler/icons-react";
 import { ROUTES } from "@constants/routes";
 import { clearClockInReminder } from "@store/slices/auth.slice";
+import { formatTime12h } from "@utils/time.utils";
 
 const DISMISSED_KEY_PREFIX = "sarjan:clockin-reminder-dismissed:";
 
 function formatShiftTime(iso) {
   if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const formatted = formatTime12h(iso, "");
+  return formatted || null;
 }
 
 function isDismissedForDate(businessDate) {

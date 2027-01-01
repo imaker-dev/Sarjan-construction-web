@@ -73,6 +73,7 @@ export default function EditDailyReportHeaderModal({
       if (!report?.id) return;
       try {
         const payload = {
+          version: report.version ?? 0,
           weather: values.weather,
           weatherStoppageHours: Number(values.weatherStoppageHours),
           workProgressNotes: values.workProgressNotes.trim() || undefined,

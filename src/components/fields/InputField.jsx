@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { FieldWrapper } from "./FieldWrapper";
+import { DateMonthPicker } from "./DateMonthPicker";
+import { TimePicker12h } from "./TimePicker12h";
 
 export function InputField({
   label,
@@ -21,10 +23,14 @@ export function InputField({
   tooltip,
   maxLength, // NEW
   uppercase = false,
+  min,
+  max,
 }) {
   const [showPassword, setShowPassword] = useState(false);
 
   const isPassword = type === "password";
+  const isDateOrMonth = type === "date" || type === "month";
+  const isTime = type === "time";
 
   const FinalRightIcon = iconPosition === "right" ? Icon : null;
   const FinalLeftIcon = iconPosition === "left" ? Icon : null;
@@ -32,6 +38,75 @@ export function InputField({
   const inputId = id || name;
 
   const actualType = isPassword ? (showPassword ? "text" : "password") : type;
+
+  if (isTime) {
+    return (
+      <FieldWrapper
+        label={label}
+        tooltip={tooltip}
+        id={inputId}
+        required={required}
+        error={error}
+        helperText={helperText}
+        disabled={disabled}
+      >
+        <TimePicker12h
+          id={inputId}
+          name={name}
+          value={value ?? ""}
+          onChange={onChange}
+          onBlur={onBlur}
+          placeholder={placeholder || "Select time"}
+          disabled={disabled}
+          error={Boolean(error)}
+          ariaInvalid={Boolean(error)}
+          ariaDescribedBy={
+            error
+              ? `${inputId}-error`
+              : helperText
+                ? `${inputId}-helper`
+                : undefined
+          }
+        />
+      </FieldWrapper>
+    );
+  }
+
+  if (isDateOrMonth) {
+    return (
+      <FieldWrapper
+        label={label}
+        tooltip={tooltip}
+        id={inputId}
+        required={required}
+        error={error}
+        helperText={helperText}
+        disabled={disabled}
+      >
+        <DateMonthPicker
+          mode={type}
+          id={inputId}
+          name={name}
+          value={value ?? ""}
+          onChange={onChange}
+          onBlur={onBlur}
+          placeholder={placeholder}
+          disabled={disabled}
+          error={Boolean(error)}
+          min={min}
+          max={max}
+          ariaInvalid={Boolean(error)}
+          ariaDescribedBy={
+            error
+              ? `${inputId}-error`
+              : helperText
+                ? `${inputId}-helper`
+                : undefined
+          }
+        />
+      </FieldWrapper>
+    );
+  }
 
   return (
     <FieldWrapper

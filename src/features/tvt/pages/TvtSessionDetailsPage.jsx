@@ -112,8 +112,8 @@ export default function TvtSessionDetailsPage() {
     isExportingSession,
   } = useSelector((state) => state.tvt);
 
-  const { siteTeamData } = useSelector((state) => state.site);
-  const siteMembers = useMemo(() => extractList(siteTeamData), [siteTeamData]);
+  const { siteTeam } = useSelector((state) => state.site);
+  const siteMembers = useMemo(() => extractList(siteTeam), [siteTeam]);
 
   const [activeTab, setActiveTab] = useState("roster");
   const [searchTerm, setSearchTerm] = useState("");
@@ -370,7 +370,7 @@ export default function TvtSessionDetailsPage() {
             expectationId: correctionTarget.id,
             toStatus: correctionStatus,
             reason: correctionReason.trim(),
-            expectedVersion: sessionDetails?.version ?? 0,
+            expectedVersion: correctionTarget.version ?? 0,
           },
         }),
       ),
@@ -455,25 +455,27 @@ export default function TvtSessionDetailsPage() {
         },
       },
       {
-        key: "markMethod",
+        key: "method",
         header: "Method",
-        render: (r) =>
-          r.markMethod ? (
+        render: (r) => {
+          const m = r.method || r.markMethod;
+          return m ? (
             <StatusBadge
-              label={r.markMethod}
-              tone={r.markMethod === "QR" ? "indigo" : "slate"}
+              label={m}
+              tone={m === "QR" ? "indigo" : "slate"}
               size="xs"
             />
           ) : (
             <span className="text-xs text-slate-400">—</span>
-          ),
+          );
+        },
       },
       {
         key: "markedAt",
         header: "Marked At",
         render: (r) => (
           <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
-            {r.markedAt ? formatDate(r.markedAt, { withTime: true }) : "—"}
+            {r.markedAt ? formatDate(r.markedAt, "shortTime") : "—"}
           </span>
         ),
       },
@@ -558,11 +560,13 @@ export default function TvtSessionDetailsPage() {
         ),
       },
       {
-        key: "correctedAt",
+        key: "createdAt",
         header: "Corrected At",
         render: (c) => (
           <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
-            {c.correctedAt ? formatDate(c.correctedAt, { withTime: true }) : "—"}
+            {(c.createdAt || c.correctedAt)
+              ? formatDate(c.createdAt || c.correctedAt, "shortTime")
+              : "—"}
           </span>
         ),
       },
@@ -586,7 +590,7 @@ export default function TvtSessionDetailsPage() {
         header: "Due At",
         render: (r) => (
           <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
-            {r.dueAt ? formatDate(r.dueAt, { withTime: true }) : "—"}
+            {r.dueAt ? formatDate(r.dueAt, "shortTime") : "—"}
           </span>
         ),
       },
@@ -615,7 +619,7 @@ export default function TvtSessionDetailsPage() {
         header: "Dispatched At",
         render: (r) => (
           <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
-            {r.dispatchedAt ? formatDate(r.dispatchedAt, { withTime: true }) : "—"}
+            {r.dispatchedAt ? formatDate(r.dispatchedAt, "shortTime") : "—"}
           </span>
         ),
       },
@@ -689,9 +693,9 @@ export default function TvtSessionDetailsPage() {
               {sessionDetails?.scheduledStartAt && (
                 <span className="inline-flex items-center gap-1.5 tabular-nums">
                   <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                  {formatDate(sessionDetails.scheduledStartAt, { withTime: true })}
+                  {formatDate(sessionDetails.scheduledStartAt, "shortTime")}
                   {sessionDetails.scheduledEndAt
-                    ? ` → ${formatDate(sessionDetails.scheduledEndAt, { withTime: true })}`
+                    ? ` → ${formatDate(sessionDetails.scheduledEndAt, "shortTime")}`
                     : ""}
                 </span>
               )}
@@ -802,17 +806,19 @@ export default function TvtSessionDetailsPage() {
               Refresh
             </button>
 
-            {canConduct && isScheduled && (
-              <button
-                type="button"
-                onClick={handleStartSession}
-                disabled={isTransitioningSession}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-              >
-                <Play className="h-3.5 w-3.5" />
-                Start Session
-              </button>
-            )}
+            {canConduct &&
+              isScheduled &&
+              sessionDetails?.startMode !== "AUTOMATIC" && (
+                <button
+                  type="button"
+                  onClick={handleStartSession}
+                  disabled={isTransitioningSession}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  Start Session
+                </button>
+              )}
 
             {canConduct && isOpen && (
               <button

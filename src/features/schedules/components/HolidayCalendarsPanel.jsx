@@ -148,7 +148,7 @@ export default function HolidayCalendarsPanel({ canManage = false }) {
           Yup.object({
             date: Yup.string().required("Date required"),
             name: Yup.string().trim().required("Name required"),
-            categoryId: Yup.string().nullable(),
+            categoryId: Yup.string().required("Category is required"),
           })
         )
         .min(1),

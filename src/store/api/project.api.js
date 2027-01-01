@@ -7,7 +7,7 @@ export default false
   : {
       // List projects
       listProjectsApi: (values) => {
-        return Api.get("/org/projects", values);
+        return Api.get("/org/projects", { params: values?.params ?? values });
       },
 
       // Get project details

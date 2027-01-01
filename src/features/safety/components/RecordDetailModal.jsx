@@ -3,6 +3,7 @@ import {
   Check,
   CornerUpLeft,
   Download,
+  ExternalLink,
   Eye,
   FileText,
   History,
@@ -42,6 +43,8 @@ export default function RecordDetailModal({
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [downloadingDocId, setDownloadingDocId] = useState(null);
+  const [previews, setPreviews] = useState({});
+  const [activePreviewDocId, setActivePreviewDocId] = useState(null);
   const [mode, setMode] = useState("view"); // view | return | assign | accept
   const [returnReason, setReturnReason] = useState("");
   const [reviewNotes, setReviewNotes] = useState("");
@@ -113,10 +116,100 @@ export default function RecordDetailModal({
   const documentIds = Array.isArray(current?.documentIds)
     ? current.documentIds
     : [];
+  const documentIdsKey = documentIds.join(",");
   const canAct =
     canReview && (status === "SUBMITTED" || status === "UNDER_REVIEW");
 
+  // Load inline blob previews for all attached evidence documents
+  useEffect(() => {
+    const revokeAll = (map) => {
+      Object.values(map).forEach((entry) => {
+        if (entry?.url) window.URL.revokeObjectURL(entry.url);
+      });
+    };
+
+    if (!isOpen || !current?.id || !documentIdsKey) {
+      let alive = true;
+      Promise.resolve().then(() => {
+        if (!alive) return;
+        setPreviews({});
+        setActivePreviewDocId(null);
+      });
+      return () => {
+        alive = false;
+      };
+    }
+
+    let active = true;
+    const ids = documentIdsKey.split(",").filter(Boolean);
+    const localMap = {};
+
+    Promise.resolve().then(() => {
+      if (!active) return;
+      setPreviews(
+        Object.fromEntries(
+          ids.map((id) => [
+            id,
+            { loading: true, url: "", mimeType: "", fileName: "", error: false },
+          ]),
+        ),
+      );
+
+      ids.forEach((docId) => {
+        safetyRecordsApi
+          .downloadRecordDocumentApi(current.id, docId)
+          .then((res) => {
+            if (!active) return;
+            const blob = res.data;
+            const mimeType =
+              blob?.type ||
+              res.headers?.["content-type"] ||
+              "application/octet-stream";
+            const disposition = res.headers?.["content-disposition"] || "";
+            const match = /filename="?([^";]+)"?/i.exec(disposition);
+            const url = window.URL.createObjectURL(blob);
+            localMap[docId] = {
+              loading: false,
+              url,
+              mimeType,
+              fileName: match?.[1] || "",
+              error: false,
+            };
+            setPreviews((prev) => ({ ...prev, [docId]: localMap[docId] }));
+          })
+          .catch(() => {
+            if (!active) return;
+            setPreviews((prev) => ({
+              ...prev,
+              [docId]: {
+                loading: false,
+                url: "",
+                mimeType: "",
+                fileName: "",
+                error: true,
+              },
+            }));
+          });
+      });
+    });
+
+    return () => {
+      active = false;
+      revokeAll(localMap);
+    };
+  }, [isOpen, current?.id, documentIdsKey]);
+
   const handleDownloadDoc = async (docId) => {
+    const cached = previews[docId];
+    if (cached?.url) {
+      const link = document.createElement("a");
+      link.href = cached.url;
+      link.download = cached.fileName || `evidence-${docId.slice(0, 8)}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      return;
+    }
     if (!current?.id) return;
     setDownloadingDocId(docId);
     try {
@@ -240,7 +333,7 @@ export default function RecordDetailModal({
       }
       size="lg"
     >
-      <div className="space-y-5 p-5">
+      <div className="max-h-[72vh] space-y-5 overflow-y-auto p-5">
         {loading ? (
           <div className="flex items-center justify-center py-10 text-xs text-slate-400">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -288,8 +381,8 @@ export default function RecordDetailModal({
               </div>
             )}
 
-            {/* Evidence Documents (gated binary download) */}
-            <div className="space-y-2">
+            {/* Evidence Documents (inline preview + gated binary download) */}
+            <div className="space-y-2.5">
               <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 <FileText size={13} />
                 Evidence Documents ({documentIds.length})
@@ -299,31 +392,101 @@ export default function RecordDetailModal({
                   No evidence files attached to this record.
                 </p>
               ) : (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {documentIds.map((docId, idx) => (
-                    <button
-                      key={docId}
-                      type="button"
-                      disabled={downloadingDocId === docId}
-                      onClick={() => handleDownloadDoc(docId)}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 px-3 py-2 text-left text-xs transition hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-slate-700/60 dark:hover:bg-indigo-500/10"
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <FileText
-                          size={14}
-                          className="shrink-0 text-indigo-500"
-                        />
-                        <span className="truncate font-medium text-slate-700 dark:text-slate-200">
-                          Evidence #{idx + 1} ({docId.slice(0, 8)})
-                        </span>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {documentIds.map((docId, idx) => {
+                    const prev = previews[docId];
+                    const isImage = prev?.mimeType?.startsWith("image/");
+                    const isPdf = prev?.mimeType === "application/pdf";
+                    const displayLabel =
+                      prev?.fileName || `Evidence #${idx + 1} (${docId.slice(0, 8)})`;
+
+                    return (
+                      <div
+                        key={docId}
+                        className="overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/50 transition hover:border-indigo-400/70 dark:border-slate-700/60 dark:bg-slate-800/40"
+                      >
+                        {prev?.loading ? (
+                          <div className="flex h-36 items-center justify-center bg-slate-100/70 text-xs text-slate-400 dark:bg-slate-900/40">
+                            <Loader2 className="mr-1.5 h-4 w-4 animate-spin text-indigo-500" />
+                            Loading preview...
+                          </div>
+                        ) : isImage && prev?.url ? (
+                          <button
+                            type="button"
+                            onClick={() => setActivePreviewDocId(docId)}
+                            className="group relative block h-36 w-full overflow-hidden bg-slate-900/5 dark:bg-slate-900/50"
+                          >
+                            <img
+                              src={prev.url}
+                              alt={displayLabel}
+                              className="h-full w-full object-cover transition duration-200 group-hover:scale-[1.03]"
+                            />
+                            <span className="absolute inset-0 flex items-center justify-center bg-slate-900/0 text-xs font-medium text-white opacity-0 transition group-hover:bg-slate-900/35 group-hover:opacity-100">
+                              <Eye size={15} className="mr-1" />
+                              View full
+                            </span>
+                          </button>
+                        ) : isPdf && prev?.url ? (
+                          <button
+                            type="button"
+                            onClick={() => setActivePreviewDocId(docId)}
+                            className="flex h-36 w-full flex-col items-center justify-center gap-1.5 bg-slate-100/70 text-xs text-slate-600 transition hover:bg-indigo-50/50 dark:bg-slate-900/40 dark:text-slate-300 dark:hover:bg-indigo-500/10"
+                          >
+                            <FileText size={28} className="text-rose-500" />
+                            <span className="font-medium">PDF Document</span>
+                            <span className="inline-flex items-center gap-1 text-[11px] text-indigo-600 dark:text-indigo-400">
+                              <Eye size={12} /> Click to preview
+                            </span>
+                          </button>
+                        ) : (
+                          <div className="flex h-24 w-full flex-col items-center justify-center gap-1 bg-slate-100/70 text-xs text-slate-500 dark:bg-slate-900/40 dark:text-slate-400">
+                            <FileText size={22} className="text-indigo-500" />
+                            <span className="text-[11px]">
+                              {prev?.error
+                                ? "Preview unavailable"
+                                : prev?.mimeType || "Attachment"}
+                            </span>
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-between gap-2 border-t border-slate-200/70 px-3 py-2 dark:border-slate-700/60">
+                          <span
+                            className="truncate text-xs font-medium text-slate-700 dark:text-slate-200"
+                            title={displayLabel}
+                          >
+                            {displayLabel}
+                          </span>
+                          <div className="flex shrink-0 items-center gap-1">
+                            {prev?.url && (isImage || isPdf) && (
+                              <button
+                                type="button"
+                                onClick={() => setActivePreviewDocId(docId)}
+                                title="Preview"
+                                aria-label="Preview document"
+                                className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-200/70 hover:text-indigo-600 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-indigo-300"
+                              >
+                                <Eye size={14} />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={downloadingDocId === docId}
+                              onClick={() => handleDownloadDoc(docId)}
+                              title="Download"
+                              aria-label="Download document"
+                              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-200/70 hover:text-indigo-600 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-indigo-300 disabled:opacity-50"
+                            >
+                              {downloadingDocId === docId ? (
+                                <Loader2 size={14} className="animate-spin" />
+                              ) : (
+                                <Download size={14} />
+                              )}
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                      {downloadingDocId === docId ? (
-                        <Loader2 size={13} className="shrink-0 animate-spin" />
-                      ) : (
-                        <Download size={13} className="shrink-0 text-slate-400" />
-                      )}
-                    </button>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -552,6 +715,63 @@ export default function RecordDetailModal({
           </button>
         )}
       </div>
+
+      {/* Full-size Evidence Preview Modal */}
+      {(() => {
+        const activePrev = activePreviewDocId ? previews[activePreviewDocId] : null;
+        if (!activePrev?.url) return null;
+        const isImg = activePrev.mimeType?.startsWith("image/");
+        const isPdf = activePrev.mimeType === "application/pdf";
+        const label =
+          activePrev.fileName ||
+          `Evidence (${activePreviewDocId.slice(0, 8)})`;
+        return (
+          <ModalBasic
+            isOpen={Boolean(activePreviewDocId)}
+            onClose={() => setActivePreviewDocId(null)}
+            title={label}
+            size="2xl"
+          >
+            <div className="space-y-4 p-5">
+              {isImg && (
+                <div className="flex max-h-[68vh] items-center justify-center overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-700/60 dark:bg-slate-900/40">
+                  <img
+                    src={activePrev.url}
+                    alt={label}
+                    className="max-h-[64vh] w-auto rounded-lg object-contain"
+                  />
+                </div>
+              )}
+              {isPdf && (
+                <iframe
+                  src={activePrev.url}
+                  title={label}
+                  className="h-[68vh] w-full rounded-xl border border-slate-200 bg-white dark:border-slate-700/60"
+                />
+              )}
+              <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-700/60">
+                <a
+                  href={activePrev.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-outline btn-sm inline-flex items-center gap-1.5"
+                >
+                  <ExternalLink size={14} />
+                  Open in tab
+                </a>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadDoc(activePreviewDocId)}
+                  className="btn btn-primary btn-sm inline-flex items-center gap-1.5"
+                >
+                  <Download size={14} />
+                  Download
+                </button>
+              </div>
+            </div>
+          </ModalBasic>
+        );
+      })()}
     </ModalBasic>
   );
 }

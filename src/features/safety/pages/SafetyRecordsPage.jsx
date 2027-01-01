@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import {
   IconCalendar,
   IconCheck,
@@ -7,6 +8,7 @@ import {
   IconEye,
   IconFileAlert,
   IconFileText,
+  IconList,
   IconPlus,
   IconSettings,
   IconX,
@@ -23,14 +25,14 @@ import { InputField } from "@components/fields/InputField";
 import { DateMonthPicker } from "@components/fields/DateMonthPicker";
 import { SelectField } from "@components/fields/SelectField";
 import { TextareaField } from "@components/fields/TextareaField";
-import RecordDetailModal from "../components/RecordDetailModal";
+import SafetyReportsCalendar from "../components/SafetyReportsCalendar";
 import UploadCalendarMatrix from "../components/UploadCalendarMatrix";
 import SiteDocumentPreviewModal from "../components/SiteDocumentPreviewModal";
 import safetyRecordsApi from "@store/api/safetyRecords.api";
 import { listSites } from "@store/slices/site.slice";
-import { listEmployees } from "@store/slices/employee.slice";
 import { useAccess } from "@hooks/useAccess";
 import { PERMISSIONS } from "@constants/permissions";
+import { ROUTES } from "@constants/routes";
 import { extractList } from "@utils/api.utils";
 import { formatDate, getCurrentMonth, getTodayIsoDate } from "@utils/date.utils";
 import { extractApiError } from "@utils/error.handlers";
@@ -58,16 +60,13 @@ const toItems = (res) => {
 
 export default function SafetyRecordsPage() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { can, isCompanyAdmin } = useAccess();
-  const canReview =
-    isCompanyAdmin || can({ permissions: [PERMISSIONS.SAFETY.RECORD_REVIEW] });
   const canConfigure =
     isCompanyAdmin || can({ permissions: [PERMISSIONS.SAFETY.RECORD_CONFIGURE] });
 
   const { sitesData } = useSelector((state) => state.site);
-  const { employeesData } = useSelector((state) => state.employee);
   const sites = useMemo(() => extractList(sitesData), [sitesData]);
-  const employees = useMemo(() => extractList(employeesData), [employeesData]);
 
   const [tab, setTab] = useState("records");
   const [loading, setLoading] = useState(false);
@@ -78,8 +77,30 @@ export default function SafetyRecordsPage() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [siteFilter, setSiteFilter] = useState("");
   const [workDateFilter, setWorkDateFilter] = useState("");
-  const [selectedRecord, setSelectedRecord] = useState(null);
+  const [reportsView, setReportsView] = useState("calendar");
+  const [reportsMonth, setReportsMonth] = useState(getCurrentMonth());
   const [selectedSiteDoc, setSelectedSiteDoc] = useState(null);
+
+  const openDayPage = useCallback(
+    (dateStr) => {
+      if (!dateStr) return;
+      const qs = new URLSearchParams({ date: dateStr });
+      if (siteFilter) qs.set("siteId", siteFilter);
+      if (statusFilter !== "ALL") qs.set("status", statusFilter);
+      navigate(`${ROUTES.SAFETY.RECORD_DAY}?${qs.toString()}`);
+    },
+    [navigate, siteFilter, statusFilter],
+  );
+
+  const openRecordDetails = useCallback(
+    (row) => {
+      if (!row?.id) return;
+      navigate(`${ROUTES.SAFETY.RECORD_DETAILS}?recordId=${row.id}`, {
+        state: { record: row },
+      });
+    },
+    [navigate],
+  );
 
   // Record Types state
   const [recordTypes, setRecordTypes] = useState([]);
@@ -116,7 +137,6 @@ export default function SafetyRecordsPage() {
 
   useEffect(() => {
     dispatch(listSites());
-    dispatch(listEmployees({ status: "ACTIVE" }));
   }, [dispatch]);
 
   const activeSiteId = reqSiteId || sites[0]?.id || "";
@@ -126,11 +146,22 @@ export default function SafetyRecordsPage() {
   const loadRecords = useCallback(async () => {
     setLoading(true);
     try {
+      const monthRange = (() => {
+        if (reportsView !== "calendar" || !/^\d{4}-\d{2}$/.test(reportsMonth)) {
+          return {};
+        }
+        const [y, m] = reportsMonth.split("-").map(Number);
+        const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+        return {
+          workDateFrom: `${reportsMonth}-01`,
+          workDateTo: `${reportsMonth}-${String(lastDay).padStart(2, "0")}`,
+        };
+      })();
       const res = await safetyRecordsApi.listRecordsApi({
         limit: 100,
         ...(statusFilter !== "ALL" ? { status: statusFilter } : {}),
         ...(siteFilter ? { siteId: siteFilter } : {}),
-        ...(workDateFilter ? { workDate: workDateFilter } : {}),
+        ...(workDateFilter ? { workDate: workDateFilter } : monthRange),
       });
       setRecords(toItems(res));
     } catch (err) {
@@ -139,7 +170,7 @@ export default function SafetyRecordsPage() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, siteFilter, workDateFilter]);
+  }, [statusFilter, siteFilter, workDateFilter, reportsView, reportsMonth]);
 
   const loadRecordTypes = useCallback(async () => {
     if (!canConfigure) return;
@@ -540,15 +571,51 @@ export default function SafetyRecordsPage() {
               },
             ]}
             extra={
-              <div className="w-40">
-                <DateMonthPicker
-                  mode="date"
-                  compact
-                  placeholder="Work date"
-                  value={workDateFilter}
-                  onChange={(e) => setWorkDateFilter(e.target.value)}
-                  ariaLabel="Filter by work date"
-                />
+              <div className="flex items-center gap-2">
+                <div className="w-40">
+                  <DateMonthPicker
+                    mode="date"
+                    compact
+                    placeholder="Work date"
+                    value={workDateFilter}
+                    onChange={(e) => {
+                      const nextDate = e.target.value;
+                      setWorkDateFilter(nextDate);
+                      if (nextDate && /^\d{4}-\d{2}-\d{2}$/.test(nextDate)) {
+                        setReportsMonth(nextDate.slice(0, 7));
+                      }
+                    }}
+                    ariaLabel="Filter by work date"
+                  />
+                </div>
+                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800/80">
+                  <button
+                    type="button"
+                    onClick={() => setReportsView("calendar")}
+                    aria-label="Calendar view"
+                    title="Calendar view"
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition ${
+                      reportsView === "calendar"
+                        ? "bg-white text-indigo-600 shadow-sm dark:bg-slate-700 dark:text-indigo-300"
+                        : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                    }`}
+                  >
+                    <IconCalendar size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReportsView("table")}
+                    aria-label="Table view"
+                    title="Table view"
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition ${
+                      reportsView === "table"
+                        ? "bg-white text-indigo-600 shadow-sm dark:bg-slate-700 dark:text-indigo-300"
+                        : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                    }`}
+                  >
+                    <IconList size={16} />
+                  </button>
+                </div>
               </div>
             }
             onClear={() => {
@@ -560,24 +627,42 @@ export default function SafetyRecordsPage() {
             resultCount={filteredRecords.length}
             totalCount={records.length}
           />
-          <DataTable
-            columns={recordColumns}
-            data={filteredRecords}
-            loading={loading}
-            actions={[
-              {
-                label: "View / Review",
-                icon: IconEye,
-                onClick: (row) => setSelectedRecord(row),
-              },
-            ]}
-            empty={{
-              icon: IconClipboardList,
-              title: "No safety reports found",
-              description:
-                "Daily safety records submitted from sites will appear here.",
-            }}
-          />
+          {reportsView === "calendar" ? (
+            <SafetyReportsCalendar
+              records={filteredRecords}
+              month={reportsMonth}
+              onMonthChange={(nextMonth) => {
+                setReportsMonth(nextMonth);
+                if (workDateFilter && !workDateFilter.startsWith(nextMonth)) {
+                  setWorkDateFilter("");
+                }
+              }}
+              loading={loading}
+              selectedDate={workDateFilter}
+              onSelectDate={openDayPage}
+              activeStatus={statusFilter}
+              onStatusClick={setStatusFilter}
+            />
+          ) : (
+            <DataTable
+              columns={recordColumns}
+              data={filteredRecords}
+              loading={loading}
+              actions={[
+                {
+                  label: "View / Review",
+                  icon: IconEye,
+                  onClick: openRecordDetails,
+                },
+              ]}
+              empty={{
+                icon: IconClipboardList,
+                title: "No safety reports found",
+                description:
+                  "Daily safety records submitted from sites will appear here.",
+              }}
+            />
+          )}
         </div>
       )}
 
@@ -670,7 +755,7 @@ export default function SafetyRecordsPage() {
             month={calendarMonth}
             daysInMonth={calendarDaysInMonth}
             loading={loading}
-            onSelectRecord={(recordId) => setSelectedRecord({ id: recordId })}
+            onSelectRecord={(recordId) => openRecordDetails({ id: recordId })}
             onSelectSiteDocument={(docRef) => setSelectedSiteDoc(docRef)}
           />
         </div>
@@ -760,18 +845,6 @@ export default function SafetyRecordsPage() {
           />
         </div>
       )}
-
-      <RecordDetailModal
-        isOpen={Boolean(selectedRecord)}
-        onClose={() => setSelectedRecord(null)}
-        record={selectedRecord}
-        employees={employees}
-        canReview={canReview}
-        onUpdated={() => {
-          if (tab === "calendar") loadCalendar();
-          else loadRecords();
-        }}
-      />
 
       <SiteDocumentPreviewModal
         isOpen={Boolean(selectedSiteDoc)}

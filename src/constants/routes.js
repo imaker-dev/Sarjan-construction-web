@@ -223,6 +223,8 @@ export const ROUTES = {
     HAZARDS: "/safety/hazards",
     HAZARD_DETAILS: "/safety/hazards/details",
     RECORDS: "/safety/records",
+    RECORD_DAY: "/safety/records/day",
+    RECORD_DETAILS: "/safety/records/details",
   },
 
   // =========================

@@ -59,6 +59,13 @@ const labourApi = {
   },
 
   // ----------------------------------------------
+  // ENGAGEMENT COMPLIANCE
+  // ----------------------------------------------
+  updateEngagementComplianceApi: ({ id, engagementId, values }) => {
+    return Api.patch(`/labours/${id}/engagements/${engagementId}/compliance`, values);
+  },
+
+  // ----------------------------------------------
   // LABOUR ID & CARD LIFECYCLE
   // ----------------------------------------------
   getCardStateApi: (id) => {

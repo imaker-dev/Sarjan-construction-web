@@ -37,6 +37,8 @@ const SequenceManagerPage = lazyLoad(() => import("@features/sequences/pages/Seq
 const SafetyHazardsPage = lazyLoad(() => import("@features/safety/pages/SafetyHazardsPage"));
 const HazardDetailsPage = lazyLoad(() => import("@features/safety/pages/HazardDetailsPage"));
 const SafetyRecordsPage = lazyLoad(() => import("@features/safety/pages/SafetyRecordsPage"));
+const SafetyRecordsDayPage = lazyLoad(() => import("@features/safety/pages/SafetyRecordsDayPage"));
+const SafetyRecordDetailsPage = lazyLoad(() => import("@features/safety/pages/SafetyRecordDetailsPage"));
 const AllHeadOfficesPage = lazyLoad(() => import("@features/head-offices/pages/AllHeadOfficesPage"));
 const CreateHeadOfficePage = lazyLoad(() => import("@features/head-offices/pages/CreateHeadOfficePage"));
 const AllProjectsPage = lazyLoad(() => import("@features/projects/pages/AllProjectsPage"));
@@ -214,6 +216,24 @@ export const privateRouteConfig = [
   {
     path: ROUTES.SAFETY.RECORDS,
     element: SafetyRecordsPage,
+    permissions: [
+      PERMISSIONS.SAFETY.RECORD_READ,
+      PERMISSIONS.SAFETY.HAZARD_READ,
+      PERMISSIONS.SITE.READ,
+    ],
+  },
+  {
+    path: ROUTES.SAFETY.RECORD_DAY,
+    element: SafetyRecordsDayPage,
+    permissions: [
+      PERMISSIONS.SAFETY.RECORD_READ,
+      PERMISSIONS.SAFETY.HAZARD_READ,
+      PERMISSIONS.SITE.READ,
+    ],
+  },
+  {
+    path: ROUTES.SAFETY.RECORD_DETAILS,
+    element: SafetyRecordDetailsPage,
     permissions: [
       PERMISSIONS.SAFETY.RECORD_READ,
       PERMISSIONS.SAFETY.HAZARD_READ,

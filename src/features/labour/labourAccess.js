@@ -57,6 +57,12 @@ export function useLabourAccess() {
               PERMISSIONS.OPERATION.EMPLOYEE_ASSIGN,
             ],
           })),
+      canVerifyDocuments:
+        !isReadOnlyViewer &&
+        (isCompanyAdmin || can({ permissions: [PERMISSIONS.EMPLOYEE.MANAGE] })),
+      canUpdateCompliance:
+        !isReadOnlyViewer &&
+        (isCompanyAdmin || ops.has("LABOUR_RECORD_CREATE")),
       canViewSensitive: isCompanyAdmin || ops.has("LABOUR_SENSITIVE_VIEW"),
     };
   }, [user, roles, assignments, can]);

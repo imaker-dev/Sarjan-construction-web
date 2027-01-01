@@ -20,11 +20,13 @@ import DataTable from "@components/ui/DataTable";
 import StatusBadge, { getStatusTone } from "@components/ui/StatusBadge";
 import PendingOnboardingCard from "../components/PendingOnboardingCard";
 import EntityDocumentsPanel from "../components/EntityDocumentsPanel";
+import SiteAccessComplianceCard from "../components/SiteAccessComplianceCard";
 import AttendanceCalendarCard from "@features/attendance/components/AttendanceCalendarCard";
 import LeaveAllocationsModal from "@features/leave/components/LeaveAllocationsModal";
 import { useQueryParams } from "@hooks/useQueryParams";
 import { ROUTES } from "@constants/routes";
 import labourApi from "@store/api/labour.api";
+import employeeApi from "@store/api/employee.api";
 import {
   clearLabourDetails,
   downloadLabourDocument,
@@ -43,6 +45,7 @@ import { formatDate } from "@utils/date.utils";
 import { formatText } from "@utils/text.utils";
 import { handleResponse } from "@utils/async.utils";
 import { downloadFile } from "@utils/download.utils";
+import { extractApiError } from "@utils/error.handlers";
 import { toast } from "sonner";
 import { useLabourAccess } from "../labourAccess";
 
@@ -73,6 +76,8 @@ export default function LabourDetailsPage() {
     isReadOnlyViewer,
     canAllocateLeave,
     canManageEmployeeOps,
+    canVerifyDocuments,
+    canUpdateCompliance,
     canViewSensitive,
   } = useLabourAccess();
 
@@ -454,6 +459,35 @@ export default function LabourDetailsPage() {
     [dispatch, employeeId, loadDocuments],
   );
 
+  const handleVerifyDocument = useCallback(
+    async (doc, status, rejectionReason) => {
+      if (!employeeId || !doc?.id) return false;
+      try {
+        await employeeApi.verifyEmployeeDocumentApi({
+          id: employeeId,
+          docId: doc.id,
+          values: {
+            status,
+            ...(rejectionReason ? { rejectionReason } : {}),
+            ...(doc.version != null ? { expectedVersion: doc.version } : {}),
+          },
+        });
+        toast.success(
+          status === "VERIFIED"
+            ? "Document verified."
+            : "Document rejected.",
+        );
+        loadDocuments();
+        loadOverview();
+        return true;
+      } catch (err) {
+        toast.error(extractApiError(err, "Failed to update document status"));
+        return false;
+      }
+    },
+    [employeeId, loadDocuments, loadOverview],
+  );
+
   const operationLinks = [
     {
       title: "Employee Operations",
@@ -699,46 +733,56 @@ export default function LabourDetailsPage() {
               )}
             </section>
 
-            <section className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-700/60 dark:bg-[#1C2536]">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <CreditCard size={18} className="text-indigo-500" />
-                  <h3 className="text-[15px] font-semibold text-slate-800 dark:text-white">
-                    Labour ID Card
-                  </h3>
+            <div className="space-y-5">
+              <section className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-700/60 dark:bg-[#1C2536]">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <CreditCard size={18} className="text-indigo-500" />
+                    <h3 className="text-[15px] font-semibold text-slate-800 dark:text-white">
+                      Labour ID Card
+                    </h3>
+                  </div>
+                  {cardState?.status && (
+                    <StatusBadge
+                      label={formatText(cardState.status)}
+                      tone={cardState.status === "ACTIVE" ? "emerald" : "rose"}
+                      size="xs"
+                    />
+                  )}
                 </div>
-                {cardState?.status && (
-                  <StatusBadge
-                    label={formatText(cardState.status)}
-                    tone={cardState.status === "ACTIVE" ? "emerald" : "rose"}
-                    size="xs"
-                  />
-                )}
-              </div>
 
-              <InfoRow label="Card Serial No" value={cardState?.cardSerialNo} />
-              <InfoRow
-                label="Issued At"
-                value={
-                  cardState?.issuedAt ? formatDate(cardState.issuedAt) : "—"
-                }
+                <InfoRow label="Card Serial No" value={cardState?.cardSerialNo} />
+                <InfoRow
+                  label="Issued At"
+                  value={
+                    cardState?.issuedAt ? formatDate(cardState.issuedAt) : "—"
+                  }
+                />
+                <InfoRow label="Card Version" value={cardState?.version ?? "—"} />
+
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4 dark:border-slate-700/60">
+                  <button
+                    type="button"
+                    onClick={handlePrintPdf}
+                    disabled={isPrintingPdf || !cardState}
+                    className="btn btn-outline btn-sm inline-flex items-center gap-1.5"
+                  >
+                    <Printer size={14} />
+                    <span>
+                      {isPrintingPdf ? "Generating..." : "Download / Print Card PDF"}
+                    </span>
+                  </button>
+                </div>
+              </section>
+
+              <SiteAccessComplianceCard
+                employeeId={employeeId}
+                engagement={activeEngagement}
+                cardState={cardState}
+                canEdit={canUpdateCompliance}
+                onUpdated={loadOverview}
               />
-              <InfoRow label="Card Version" value={cardState?.version ?? "—"} />
-
-              <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4 dark:border-slate-700/60">
-                <button
-                  type="button"
-                  onClick={handlePrintPdf}
-                  disabled={isPrintingPdf || !cardState}
-                  className="btn btn-outline btn-sm inline-flex items-center gap-1.5"
-                >
-                  <Printer size={14} />
-                  <span>
-                    {isPrintingPdf ? "Generating..." : "Download / Print Card PDF"}
-                  </span>
-                </button>
-              </div>
-            </section>
+            </div>
           </div>
 
           <DataTable
@@ -764,7 +808,9 @@ export default function LabourDetailsPage() {
           loading={isListingLabourDocuments}
           uploading={isUploadingLabourDocument}
           canUpload={canManageEmployeeOps && !isReadOnlyViewer}
+          canVerify={canVerifyDocuments}
           onUpload={handleUploadDocument}
+          onVerify={handleVerifyDocument}
           onFallbackDownload={handleDownloadDocument}
         />
       )}

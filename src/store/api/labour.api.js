@@ -139,6 +139,10 @@ const labourApi = {
       responseType: "blob",
     });
   },
+
+  verifyContractorDocumentApi: ({ id, docId, values }) => {
+    return Api.post(`/labour-contractors/${id}/documents/${docId}/verify`, values);
+  },
 };
 
 export default labourApi;

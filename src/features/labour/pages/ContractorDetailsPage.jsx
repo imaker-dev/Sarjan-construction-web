@@ -17,6 +17,9 @@ import PendingOnboardingCard from "../components/PendingOnboardingCard";
 import EntityDocumentsPanel from "../components/EntityDocumentsPanel";
 import { ROUTES } from "@constants/routes";
 import { useQueryParams } from "@hooks/useQueryParams";
+import labourApi from "@store/api/labour.api";
+import { toast } from "sonner";
+import { extractApiError } from "@utils/error.handlers";
 import {
   clearContractorDetails,
   downloadContractorDocument,
@@ -100,6 +103,35 @@ export default function ContractorDetailsPage() {
     if (!contractorId) return;
     dispatch(listContractorDocuments(contractorId));
   }, [dispatch, contractorId]);
+
+  const handleVerifyDocument = useCallback(
+    async (doc, status, rejectionReason) => {
+      if (!contractorId || !doc?.id) return false;
+      try {
+        await labourApi.verifyContractorDocumentApi({
+          id: contractorId,
+          docId: doc.id,
+          values: {
+            status,
+            ...(rejectionReason ? { rejectionReason } : {}),
+            ...(doc.version != null ? { expectedVersion: doc.version } : {}),
+          },
+        });
+        toast.success(
+          status === "VERIFIED"
+            ? "Document verified."
+            : "Document rejected.",
+        );
+        loadDocuments();
+        dispatch(getLabourContractorDetails(contractorId));
+        return true;
+      } catch (err) {
+        toast.error(extractApiError(err, "Failed to update document status"));
+        return false;
+      }
+    },
+    [contractorId, dispatch, loadDocuments],
+  );
 
   useEffect(() => {
     if (!contractorId) return;
@@ -239,7 +271,9 @@ export default function ContractorDetailsPage() {
           loading={isListingContractorDocuments}
           uploading={isUploadingContractorDocument}
           canUpload={canManageContractors && !isReadOnlyViewer}
+          canVerify={canManageContractors && !isReadOnlyViewer}
           onUpload={handleUploadDocument}
+          onVerify={handleVerifyDocument}
           onFallbackDownload={handleDownloadDocument}
         />
       ) : isFetchingContractorDetails && !contractorDetails ? (

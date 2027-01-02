@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useFormik } from "formik";
@@ -19,7 +19,6 @@ import { InputField } from "@components/fields/InputField";
 
 import { ROUTES } from "@constants/routes";
 import { createHeadOffice } from "@store/slices/head-office.slice";
-import { useQueryParams } from "@hooks/useQueryParams";
 
 // --------------------------------------------------
 // VALIDATION SCHEMA
@@ -28,38 +27,61 @@ import { useQueryParams } from "@hooks/useQueryParams";
 const validationSchema = Yup.object({
   code: Yup.string()
     .trim()
-    .max(30, "Maximum 30 characters allowed"),
+    .max(40, "Maximum 40 characters allowed"),
 
   name: Yup.string()
     .trim()
-    .max(120, "Maximum 120 characters allowed")
+    .max(200, "Maximum 200 characters allowed")
     .required("Office name is required"),
 
   isPrimary: Yup.boolean(),
 
   legalName: Yup.string().trim().max(200, "Maximum 200 characters allowed"),
 
-  addressLine1: Yup.string().trim().required("Address line 1 is required"),
+  addressLine1: Yup.string()
+    .trim()
+    .max(120, "Maximum 120 characters allowed")
+    .required("Address line 1 is required"),
 
-  addressLine2: Yup.string(),
+  addressLine2: Yup.string().trim().max(120, "Maximum 120 characters allowed"),
 
-  locality: Yup.string().trim().required("Locality is required"),
+  locality: Yup.string()
+    .trim()
+    .max(80, "Maximum 80 characters allowed")
+    .required("Locality is required"),
 
-  city: Yup.string().trim().required("City is required"),
+  city: Yup.string()
+    .trim()
+    .max(80, "Maximum 80 characters allowed")
+    .required("City is required"),
 
-  district: Yup.string().trim().required("District is required"),
+  district: Yup.string()
+    .trim()
+    .max(80, "Maximum 80 characters allowed")
+    .required("District is required"),
 
-  state: Yup.string().trim().required("State is required"),
+  state: Yup.string()
+    .trim()
+    .max(80, "Maximum 80 characters allowed")
+    .required("State is required"),
 
   pinCode: Yup.string()
     .matches(/^[0-9]{6}$/, "Enter a valid 6-digit PIN code")
     .required("PIN code is required"),
 
-  country: Yup.string().trim().required("Country is required"),
+  country: Yup.string()
+    .trim()
+    .max(80, "Maximum 80 characters allowed")
+    .required("Country is required"),
 
-  contactName: Yup.string().trim().required("Contact name is required"),
+  contactName: Yup.string()
+    .trim()
+    .max(120, "Maximum 120 characters allowed")
+    .required("Contact name is required"),
 
   contactPhone: Yup.string()
+    .trim()
+    .max(20, "Maximum 20 characters allowed")
     .matches(/^\+?[0-9\s()-]{8,18}$/, "Enter a valid contact number")
     .required("Contact phone is required"),
 
@@ -101,17 +123,9 @@ const initialValues = {
 const CreateHeadOfficePage = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const {get} = useQueryParams();
-  const headofficeId = get("headofficeId")
 
   const { isCreatingHeadOffice } = useSelector((state) => state.headOffice);
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
-
-
-  // useEffect(() => {
-  //   if(!headofficeId) return;
-  //   dispatch()
-  // },[headofficeId])
 
   // --------------------------------------------------
   // FORMIK
@@ -145,13 +159,15 @@ const CreateHeadOfficePage = () => {
   const handleConfirm = async () => {
     try {
       const trimmedCode = formik.values.code.trim().toUpperCase();
+      const legalName = formik.values.legalName.trim();
+      const addressLine2 = formik.values.addressLine2.trim();
       const payload = {
-        ...formik.values,
         ...(trimmedCode ? { code: trimmedCode } : {}),
         name: formik.values.name.trim(),
-        legalName: formik.values.legalName.trim(),
+        isPrimary: Boolean(formik.values.isPrimary),
+        ...(legalName ? { legalName } : {}),
         addressLine1: formik.values.addressLine1.trim(),
-        addressLine2: formik.values.addressLine2.trim(),
+        ...(addressLine2 ? { addressLine2 } : {}),
         locality: formik.values.locality.trim(),
         city: formik.values.city.trim(),
         district: formik.values.district.trim(),
@@ -168,7 +184,7 @@ const CreateHeadOfficePage = () => {
       setIsConfirmationOpen(false);
 
       navigate(ROUTES.HEAD_OFFICES.ROOT);
-    } catch (error) {
+    } catch {
       // Error notification is handled by the Redux slice.
     }
   };
@@ -387,7 +403,7 @@ const CreateHeadOfficePage = () => {
           </p>
 
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Office Code: {formik.values.code.toUpperCase() || "—"}
+            Office Code: {formik.values.code.trim().toUpperCase() || "Auto-generated"}
           </p>
         </div>
 

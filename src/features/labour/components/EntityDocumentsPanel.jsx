@@ -238,7 +238,7 @@ export default function EntityDocumentsPanel({
           </span>
         ),
       },
-      ...(entityType === "labour"
+      ...(entityType === "labour" || entityType === "contractor"
         ? [
             {
               key: "verificationStatus",
@@ -316,7 +316,9 @@ export default function EntityDocumentsPanel({
             },
           ]
         : []),
-      ...(canVerify && onVerify && entityType === "labour"
+      ...(canVerify &&
+      onVerify &&
+      (entityType === "labour" || entityType === "contractor")
         ? [
             {
               label: "Verify",

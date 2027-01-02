@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { createPortal } from "react-dom";
 import {
   format,
   parse,
@@ -86,10 +87,10 @@ export function DateMonthPicker({
 }) {
   const containerRef = useRef(null);
   const triggerRef = useRef(null);
+  const popoverRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [panelView, setPanelView] = useState(mode === "month" ? "months" : "days");
-  const [alignRight, setAlignRight] = useState(false);
-  const [openUp, setOpenUp] = useState(false);
+  const [coords, setCoords] = useState({ top: 0, left: 0 });
 
   const selectedDate = useMemo(() => parseValue(value, mode), [value, mode]);
   const minDate = useMemo(() => parseValue(min, mode), [min, mode]);
@@ -136,11 +137,28 @@ export function DateMonthPicker({
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const popoverWidth = 288; // w-72
-    const popoverHeight = mode === "month" ? 290 : 350;
-    const spaceRight = window.innerWidth - rect.left;
-    const spaceBelow = window.innerHeight - rect.bottom;
-    setAlignRight(spaceRight < popoverWidth && rect.right > popoverWidth);
-    setOpenUp(spaceBelow < popoverHeight && rect.top > popoverHeight);
+    const popoverHeight =
+      popoverRef.current?.offsetHeight || (mode === "month" ? 290 : 350);
+    const margin = 8;
+    const gap = 6;
+
+    const spaceBelow = window.innerHeight - rect.bottom - margin;
+    const spaceAbove = rect.top - margin;
+
+    let top =
+      spaceBelow < popoverHeight && spaceAbove > spaceBelow
+        ? rect.top - popoverHeight - gap
+        : rect.bottom + gap;
+    top = Math.max(margin, Math.min(top, window.innerHeight - popoverHeight - margin));
+
+    let left =
+      window.innerWidth - rect.left < popoverWidth + margin &&
+      rect.right > popoverWidth + margin
+        ? rect.right - popoverWidth
+        : rect.left;
+    left = Math.max(margin, Math.min(left, window.innerWidth - popoverWidth - margin));
+
+    setCoords({ top, left });
   }, [mode]);
 
   const toggleOpen = () => {
@@ -160,7 +178,11 @@ export function DateMonthPicker({
     if (!open) return;
 
     const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target) &&
+        (!popoverRef.current || !popoverRef.current.contains(e.target))
+      ) {
         setOpen(false);
         onBlur?.({ target: { name: name || "", id: id || name || "", value } });
       }
@@ -174,13 +196,24 @@ export function DateMonthPicker({
       }
     };
 
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
+    const handleReposition = () => {
+      computePlacement();
     };
-  }, [open, onBlur, name, id, value]);
+
+    // Re-measure once rendered so actual popover height is used for clamping.
+    const rafId = window.requestAnimationFrame(handleReposition);
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown, true);
+    window.addEventListener("scroll", handleReposition, true);
+    window.addEventListener("resize", handleReposition);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown, true);
+      window.removeEventListener("scroll", handleReposition, true);
+      window.removeEventListener("resize", handleReposition);
+    };
+  }, [open, onBlur, name, id, value, computePlacement]);
 
   const days = useMemo(() => {
     const start = startOfWeek(startOfMonth(viewDate));
@@ -277,17 +310,16 @@ export function DateMonthPicker({
         </span>
       </button>
 
-      {open && (
-        <div
-          role="dialog"
-          aria-label={mode === "month" ? "Choose month" : "Choose date"}
-          className={`
-            motion-popover-enter absolute z-50 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-xl
-            dark:border-slate-700/80 dark:bg-slate-800
-            ${alignRight ? "right-0" : "left-0"}
-            ${openUp ? "bottom-full mb-1.5" : "top-full mt-1.5"}
-          `}
-        >
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            role="dialog"
+            aria-label={mode === "month" ? "Choose month" : "Choose date"}
+            style={{ top: `${coords.top}px`, left: `${coords.left}px` }}
+            className="motion-popover-enter fixed z-[10050] w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700/80 dark:bg-slate-800"
+          >
           {/* Header */}
           <div className="mb-2.5 flex items-center justify-between gap-1">
             <div className="flex items-center gap-0.5">
@@ -468,7 +500,8 @@ export function DateMonthPicker({
               </button>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

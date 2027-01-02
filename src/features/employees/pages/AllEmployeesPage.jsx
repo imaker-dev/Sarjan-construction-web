@@ -61,10 +61,22 @@ const Muted = ({ children }) => (
 const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { can, user, assignments } = useAccess();
+  const { can, user, roles, assignments } = useAccess();
   const canManageEmployees = can({ permissions: [PERMISSIONS.EMPLOYEE.MANAGE] });
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const isCompanyAdmin = Boolean(user?.isCompanyScoped);
+  const roleSet = new Set([
+    ...(Array.isArray(roles) ? roles : []),
+    ...(Array.isArray(assignments)
+      ? assignments.map((a) => a.role?.key || a.roleKey).filter(Boolean)
+      : []),
+  ]);
+  const isCompanyAdmin =
+    Boolean(user?.isCompanyScoped) ||
+    roleSet.has("COMPANY_OWNER") ||
+    roleSet.has("HO_ADMIN") ||
+    roleSet.has("PLATFORM_ADMIN");
+  const isFinance = roleSet.has("FINANCE_MANAGER") || roleSet.has("FINANCE");
+  const showAddEmployee = isCompanyAdmin || isFinance;
   const firstProjectId = assignments.find((a) => a.projectId)?.projectId;
   const firstSiteId = assignments.find((a) => a.siteId)?.siteId;
 
@@ -800,16 +812,23 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
           (departmentFilter !== "ALL" && isLoadingDepartmentMembers)
         }
         headerActions={[
-          {
-            label: "Onboard Worker",
-            icon: Plus,
-            variant: "primary",
-            onClick: () => {
-              dispatch(listSites());
-              dispatch(listDepartments());
-              setIsOnboardOpen(true);
-            },
-          },
+          showAddEmployee
+            ? {
+                label: "Add Employee",
+                icon: Plus,
+                variant: "primary",
+                onClick: () => navigate(ROUTES.EMPLOYEES.CREATE),
+              }
+            : {
+                label: "Onboard Worker",
+                icon: Plus,
+                variant: "primary",
+                onClick: () => {
+                  dispatch(listSites());
+                  dispatch(listDepartments());
+                  setIsOnboardOpen(true);
+                },
+              },
         ]}
         empty={{
           icon: Users,

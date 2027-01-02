@@ -5,6 +5,7 @@ import {
   IconAlertTriangle,
   IconArrowBackUp,
   IconCheck,
+  IconEye,
   IconGavel,
   IconPlus,
   IconRefresh,
@@ -25,6 +26,7 @@ import { TextareaField } from "@components/fields/TextareaField";
 import { fetchFuelAlerts, fetchFuelStorages } from "@store/slices/machineryFuel.slice";
 import { listMachines } from "@store/slices/machinery.slice";
 import machineryFuelApi from "@store/api/machineryFuel.api";
+import FuelDetailDrawer from "../components/FuelDetailDrawer";
 import useAccess from "@hooks/useAccess";
 import { PERMISSIONS } from "@constants/permissions";
 import { extractList } from "@utils/api.utils";
@@ -76,6 +78,7 @@ export default function FuelReconciliationPage() {
   const effectiveStorageId = selectedStorageId || storages[0]?.id || "";
 
   const [rows, setRows] = useState([]);
+  const [detailTarget, setDetailTarget] = useState(null);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -559,18 +562,44 @@ export default function FuelReconciliationPage() {
     }
   };
 
+  const storageNameById = useMemo(() => {
+    const map = new Map();
+    for (const s of storages) {
+      if (s?.id) map.set(s.id, s.code ? `${s.name} (${s.code})` : s.name);
+    }
+    return map;
+  }, [storages]);
+
   const alertCols = useMemo(
     () => [
-      { key: "storage", header: "Storage", render: (a) => <span className="text-xs font-semibold">{a.storage?.name || a.storageName || a.storageId?.slice(0, 8) || "—"}</span> },
+      {
+        key: "storage",
+        header: "Storage",
+        render: (a) => (
+          <span className="text-xs font-semibold">
+            {a.storage?.name ||
+              a.storageName ||
+              storageNameById.get(a.storageId) ||
+              "—"}
+          </span>
+        ),
+      },
       { key: "balance", header: "Trigger Balance", align: "right", render: (a) => <span className="text-xs tabular-nums">{formatLitres(a.openingBalanceLitres ?? a.triggeredBalanceLitres)}</span> },
       { key: "openedAt", header: "Opened", render: (a) => <span className="text-xs tabular-nums">{a.openedAt || a.createdAt ? formatDate(a.openedAt || a.createdAt) : "—"}</span> },
       { key: "status", header: "Status", render: (a) => <StatusBadge label={formatText(a.status || "OPEN")} tone={ALERT_STATUS_TONES[a.status] || "slate"} size="xs" /> },
     ],
-    []
+    [storageNameById]
   );
   const alertActions = useMemo(
-    () => [{ label: "Acknowledge", icon: IconCheck, hidden: (a) => a.status !== "OPEN" || Boolean(a.acknowledgedAt), onClick: handleAck }],
-    [handleAck]
+    () => [
+      {
+        label: "Acknowledge",
+        icon: IconCheck,
+        hidden: (a) => !canManage || a.status !== "OPEN" || Boolean(a.acknowledgedAt),
+        onClick: handleAck,
+      },
+    ],
+    [canManage, handleAck]
   );
 
   const disputeCols = useMemo(
@@ -582,7 +611,19 @@ export default function FuelReconciliationPage() {
     []
   );
   const disputeActions = useMemo(
-    () => [{ label: "Resolve", icon: IconGavel, hidden: (d) => !canManage || d.status !== "OPEN", onClick: (d) => setResolveTarget(d) }],
+    () => [
+      {
+        label: "Details",
+        icon: IconEye,
+        onClick: (d) =>
+          setDetailTarget({
+            title: `Ack Dispute — ${d.issue?.issueCode || d.issueId?.slice(0, 8) || ""}`,
+            recordKey: "dispute",
+            loadDetail: () => machineryFuelApi.getDisputeApi(d.id),
+          }),
+      },
+      { label: "Resolve", icon: IconGavel, hidden: (d) => !canManage || d.status !== "OPEN", onClick: (d) => setResolveTarget(d) },
+    ],
     [canManage]
   );
 
@@ -596,7 +637,18 @@ export default function FuelReconciliationPage() {
     []
   );
   const countActions = useMemo(
-    () => [{ label: "Review", icon: IconCheck, hidden: (c) => !canManage || c.status !== "RECORDED", onClick: (c) => setCountReviewTarget(c) }],
+    () => [
+      {
+        label: "Details",
+        icon: IconEye,
+        onClick: (c) =>
+          setDetailTarget({
+            title: `Stock Count — ${c.countedAt ? formatDate(c.countedAt) : c.id?.slice(0, 8)}`,
+            loadDetail: () => machineryFuelApi.getCountApi(c.id),
+          }),
+      },
+      { label: "Review", icon: IconCheck, hidden: (c) => !canManage || c.status !== "RECORDED", onClick: (c) => setCountReviewTarget(c) },
+    ],
     [canManage]
   );
 
@@ -610,7 +662,18 @@ export default function FuelReconciliationPage() {
     []
   );
   const adjActions = useMemo(
-    () => [{ label: "Decide", icon: IconGavel, hidden: (a) => !canManage || a.status !== "PENDING_APPROVAL", onClick: (a) => setAdjDecideTarget(a) }],
+    () => [
+      {
+        label: "Details",
+        icon: IconEye,
+        onClick: (a) =>
+          setDetailTarget({
+            title: `Adjustment — ${formatText(a.kind)}`,
+            loadDetail: () => machineryFuelApi.getAdjustmentApi(a.id),
+          }),
+      },
+      { label: "Decide", icon: IconGavel, hidden: (a) => !canManage || a.status !== "PENDING_APPROVAL", onClick: (a) => setAdjDecideTarget(a) },
+    ],
     [canManage]
   );
 
@@ -623,7 +686,18 @@ export default function FuelReconciliationPage() {
     []
   );
   const revActions = useMemo(
-    () => [{ label: "Decide", icon: IconGavel, hidden: (r) => !canManage || r.status !== "PENDING_APPROVAL", onClick: (r) => setRevDecideTarget(r) }],
+    () => [
+      {
+        label: "Details",
+        icon: IconEye,
+        onClick: (r) =>
+          setDetailTarget({
+            title: `Reversal — ${r.id?.slice(0, 8)}`,
+            loadDetail: () => machineryFuelApi.getReversalApi(r.id),
+          }),
+      },
+      { label: "Decide", icon: IconGavel, hidden: (r) => !canManage || r.status !== "PENDING_APPROVAL", onClick: (r) => setRevDecideTarget(r) },
+    ],
     [canManage]
   );
 
@@ -638,6 +712,16 @@ export default function FuelReconciliationPage() {
   );
   const reconActions = useMemo(
     () => [
+      {
+        label: "Details",
+        icon: IconEye,
+        onClick: (c) =>
+          setDetailTarget({
+            title: `Offline Reconciliation Case — ${c.id?.slice(0, 8)}`,
+            recordKey: "case",
+            loadDetail: () => machineryFuelApi.getReconCaseApi(c.id),
+          }),
+      },
       { label: "Retry", icon: IconRefresh, hidden: (c) => !canManage || c.status !== "OPEN", onClick: handleRetryRecon },
       { label: "Resolve", icon: IconGavel, hidden: (c) => !canManage || c.status !== "OPEN", onClick: (c) => setReconResolveTarget(c) },
     ],
@@ -937,6 +1021,14 @@ export default function FuelReconciliationPage() {
           <div className="flex justify-end gap-2"><button type="button" onClick={() => setReconResolveTarget(null)} className="btn btn-outline btn-sm">Cancel</button><button type="submit" disabled={submitting} className="btn btn-primary btn-sm">Resolve</button></div>
         </form>
       </ModalBasic>
+
+      <FuelDetailDrawer
+        isOpen={Boolean(detailTarget)}
+        onClose={() => setDetailTarget(null)}
+        title={detailTarget?.title}
+        loadDetail={detailTarget?.loadDetail}
+        recordKey={detailTarget?.recordKey}
+      />
     </div>
   );
 }

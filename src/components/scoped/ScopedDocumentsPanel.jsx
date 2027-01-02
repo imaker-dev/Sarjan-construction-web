@@ -21,6 +21,7 @@ import { SelectField } from "@components/fields/SelectField";
 import { getScopeHandler } from "./scope.config";
 import { formatDate } from "@utils/date.utils";
 import { formatText } from "@utils/text.utils";
+import { openMediaPreview } from "@utils/mediaPreview.utils";
 
 const DOCUMENT_TYPE_OPTIONS = [
   { value: "MASTER_PLAN", label: "Master Plan" },
@@ -370,8 +371,16 @@ export default function ScopedDocumentsPanel({
 
         const blobUrl = URL.createObjectURL(blob);
         if (disposition === "inline") {
-          window.open(blobUrl, "_blank", "noopener,noreferrer");
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+          const fileName = parseFilenameFromDisposition(
+            contentDisposition,
+            doc.title || doc.fileName || "document"
+          );
+          openMediaPreview({
+            url: blobUrl,
+            name: fileName,
+            contentType: blob?.type || doc.contentType || "",
+            revokeOnClose: true,
+          });
         } else {
           const fileName = parseFilenameFromDisposition(
             contentDisposition,

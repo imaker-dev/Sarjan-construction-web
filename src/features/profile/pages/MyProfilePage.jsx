@@ -37,7 +37,7 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
-import Avatar from "@components/ui/Avatar";
+import EditableAvatar from "@components/ui/EditableAvatar";
 import ChangePasswordModal from "../components/ChangePasswordModal";
 import { formatDate } from "@utils/date.utils";
 import { handleResponse } from "@utils/async.utils";
@@ -601,9 +601,13 @@ const MyProfilePage = () => {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
               {/* Avatar: size is controlled by this wrapper, so it can be responsive */}
               <div className="relative z-10 -mt-12 h-24 w-24 shrink-0 overflow-hidden rounded-full bg-white ring-4 ring-white dark:bg-slate-900 dark:ring-slate-900 sm:-mt-14 sm:h-28 sm:w-28 lg:-mt-16 lg:h-32 lg:w-32">
-                <Avatar
+                <EditableAvatar
+                  employeeId={profileData?.employee?.id || profileData?.employeeId}
                   name={displayName}
+                  src={profileData?.employee?.photoUrl || profileData?.photoUrl || undefined}
                   size={128}
+                  canEdit={Boolean(profileData?.employee?.id || profileData?.employeeId)}
+                  onUploaded={() => dispatch(getProfile())}
                   style={{
                     width: "100%",
                     height: "100%",

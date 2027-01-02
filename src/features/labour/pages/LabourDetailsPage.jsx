@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
 import SlidingTabs from "@components/ui/SlidingTabs";
-import Avatar from "@components/ui/Avatar";
+import EditableAvatar from "@components/ui/EditableAvatar";
 import DataTable from "@components/ui/DataTable";
 import StatusBadge, { getStatusTone } from "@components/ui/StatusBadge";
 import PendingOnboardingCard from "../components/PendingOnboardingCard";
@@ -45,6 +45,7 @@ import { formatDate } from "@utils/date.utils";
 import { formatText } from "@utils/text.utils";
 import { handleResponse } from "@utils/async.utils";
 import { downloadFile } from "@utils/download.utils";
+import { openPdfPreview } from "@utils/mediaPreview.utils";
 import { extractApiError } from "@utils/error.handlers";
 import { toast } from "sonner";
 import { useLabourAccess } from "../labourAccess";
@@ -218,12 +219,10 @@ export default function LabourDetailsPage() {
       const res = await labourApi.getCardPdfApi(
         employeeId,
         canViewSensitive
-          ? { includeContact: true, includeAddress: true }
+          ? { includeContact: true, includeAddress: true, includeBloodGroup: true }
           : {},
       );
-      const blob = new Blob([res.data], { type: "application/pdf" });
-      const url = URL.createObjectURL(blob);
-      window.open(url, "_blank", "noopener,noreferrer");
+      openPdfPreview(res.data, `labour-id-${employeeId}.pdf`);
     } catch {
       toast.error("Failed to generate Labour ID card PDF.");
     } finally {
@@ -571,7 +570,8 @@ export default function LabourDetailsPage() {
               </div>
 
               <div className="mb-3 flex items-center gap-3.5 rounded-xl border border-slate-100 bg-slate-50/60 p-3 dark:border-slate-700/60 dark:bg-slate-800/30">
-                <Avatar
+                <EditableAvatar
+                  employeeId={employeeId}
                   src={
                     worker.photoUrl ||
                     labourDetails?.photoUrl ||
@@ -580,6 +580,11 @@ export default function LabourDetailsPage() {
                   }
                   name={worker.displayName || "Worker"}
                   size={56}
+                  canEdit={canManageEmployeeOps && !isReadOnlyViewer}
+                  onUploaded={() => {
+                    dispatch(getLabourDetails(employeeId));
+                    dispatch(listLabourDocuments(employeeId));
+                  }}
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-slate-800 dark:text-white">

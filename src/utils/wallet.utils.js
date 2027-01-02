@@ -1,4 +1,4 @@
-import { saveAs } from "file-saver";
+import { openPdfPreview } from "@utils/mediaPreview.utils";
 
 export const formatInr = (value) => {
   const num = Number(value ?? 0);
@@ -59,11 +59,7 @@ export const formikFieldProps = (formik, name) => ({
 });
 
 export const openPdfBlob = (blobData, fileName = "voucher.pdf") => {
-  const blob =
-    blobData instanceof Blob
-      ? new Blob([blobData], { type: "application/pdf" })
-      : new Blob([blobData], { type: "application/pdf" });
-  saveAs(blob, fileName);
+  openPdfPreview(blobData, fileName);
 };
 
 import { formatTime12h } from "@utils/time.utils";

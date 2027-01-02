@@ -21,7 +21,7 @@ import {
 import { toast } from "sonner";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
 import SlidingTabs from "@components/ui/SlidingTabs";
-import Avatar from "@components/ui/Avatar";
+import EditableAvatar from "@components/ui/EditableAvatar";
 import StatusBadge, { getStatusTone } from "@components/ui/StatusBadge";
 import RefreshButton from "@components/ui/RefreshButton";
 import ModalBasic from "@components/ui/ModalBasic";
@@ -410,7 +410,14 @@ export default function EmployeeDetailsPage() {
       <section className="rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-slate-700/60 dark:bg-[#1C2536]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
-            <Avatar name={employee.displayName} size={64} />
+            <EditableAvatar
+              employeeId={employee.id}
+              name={employee.displayName}
+              src={employee.photoUrl || undefined}
+              size={64}
+              canEdit={canManageEmployee}
+              onUploaded={loadEmployeeCore}
+            />
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-bold text-slate-900 dark:text-white truncate">

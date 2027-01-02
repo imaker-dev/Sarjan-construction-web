@@ -74,12 +74,24 @@ const machineryFuelApi = {
   cancelTransferApi: ({ transferId, values }) =>
     Api.post(`/machinery/fuel/transfers/${transferId}/cancel`, values),
 
-  // F1 — Alerts & Settings
+  // F1 — Alerts, Pickers & Settings
   listAlertsApi: (params = {}) => Api.get("/machinery/fuel/alerts", { params }),
   acknowledgeAlertApi: ({ episodeId, values = {} }) =>
     Api.post(`/machinery/fuel/alerts/${episodeId}/acknowledge`, values),
+  listFuelSitesApi: (params = {}) => Api.get("/machinery/fuel/sites", { params }),
+  listFuelRecipientsApi: (params = {}) =>
+    Api.get("/machinery/fuel/recipients", { params }),
   getSettingsApi: () => Api.get("/machinery/fuel/settings"),
   updateSettingsApi: (values) => Api.put("/machinery/fuel/settings", values),
+  uploadFuelMediaApi: ({ file, siteId }) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    if (siteId) formData.append("siteId", siteId);
+    return Api.post("/media/upload", formData, {
+      ...(siteId ? { params: { siteId } } : {}),
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  },
 
   // F2 — Requests / Issues / Ack / Returns / Disputes
   createRequestApi: (values) => Api.post("/machinery/fuel/requests", values),

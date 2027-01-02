@@ -14,6 +14,17 @@ const tvtApi = {
     Api.patch(`/tvt/schedules/${id}`, values),
 
   // ----------------------------------------------
+  // RESPONSIBILITY ASSIGNMENT & MY TASKS
+  // ----------------------------------------------
+  getMyTasksApi: (params = {}) => Api.get("/tvt/my-tasks", { params }),
+
+  assignSessionApi: ({ id, values }) =>
+    Api.post(`/tvt/sessions/${id}/assignment`, values),
+
+  listSessionAssignmentsApi: (id) =>
+    Api.get(`/tvt/sessions/${id}/assignments`),
+
+  // ----------------------------------------------
   // SCHEDULED SESSIONS
   // ----------------------------------------------
   listSessionsApi: (params = {}) => Api.get("/tvt/sessions", { params }),

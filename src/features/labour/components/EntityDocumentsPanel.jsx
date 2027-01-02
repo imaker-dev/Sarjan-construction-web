@@ -17,6 +17,7 @@ import { InputField } from "@components/fields/InputField";
 import { SelectField } from "@components/fields/SelectField";
 import { formatDate } from "@utils/date.utils";
 import { formatText } from "@utils/text.utils";
+import { openMediaPreview } from "@utils/mediaPreview.utils";
 import { toast } from "sonner";
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -144,7 +145,11 @@ export default function EntityDocumentsPanel({
 
   const handleOpenDocument = (doc) => {
     if (doc.downloadUrl) {
-      window.open(doc.downloadUrl, "_blank", "noopener,noreferrer");
+      openMediaPreview({
+        url: doc.downloadUrl,
+        name: doc.title || doc.documentType || "Document",
+        contentType: doc.contentType || doc.document?.contentType || "",
+      });
       return;
     }
     onFallbackDownload?.(doc);
@@ -324,6 +329,7 @@ export default function EntityDocumentsPanel({
               label: "Verify",
               icon: CheckCircle2,
               hidden: (doc) =>
+                doc.documentType === "PHOTO" ||
                 doc.verificationStatus === "VERIFIED" ||
                 verifyingDocId === doc.id,
               onClick: (doc) => handleVerifyAction(doc, "VERIFIED"),
@@ -332,6 +338,7 @@ export default function EntityDocumentsPanel({
               label: "Reject",
               icon: XCircle,
               hidden: (doc) =>
+                doc.documentType === "PHOTO" ||
                 doc.verificationStatus === "REJECTED" ||
                 verifyingDocId === doc.id,
               onClick: (doc) => {

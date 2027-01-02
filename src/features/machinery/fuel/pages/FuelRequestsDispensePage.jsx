@@ -5,6 +5,7 @@ import {
   IconCheck,
   IconDroplet,
   IconEdit,
+  IconEye,
   IconFileText,
   IconInbox,
   IconList,
@@ -28,6 +29,7 @@ import { TextareaField } from "@components/fields/TextareaField";
 import { fetchFuelStorages } from "@store/slices/machineryFuel.slice";
 import { listMachines } from "@store/slices/machinery.slice";
 import machineryFuelApi from "@store/api/machineryFuel.api";
+import FuelDetailDrawer from "../components/FuelDetailDrawer";
 import useAccess from "@hooks/useAccess";
 import { PERMISSIONS } from "@constants/permissions";
 import { extractList } from "@utils/api.utils";
@@ -113,6 +115,7 @@ export default function FuelRequestsDispensePage() {
   const [reqModalOpen, setReqModalOpen] = useState(false);
   const [editReqTarget, setEditReqTarget] = useState(null);
   const [reqForm, setReqForm] = useState(EMPTY_REQUEST);
+  const [detailTarget, setDetailTarget] = useState(null);
   const [closeRemTarget, setCloseRemTarget] = useState(null);
   const [closeRemReason, setCloseRemReason] = useState("");
 
@@ -529,6 +532,16 @@ export default function FuelRequestsDispensePage() {
   const requestActions = useMemo(
     () => [
       {
+        label: "Details",
+        icon: IconEye,
+        onClick: (r) =>
+          setDetailTarget({
+            title: `Fuel Request — ${r.requestCode || r.id?.slice(0, 8)}`,
+            recordKey: "request",
+            loadDetail: () => machineryFuelApi.getRequestApi(r.id),
+          }),
+      },
+      {
         label: "Edit Draft",
         icon: IconEdit,
         hidden: (r) => !canManage || r.status !== "DRAFT",
@@ -655,6 +668,16 @@ export default function FuelRequestsDispensePage() {
   const issueActions = useMemo(
     () => [
       {
+        label: "Details",
+        icon: IconEye,
+        onClick: (i) =>
+          setDetailTarget({
+            title: `Fuel Issue — ${i.issueCode || i.id?.slice(0, 8)}`,
+            recordKey: "issue",
+            loadDetail: () => machineryFuelApi.getIssueApi(i.id),
+          }),
+      },
+      {
         label: "Voucher",
         icon: IconPrinter,
         onClick: handleOpenVoucher,
@@ -662,7 +685,8 @@ export default function FuelRequestsDispensePage() {
       {
         label: "Acknowledge",
         icon: IconCheck,
-        hidden: (i) => (i.acknowledgement || i.acknowledgementStatus) !== "PENDING",
+        hidden: (i) =>
+          !canManage || (i.acknowledgement || i.acknowledgementStatus) !== "PENDING",
         onClick: (i) => {
           setAckTarget(i);
           setAckForm({
@@ -673,7 +697,7 @@ export default function FuelRequestsDispensePage() {
         },
       },
     ],
-    [handleOpenVoucher]
+    [canManage, handleOpenVoucher]
   );
 
   const returnColumns = useMemo(
@@ -870,6 +894,18 @@ export default function FuelRequestsDispensePage() {
         <DataTable
           columns={returnColumns}
           data={rows}
+          actions={[
+            {
+              label: "Details",
+              icon: IconEye,
+              onClick: (r) =>
+                setDetailTarget({
+                  title: `Fuel Return — ${formatText(r.kind || "RETURN")}`,
+                  recordKey: "returnRow",
+                  loadDetail: () => machineryFuelApi.getReturnApi(r.id),
+                }),
+            },
+          ]}
           loading={loading}
           empty={{
             icon: IconArrowBackUp,
@@ -885,6 +921,7 @@ export default function FuelRequestsDispensePage() {
         onClose={() => {
           setReqModalOpen(false);
           setEditReqTarget(null);
+          setReqForm(EMPTY_REQUEST);
         }}
         title={editReqTarget ? `Edit Draft ${editReqTarget.requestCode || ""}` : "Create Fuel Request"}
         size="md"
@@ -945,7 +982,17 @@ export default function FuelRequestsDispensePage() {
             Save as draft instead of submitting immediately
           </label>
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-2 dark:border-slate-700/60">
-            <button type="button" onClick={() => setReqModalOpen(false)} className="btn btn-outline btn-sm">Cancel</button>
+            <button
+              type="button"
+              onClick={() => {
+                setReqModalOpen(false);
+                setEditReqTarget(null);
+                setReqForm(EMPTY_REQUEST);
+              }}
+              className="btn btn-outline btn-sm"
+            >
+              Cancel
+            </button>
             <button type="submit" disabled={submitting} className="btn btn-primary btn-sm">
               {submitting ? "Saving..." : reqForm.draft ? "Save Draft" : "Submit Request"}
             </button>
@@ -1275,6 +1322,14 @@ export default function FuelRequestsDispensePage() {
           </div>
         )}
       </ModalBasic>
+
+      <FuelDetailDrawer
+        isOpen={Boolean(detailTarget)}
+        onClose={() => setDetailTarget(null)}
+        title={detailTarget?.title}
+        loadDetail={detailTarget?.loadDetail}
+        recordKey={detailTarget?.recordKey}
+      />
     </div>
   );
 }

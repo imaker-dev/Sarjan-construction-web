@@ -7,6 +7,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import StatusBadge from "@components/ui/StatusBadge";
+import MediaPreview from "@components/ui/MediaPreview";
 import machineryApi from "@store/api/machinery.api";
 import { formatDate } from "@utils/date.utils";
 import { formatText } from "@utils/text.utils";
@@ -51,23 +52,19 @@ export default function MachineEvidenceTab({
                 className="overflow-hidden rounded-xl bg-slate-50/70 text-xs dark:bg-slate-800/35"
               >
                 {p.url && (
-                  <a
-                    href={p.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group relative block"
-                  >
-                    <img
-                      src={p.url}
-                      alt={p.caption || "Machine Photo"}
-                      className="h-44 w-full object-cover transition-transform group-hover:scale-[1.02]"
+                  <div className="relative">
+                    <MediaPreview
+                      url={p.url}
+                      label={p.caption || "Machine Photo"}
+                      contentType="image/*"
+                      size="lg"
                     />
                     {p.isPrimary && (
                       <span className="absolute left-2 top-2 rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white shadow">
                         Primary
                       </span>
                     )}
-                  </a>
+                  </div>
                 )}
                 <div className="flex items-center justify-between gap-2 p-3">
                   <div className="min-w-0">
@@ -172,14 +169,14 @@ export default function MachineEvidenceTab({
                 </div>
                 <div className="flex items-center gap-2">
                   {doc.url && (
-                    <a
-                      href={doc.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-outline btn-xs"
-                    >
-                      View
-                    </a>
+                    <div className="w-28 shrink-0">
+                      <MediaPreview
+                        url={doc.url}
+                        fileName={doc.originalFileName || doc.title}
+                        contentType={doc.contentType}
+                        size="sm"
+                      />
+                    </div>
                   )}
                   <StatusBadge
                     label={formatText(doc.verificationStatus || "PENDING")}

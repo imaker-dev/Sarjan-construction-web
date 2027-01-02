@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { IconDroplet, IconExternalLink, IconLock } from "@tabler/icons-react";
 import DataTable from "@components/ui/DataTable";
 import StatusBadge from "@components/ui/StatusBadge";
+import { MediaPreviewGallery } from "@components/ui/MediaPreview";
 import machineryFuelApi from "@store/api/machineryFuel.api";
 import useAccess from "@hooks/useAccess";
 import { PERMISSIONS } from "@constants/permissions";
@@ -99,6 +100,27 @@ export default function MachineFuelTab({ machineId }) {
           <span className="text-xs text-slate-400">—</span>
         ),
     },
+    {
+      key: "evidence",
+      header: "Media",
+      render: (f) => {
+        const items = [
+          f.hourMeterPhotoDocument && { ...f.hourMeterPhotoDocument, label: "Hour Meter" },
+          f.odometerPhotoDocument && { ...f.odometerPhotoDocument, label: "Odometer" },
+          f.fullTankEvidenceDocument && { ...f.fullTankEvidenceDocument, label: "Full Tank" },
+          f.preFillLevelPhotoDocument && { ...f.preFillLevelPhotoDocument, label: "Pre-Fill" },
+          f.postFillLevelPhotoDocument && { ...f.postFillLevelPhotoDocument, label: "Post-Fill" },
+          ...(Array.isArray(f.photoDocuments) ? f.photoDocuments : []),
+          ...(Array.isArray(f.dispenserPhotoDocuments) ? f.dispenserPhotoDocuments : []),
+        ].filter((d) => Boolean(d?.url));
+        if (!items.length) return <span className="text-xs text-slate-400">—</span>;
+        return (
+          <div className="min-w-[140px]">
+            <MediaPreviewGallery items={items} size="sm" columnsClass="grid-cols-2" />
+          </div>
+        );
+      },
+    },
   ];
 
   return (
@@ -110,13 +132,15 @@ export default function MachineFuelTab({ machineId }) {
             Fuel & Diesel Fill History
           </h3>
         </div>
-        <Link
-          to={ROUTES.MACHINERY.FUEL_REQUESTS_DISPENSE}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
-        >
-          <span>Open Requests & Dispense</span>
-          <IconExternalLink size={13} />
-        </Link>
+        {canReadFuel && (
+          <Link
+            to={ROUTES.MACHINERY.FUEL_REQUESTS_DISPENSE}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+          >
+            <span>Open Requests &amp; Dispense</span>
+            <IconExternalLink size={13} />
+          </Link>
+        )}
       </div>
 
       {!canReadFuel ? (

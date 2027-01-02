@@ -34,7 +34,11 @@ const DashboardPage = () => {
   const canMachinery =
     canAdmin ||
     can({
-      permissions: [PERMISSIONS.MACHINERY.REQUEST_PORTAL],
+      permissions: [
+        PERMISSIONS.MACHINERY.REQUEST_PORTAL,
+        PERMISSIONS.MACHINERY.FUEL_READ,
+        PERMISSIONS.MACHINERY.FUEL_MANAGE,
+      ],
     });
   const canSafety =
     canAdmin ||

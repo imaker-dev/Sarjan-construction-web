@@ -14,8 +14,10 @@ import { FUEL_ERROR_HINTS, newIdemKey } from "../fuel.constants";
 
 export default function FuelSettingsPage() {
   const dispatch = useDispatch();
-  const { can } = useAccess();
-  const canManage = can({ permissions: [PERMISSIONS.MACHINERY.FUEL_MANAGE] });
+  const { can, isCompanyAdmin, user } = useAccess();
+  const canManage =
+    (isCompanyAdmin || Boolean(user?.isCompanyScoped)) &&
+    can({ permissions: [PERMISSIONS.MACHINERY.FUEL_MANAGE] });
 
   const { settings, isLoadingSettings, settingsError } = useSelector((s) => s.machineryFuel);
   const [saving, setSaving] = useState(false);
@@ -178,7 +180,7 @@ export default function FuelSettingsPage() {
           <PermissionLock
             allowed={canManage}
             permission={PERMISSIONS.MACHINERY.FUEL_MANAGE}
-            reason="Requires Fuel Manage permission and RULES_CONFIGURE operation."
+            reason="Company-wide Fuel Settings can only be modified by Company Admin / Owner."
           >
             <button type="submit" disabled={saving || !settings} className="btn btn-primary btn-sm">
               {saving ? "Saving..." : "Save Settings"}

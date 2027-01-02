@@ -1,10 +1,13 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import ModalBasic from "@components/ui/ModalBasic";
 import { InputField } from "@components/fields/InputField";
 import { SelectField } from "@components/fields/SelectField";
 import { TextareaField } from "@components/fields/TextareaField";
+import { fetchSiteTeam } from "@store/slices/site.slice";
+import { extractList } from "@utils/api.utils";
 import TvtAudienceSelector, {
   ReminderOffsetsSelector,
 } from "./TvtAudienceSelector";
@@ -35,8 +38,11 @@ export default function TvtScheduleModal({
   loading = false,
   onSubmit,
 }) {
+  const dispatch = useDispatch();
   const isEdit = Boolean(schedule?.id);
   const [idempotencyKey] = useState(() => createIdempotencyKey());
+  const { siteTeam } = useSelector((state) => state.site);
+  const siteMembers = useMemo(() => extractList(siteTeam), [siteTeam]);
 
   const siteOptions = useMemo(
     () =>
@@ -65,6 +71,7 @@ export default function TvtScheduleModal({
         schedule.reminderOffsetsMin.length > 0
           ? schedule.reminderOffsetsMin
           : [15],
+      defaultAssigneeId: schedule?.defaultAssigneeId || "",
       audience: schedule?.audience || {
         allSiteWorkforce: true,
         departmentIds: [],
@@ -110,17 +117,55 @@ export default function TvtScheduleModal({
       if (isEdit) {
         await onSubmit?.({
           ...payload,
+          defaultAssigneeId: values.defaultAssigneeId || null,
           expectedVersion: schedule.version ?? 0,
         });
       } else {
         await onSubmit?.({
           siteId: values.siteId,
           ...payload,
+          ...(values.defaultAssigneeId
+            ? { defaultAssigneeId: values.defaultAssigneeId }
+            : {}),
           idempotencyKey,
         });
       }
     },
   });
+
+  const activeSiteIdForTeam = formik.values.siteId;
+  useEffect(() => {
+    if (isOpen && activeSiteIdForTeam) {
+      dispatch(
+        fetchSiteTeam({
+          siteId: activeSiteIdForTeam,
+          params: { status: "ACTIVE" },
+        }),
+      );
+    }
+  }, [dispatch, isOpen, activeSiteIdForTeam]);
+
+  const assigneeOptions = useMemo(() => {
+    const opts = [{ value: "", label: "Unassigned (any eligible Safety staff)" }];
+    const seen = new Set();
+    for (const m of siteMembers) {
+      const emp = m?.employee || m;
+      if (!emp?.id || seen.has(emp.id)) continue;
+      if (emp.status && emp.status !== "ACTIVE") continue;
+      seen.add(emp.id);
+      opts.push({
+        value: emp.id,
+        label: [
+          emp.displayName || emp.name || emp.id,
+          emp.employeeCode ? `(${emp.employeeCode})` : null,
+          emp.designation ? `— ${emp.designation}` : null,
+        ]
+          .filter(Boolean)
+          .join(" "),
+      });
+    }
+    return opts;
+  }, [siteMembers]);
 
   return (
     <ModalBasic
@@ -233,6 +278,20 @@ export default function TvtScheduleModal({
             value={formik.values.effectiveUntil}
             onChange={formik.handleChange}
           />
+        </div>
+
+        <div className="space-y-1">
+          <SelectField
+            id="schedDefaultAssignee"
+            name="defaultAssigneeId"
+            label="Default Responsible Employee (Optional)"
+            options={assigneeOptions}
+            value={formik.values.defaultAssigneeId}
+            onChange={formik.handleChange}
+          />
+          <p className="text-[11px] text-slate-400">
+            Copied to future auto-generated daily sessions. Backend enforces active Safety-department eligibility and conduct/attendance ops.
+          </p>
         </div>
 
         <ReminderOffsetsSelector

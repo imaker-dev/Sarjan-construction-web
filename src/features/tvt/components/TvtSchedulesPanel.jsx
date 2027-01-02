@@ -20,7 +20,7 @@ import {
   listTvtSchedules,
   updateTvtSchedule,
 } from "@store/slices/tvt.slice";
-import { listSites } from "@store/slices/site.slice";
+import { fetchSiteTeam, listSites } from "@store/slices/site.slice";
 import tvtApi from "@store/api/tvt.api";
 import { extractList } from "@utils/api.utils";
 import { formatDate } from "@utils/date.utils";
@@ -42,18 +42,32 @@ const METHOD_LABELS = {
   MANUAL: "Manual Checklist",
 };
 
+const ASSIGNMENT_STATE_META = {
+  ASSIGNED: { label: "Assigned", tone: "emerald" },
+  NEEDS_ATTENTION: { label: "Needs Attention", tone: "rose" },
+  UNASSIGNED: { label: "Unassigned", tone: "amber" },
+};
+
+function getSessionAssignmentState(session) {
+  if (!session?.assignedToEmployeeId) return "UNASSIGNED";
+  if (session.assignmentState === "NEEDS_ATTENTION") return "NEEDS_ATTENTION";
+  return "ASSIGNED";
+}
+
 export default function TvtSchedulesPanel({ siteId = null, canManage = false }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { schedules, isListingSchedules, isSavingSchedule } = useSelector(
     (state) => state.tvt,
   );
-  const { sitesData } = useSelector((state) => state.site);
+  const { sitesData, siteTeam } = useSelector((state) => state.site);
   const sites = useMemo(() => extractList(sitesData), [sitesData]);
+  const siteMembers = useMemo(() => extractList(siteTeam), [siteTeam]);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [siteFilter, setSiteFilter] = useState("");
+  const [assignmentFilter, setAssignmentFilter] = useState("ALL");
   const [modalState, setModalState] = useState({ open: false, schedule: null });
   const [selectedSchedule, setSelectedSchedule] = useState(null);
   const [historySessions, setHistorySessions] = useState([]);
@@ -100,6 +114,7 @@ export default function TvtSchedulesPanel({ siteId = null, canManage = false }) 
   const openScheduleHistory = useCallback(
     (schedule) => {
       setSelectedSchedule(schedule);
+      setAssignmentFilter("ALL");
       loadScheduleHistory(schedule);
     },
     [loadScheduleHistory],
@@ -119,6 +134,37 @@ export default function TvtSchedulesPanel({ siteId = null, canManage = false }) 
   useEffect(() => {
     if (sites.length === 0) dispatch(listSites());
   }, [dispatch, sites.length]);
+
+  useEffect(() => {
+    if (!effectiveSiteId) return;
+    dispatch(
+      fetchSiteTeam({
+        siteId: effectiveSiteId,
+        params: { status: "ACTIVE" },
+      }),
+    );
+  }, [dispatch, effectiveSiteId]);
+
+  const memberById = useMemo(() => {
+    const map = new Map();
+    for (const m of siteMembers) {
+      const emp = m?.employee || m;
+      if (emp?.id) map.set(emp.id, emp);
+    }
+    return map;
+  }, [siteMembers]);
+
+  const resolveEmployeeLabel = useCallback(
+    (id) => {
+      if (!id) return null;
+      const emp = memberById.get(id);
+      if (!emp) return `Employee ${String(id).slice(0, 6)}`;
+      return emp.employeeCode
+        ? `${emp.displayName || emp.name} (${emp.employeeCode})`
+        : emp.displayName || emp.name;
+    },
+    [memberById],
+  );
 
   const siteById = useMemo(() => {
     const map = new Map();
@@ -266,6 +312,28 @@ export default function TvtSchedulesPanel({ siteId = null, canManage = false }) 
         ),
       },
       {
+        key: "responsible",
+        header: "Responsible",
+        render: (s) => {
+          const name = resolveEmployeeLabel(s.defaultAssigneeId);
+          if (!name) {
+            return (
+              <StatusBadge label="Unassigned" tone="amber" size="xs" />
+            );
+          }
+          return (
+            <div className="leading-tight">
+              <div className="text-xs font-medium text-slate-800 dark:text-slate-100">
+                {name}
+              </div>
+              <div className="mt-0.5">
+                <StatusBadge label="Assigned" tone="emerald" size="xs" />
+              </div>
+            </div>
+          );
+        },
+      },
+      {
         key: "expectedCount",
         header: "Expected",
         render: (s) => (
@@ -286,7 +354,7 @@ export default function TvtSchedulesPanel({ siteId = null, canManage = false }) 
         ),
       },
     ],
-    [siteId, siteById, openScheduleHistory],
+    [siteId, siteById, openScheduleHistory, resolveEmployeeLabel],
   );
 
   const actions = useMemo(() => {
@@ -384,6 +452,25 @@ export default function TvtSchedulesPanel({ siteId = null, canManage = false }) 
         ),
       },
       {
+        key: "responsible",
+        header: "Responsible",
+        render: (s) => {
+          const state = getSessionAssignmentState(s);
+          const meta = ASSIGNMENT_STATE_META[state];
+          const name = resolveEmployeeLabel(s.assignedToEmployeeId);
+          return (
+            <div className="leading-tight">
+              {name && (
+                <div className="mb-0.5 text-xs font-medium text-slate-800 dark:text-slate-100">
+                  {name}
+                </div>
+              )}
+              <StatusBadge label={meta.label} tone={meta.tone} size="xs" />
+            </div>
+          );
+        },
+      },
+      {
         key: "status",
         header: "Status",
         render: (s) => (
@@ -426,8 +513,33 @@ export default function TvtSchedulesPanel({ siteId = null, canManage = false }) 
         },
       },
     ],
-    [todayIso],
+    [todayIso, resolveEmployeeLabel],
   );
+
+  const assignmentFilterOptions = useMemo(() => {
+    const counts = { ASSIGNED: 0, UNASSIGNED: 0, NEEDS_ATTENTION: 0 };
+    for (const s of historySessions) {
+      const state = getSessionAssignmentState(s);
+      counts[state] = (counts[state] || 0) + 1;
+    }
+    return [
+      { value: "ALL", label: "All", count: historySessions.length },
+      { value: "ASSIGNED", label: "Assigned", count: counts.ASSIGNED },
+      { value: "UNASSIGNED", label: "Unassigned", count: counts.UNASSIGNED },
+      {
+        value: "NEEDS_ATTENTION",
+        label: "Needs Attention",
+        count: counts.NEEDS_ATTENTION,
+      },
+    ];
+  }, [historySessions]);
+
+  const filteredHistorySessions = useMemo(() => {
+    if (assignmentFilter === "ALL") return historySessions;
+    return historySessions.filter(
+      (s) => getSessionAssignmentState(s) === assignmentFilter,
+    );
+  }, [historySessions, assignmentFilter]);
 
   if (selectedSchedule) {
     return (
@@ -470,10 +582,39 @@ export default function TvtSchedulesPanel({ siteId = null, canManage = false }) 
           </span>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          {assignmentFilterOptions.map((opt) => {
+            const active = assignmentFilter === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setAssignmentFilter(opt.value)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-primary-500 bg-primary-500/15 text-primary-600 dark:text-primary-300"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700/60 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700/60"
+                }`}
+              >
+                <span>{opt.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                    active
+                      ? "bg-primary-500/20 text-primary-700 dark:text-primary-200"
+                      : "bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300"
+                  }`}
+                >
+                  {opt.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         <DataTable
-          title={`Past Daily Sessions (${historySessions.length})`}
+          title={`Past Daily Sessions (${filteredHistorySessions.length})`}
           columns={historyColumns}
-          data={historySessions}
+          data={filteredHistorySessions}
           loading={loadingHistory}
           actions={[
             {
@@ -485,9 +626,14 @@ export default function TvtSchedulesPanel({ siteId = null, canManage = false }) 
           ]}
           empty={{
             icon: CalendarClock,
-            title: "No sessions generated yet",
+            title:
+              assignmentFilter === "ALL"
+                ? "No sessions generated yet"
+                : "No matching sessions",
             description:
-              "Daily sessions generated by this schedule will appear here.",
+              assignmentFilter === "ALL"
+                ? "Daily sessions generated by this schedule will appear here."
+                : "No sessions match the selected assignment filter.",
           }}
         />
       </div>

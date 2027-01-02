@@ -29,6 +29,8 @@ import { extractApiError } from "@utils/error.handlers";
 import { formatDate } from "@utils/date.utils";
 import { formatText } from "@utils/text.utils";
 import { FUEL_ERROR_HINTS, formatLitres, newIdemKey, stripEmpty } from "../fuel.constants";
+import FuelDetailDrawer from "../components/FuelDetailDrawer";
+import FuelEvidenceUploader from "../components/FuelEvidenceUploader";
 
 function showFuelError(err, fallback) {
   const code = err?.response?.data?.error?.code;
@@ -77,6 +79,7 @@ export default function FuelConsumptionPage() {
     observedAt: new Date().toISOString().slice(0, 16),
     hourMeterReading: "",
     notes: "",
+    evidenceFiles: [],
   });
 
   const [extOpen, setExtOpen] = useState(false);
@@ -89,7 +92,12 @@ export default function FuelConsumptionPage() {
     hourMeterReading: "",
     fullTankIndicator: false,
     remarks: "",
+    photoFiles: [],
   });
+
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [detailTarget, setDetailTarget] = useState(null);
 
   const [cycleOpen, setCycleOpen] = useState(false);
   const [cycleForm, setCycleForm] = useState({
@@ -108,12 +116,24 @@ export default function FuelConsumptionPage() {
     if (!machines.length) dispatch(listMachines({ limit: 100 }));
   }, [dispatch, machines.length]);
 
+  const summaryParams = useMemo(
+    () =>
+      stripEmpty({
+        from: dateFrom ? new Date(dateFrom).toISOString() : undefined,
+        to: dateTo ? new Date(`${dateTo}T23:59:59`).toISOString() : undefined,
+      }),
+    [dateFrom, dateTo]
+  );
+
   const refresh = useCallback(async () => {
     if (!effectiveMachineId) return;
     setLoading(true);
     try {
       const [sumRes, cycRes, obsRes, fillRes] = await Promise.all([
-        machineryFuelApi.getConsumptionSummaryApi({ machineId: effectiveMachineId }),
+        machineryFuelApi.getConsumptionSummaryApi({
+          machineId: effectiveMachineId,
+          params: summaryParams,
+        }),
         machineryFuelApi.listCyclesApi({ machineId: effectiveMachineId, params: { limit: 50 } }),
         machineryFuelApi.listObservationsApi({ machineId: effectiveMachineId, params: { limit: 50 } }),
         machineryFuelApi.listMachineFillsApi({ machineId: effectiveMachineId, params: { limit: 100 } }),
@@ -127,13 +147,16 @@ export default function FuelConsumptionPage() {
     } finally {
       setLoading(false);
     }
-  }, [effectiveMachineId]);
+  }, [effectiveMachineId, summaryParams]);
 
   useEffect(() => {
     if (!effectiveMachineId) return undefined;
     let cancelled = false;
     Promise.all([
-      machineryFuelApi.getConsumptionSummaryApi({ machineId: effectiveMachineId }),
+      machineryFuelApi.getConsumptionSummaryApi({
+        machineId: effectiveMachineId,
+        params: summaryParams,
+      }),
       machineryFuelApi.listCyclesApi({ machineId: effectiveMachineId, params: { limit: 50 } }),
       machineryFuelApi.listObservationsApi({ machineId: effectiveMachineId, params: { limit: 50 } }),
       machineryFuelApi.listMachineFillsApi({ machineId: effectiveMachineId, params: { limit: 100 } }),
@@ -152,7 +175,7 @@ export default function FuelConsumptionPage() {
     return () => {
       cancelled = true;
     };
-  }, [effectiveMachineId]);
+  }, [effectiveMachineId, summaryParams]);
 
   const handleRecordObs = async (e) => {
     e.preventDefault();
@@ -174,6 +197,9 @@ export default function FuelConsumptionPage() {
           observedAt: new Date(obsForm.observedAt).toISOString(),
           hourMeterReading: obsForm.hourMeterReading !== "" ? Number(obsForm.hourMeterReading) : undefined,
           notes: obsForm.notes.trim(),
+          ...(obsForm.evidenceFiles?.length
+            ? { evidenceDocumentIds: obsForm.evidenceFiles.map((d) => d.documentId) }
+            : {}),
           idempotencyKey: newIdemKey("obs"),
         }),
       });
@@ -203,6 +229,9 @@ export default function FuelConsumptionPage() {
           hourMeterReading: extForm.hourMeterReading !== "" ? Number(extForm.hourMeterReading) : undefined,
           fullTankIndicator: extForm.fullTankIndicator || undefined,
           remarks: extForm.remarks.trim(),
+          ...(extForm.photoFiles?.length
+            ? { photoDocumentIds: extForm.photoFiles.map((d) => d.documentId) }
+            : {}),
           idempotencyKey: newIdemKey("ext-fill"),
         }),
       });
@@ -290,7 +319,24 @@ export default function FuelConsumptionPage() {
   );
 
   const cycleActions = useMemo(
-    () => [{ label: "Review", icon: IconCheck, hidden: (c) => !canManage || c.reviewStatus === "REVIEWED", onClick: (c) => setReviewTarget(c) }],
+    () => [
+      {
+        label: "Details",
+        icon: IconEye,
+        onClick: (c) =>
+          setDetailTarget({
+            title: `Consumption Cycle — ${formatText(c.method)}`,
+            recordKey: "cycle",
+            loadDetail: () => machineryFuelApi.getCycleApi(c.id),
+          }),
+      },
+      {
+        label: "Review",
+        icon: IconCheck,
+        hidden: (c) => !canManage || c.reviewStatus === "REVIEWED",
+        onClick: (c) => setReviewTarget(c),
+      },
+    ],
     [canManage]
   );
 
@@ -337,14 +383,34 @@ export default function FuelConsumptionPage() {
       />
 
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="w-72">
-          <SelectField
-            id="cons-machine"
-            label="Machine (Diesel / Hybrid)"
-            value={effectiveMachineId}
-            onChange={(e) => setSelectedMachineId(e.target.value)}
-            options={dieselMachines.map((m) => ({ value: m.id, label: `${m.name} (${m.code})` }))}
-          />
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-72">
+            <SelectField
+              id="cons-machine"
+              label="Machine (Diesel / Hybrid)"
+              value={effectiveMachineId}
+              onChange={(e) => setSelectedMachineId(e.target.value)}
+              options={dieselMachines.map((m) => ({ value: m.id, label: `${m.name} (${m.code})` }))}
+            />
+          </div>
+          <div className="w-40">
+            <InputField
+              id="cons-from"
+              type="date"
+              label="From"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+            />
+          </div>
+          <div className="w-40">
+            <InputField
+              id="cons-to"
+              type="date"
+              label="To"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+            />
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <PermissionLock allowed={canManage && Boolean(effectiveMachineId)} permission={PERMISSIONS.MACHINERY.FUEL_MANAGE}>
@@ -409,6 +475,11 @@ export default function FuelConsumptionPage() {
           <InputField id="obs-at" label="Observed At" type="datetime-local" required value={obsForm.observedAt} onChange={(e) => setObsForm((f) => ({ ...f, observedAt: e.target.value }))} />
           <InputField id="obs-hm" label="Hour Meter Reading" type="number" step="0.1" value={obsForm.hourMeterReading} onChange={(e) => setObsForm((f) => ({ ...f, hourMeterReading: e.target.value }))} />
           <TextareaField id="obs-notes" label="Notes" value={obsForm.notes} onChange={(e) => setObsForm((f) => ({ ...f, notes: e.target.value }))} />
+          <FuelEvidenceUploader
+            label="Gauge / Dipstick Photo (Optional)"
+            value={obsForm.evidenceFiles || []}
+            onChange={(files) => setObsForm((f) => ({ ...f, evidenceFiles: files }))}
+          />
           <div className="flex justify-end gap-2"><button type="button" onClick={() => setObsOpen(false)} className="btn btn-outline btn-sm">Cancel</button><button type="submit" disabled={submitting} className="btn btn-primary btn-sm">Save</button></div>
         </form>
       </ModalBasic>
@@ -425,6 +496,20 @@ export default function FuelConsumptionPage() {
           <InputField id="ext-vendor" label="Vendor Name" value={extForm.externalVendorText} onChange={(e) => setExtForm((f) => ({ ...f, externalVendorText: e.target.value }))} />
           <InputField id="ext-ref" label="Invoice / Reference" value={extForm.externalReferenceText} onChange={(e) => setExtForm((f) => ({ ...f, externalReferenceText: e.target.value }))} />
           <InputField id="ext-hm" label="Hour Meter Reading" type="number" step="0.1" value={extForm.hourMeterReading} onChange={(e) => setExtForm((f) => ({ ...f, hourMeterReading: e.target.value }))} />
+          <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={Boolean(extForm.fullTankIndicator)}
+              onChange={(e) => setExtForm((f) => ({ ...f, fullTankIndicator: e.target.checked }))}
+              className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+            />
+            Full tank fill (used for Full-to-Full consumption cycles)
+          </label>
+          <FuelEvidenceUploader
+            label="Fill Receipt / Meter Photo (Optional)"
+            value={extForm.photoFiles || []}
+            onChange={(files) => setExtForm((f) => ({ ...f, photoFiles: files }))}
+          />
           <div className="flex justify-end gap-2"><button type="button" onClick={() => setExtOpen(false)} className="btn btn-outline btn-sm">Cancel</button><button type="submit" disabled={submitting} className="btn btn-primary btn-sm">Record</button></div>
         </form>
       </ModalBasic>
@@ -459,6 +544,14 @@ export default function FuelConsumptionPage() {
           <div className="flex justify-end gap-2"><button type="button" onClick={() => setReviewTarget(null)} className="btn btn-outline btn-sm">Cancel</button><button type="submit" disabled={submitting} className="btn btn-primary btn-sm">Submit</button></div>
         </form>
       </ModalBasic>
+
+      <FuelDetailDrawer
+        isOpen={Boolean(detailTarget)}
+        onClose={() => setDetailTarget(null)}
+        title={detailTarget?.title}
+        loadDetail={detailTarget?.loadDetail}
+        recordKey={detailTarget?.recordKey}
+      />
     </div>
   );
 }

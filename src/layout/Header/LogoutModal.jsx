@@ -10,7 +10,7 @@ export default function LogoutModal({ isOpen, onClose, loading = false }) {
     dispatch(logoutUser());
   };
   const { meData } = useSelector((state) => state.auth);
-  const { displayName, loginId } = meData || {};
+  const { displayName, loginId, photoUrl } = meData || {};
   return (
     <ModalAction
       id="logout-modal"
@@ -27,7 +27,7 @@ export default function LogoutModal({ isOpen, onClose, loading = false }) {
     >
       {meData && (
         <div className="flex items-center gap-3 rounded-xl bg-muted/60 px-3.5 py-3">
-          <Avatar name={displayName} size={36} />
+          <Avatar name={displayName} src={photoUrl || undefined} size={36} />
 
           <div className="min-w-0">
             <p className="truncate text-[13px] font-medium text-foreground">

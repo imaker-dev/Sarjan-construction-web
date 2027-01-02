@@ -88,7 +88,7 @@ export default function DailyReportsListPage() {
     dispatch(listSites());
     dispatch(listDepartments());
     if (isCompanyAdmin) {
-      dispatch(listEmployees({ limit: 200 }));
+      dispatch(listEmployees({ limit: 100 }));
       dispatch(getAllHeadOffices());
     }
   }, [dispatch, isCompanyAdmin]);

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { IconArrowBackUp, IconArrowDownLeft, IconArrowUpRight, IconCheck, IconEdit, IconPlus, IconReceipt, IconTrash, IconTruckDelivery, IconX } from "@tabler/icons-react";
+import { IconArrowBackUp, IconArrowDownLeft, IconArrowUpRight, IconCheck, IconEdit, IconEye, IconPlus, IconReceipt, IconTrash, IconTruckDelivery, IconX } from "@tabler/icons-react";
+import FuelDetailDrawer from "../components/FuelDetailDrawer";
+import FuelEvidenceUploader from "../components/FuelEvidenceUploader";
 import { toast } from "sonner";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
 import SlidingTabs from "@components/ui/SlidingTabs";
@@ -63,6 +65,8 @@ export default function FuelReceiptsTransfersPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editReceiptTarget, setEditReceiptTarget] = useState(null);
   const [form, setForm] = useState(EMPTY_RECEIPT);
+  const [receiptFiles, setReceiptFiles] = useState([]);
+  const [detailTarget, setDetailTarget] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const [transfers, setTransfers] = useState([]);
@@ -291,18 +295,26 @@ export default function FuelReceiptsTransfersPage() {
         key: "qty",
         header: "Sent / Received",
         align: "right",
-        render: (t) => (
-          <div className="text-xs text-right tabular-nums">
-            <span className="block font-semibold">
-              {formatLitres(t.dispatchedQuantityLitres ?? t.quantityLitres)}
-            </span>
-            {(t.totalReceivedLitres ?? t.receivedQuantityLitres) != null && (
+        render: (t) => {
+          const sent = t.dispatchedQuantityLitres ?? t.quantityLitres;
+          const rcvd = Number(t.totalReceivedLitres ?? t.receivedQuantityLitres ?? 0);
+          const ret = Number(t.totalReturnedLitres ?? 0);
+          const loss = Number(t.lossAcceptedLitres ?? 0);
+          return (
+            <div className="text-xs text-right tabular-nums">
+              <span className="block font-semibold">{formatLitres(sent)}</span>
               <span className="block text-[10px] text-slate-400">
-                Rcvd: {formatLitres(t.totalReceivedLitres ?? t.receivedQuantityLitres)}
+                Rcvd: {formatLitres(rcvd)}
+                {ret > 0 ? ` · Ret: ${formatLitres(ret)}` : ""}
               </span>
-            )}
-          </div>
-        ),
+              {loss > 0 && (
+                <span className="block text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                  Loss: {formatLitres(loss)}
+                </span>
+              )}
+            </div>
+          );
+        },
       },
       {
         key: "status",
@@ -345,6 +357,15 @@ export default function FuelReceiptsTransfersPage() {
 
   const transferActions = useMemo(
     () => [
+      {
+        label: "Details",
+        icon: IconEye,
+        onClick: (t) =>
+          setDetailTarget({
+            title: `Fuel Transfer — ${t.transferCode || t.id?.slice(0, 8)}`,
+            loadDetail: () => machineryFuelApi.getTransferApi(t.id),
+          }),
+      },
       {
         label: "Dispatch",
         icon: IconArrowUpRight,
@@ -424,6 +445,9 @@ export default function FuelReceiptsTransfersPage() {
         vehicleRegistration: form.vehicleRegistration.trim(),
         receivedFromText: form.receivedFromText.trim(),
         remarks: form.remarks.trim(),
+        ...(receiptFiles.length
+          ? { receiptSlipDocumentIds: receiptFiles.map((d) => d.documentId) }
+          : {}),
         idempotencyKey: newIdemKey("receipt"),
       });
       if (editReceiptTarget) {
@@ -439,6 +463,7 @@ export default function FuelReceiptsTransfersPage() {
       setCreateOpen(false);
       setEditReceiptTarget(null);
       setForm(EMPTY_RECEIPT);
+      setReceiptFiles([]);
       loadReceipts();
     } catch (err) {
       showFuelError(err, "Failed to record receipt");
@@ -554,6 +579,15 @@ export default function FuelReceiptsTransfersPage() {
   const actions = useMemo(
     () => [
       {
+        label: "Details",
+        icon: IconEye,
+        onClick: (r) =>
+          setDetailTarget({
+            title: `Supplier Receipt — ${r.challanNumber || r.invoiceNumber || r.id?.slice(0, 8)}`,
+            loadDetail: () => machineryFuelApi.getReceiptApi(r.id),
+          }),
+      },
+      {
         label: "Edit Draft",
         icon: IconEdit,
         hidden: (r) => !canManage || r.status !== "DRAFT",
@@ -632,7 +666,12 @@ export default function FuelReceiptsTransfersPage() {
               >
                 <button
                   type="button"
-                  onClick={() => setCreateOpen(true)}
+                  onClick={() => {
+                    setEditReceiptTarget(null);
+                    setForm(EMPTY_RECEIPT);
+                    setReceiptFiles([]);
+                    setCreateOpen(true);
+                  }}
                   className="btn btn-primary btn-sm h-9 inline-flex items-center gap-1.5"
                 >
                   <IconPlus size={15} />
@@ -713,8 +752,24 @@ export default function FuelReceiptsTransfersPage() {
             label="Source Storage"
             required
             value={trForm.sourceStorageId || effectiveStorageId}
-            onChange={(e) => setTrForm((f) => ({ ...f, sourceStorageId: e.target.value }))}
-            options={storages.map((s) => ({ value: s.id, label: `${s.name} (${s.code})` }))}
+            onChange={(e) => {
+              const nextSrcId = e.target.value;
+              const nextSrc = storageById.get(nextSrcId);
+              const curDst = storageById.get(trForm.destinationStorageId);
+              const clearDst =
+                !curDst ||
+                curDst.id === nextSrcId ||
+                (nextSrc?.fuelType && curDst.fuelType && nextSrc.fuelType !== curDst.fuelType);
+              setTrForm((f) => ({
+                ...f,
+                sourceStorageId: nextSrcId,
+                ...(clearDst ? { destinationStorageId: "" } : {}),
+              }));
+            }}
+            options={storages.map((s) => ({
+              value: s.id,
+              label: `${s.name} (${s.code}) · ${s.fuelType || "DIESEL"}`,
+            }))}
           />
           <SelectField
             id="tr-dst"
@@ -723,10 +778,19 @@ export default function FuelReceiptsTransfersPage() {
             value={trForm.destinationStorageId}
             onChange={(e) => setTrForm((f) => ({ ...f, destinationStorageId: e.target.value }))}
             options={[
-              { value: "", label: "Select destination..." },
+              { value: "", label: "Select matching destination..." },
               ...storages
-                .filter((s) => s.id !== (trForm.sourceStorageId || effectiveStorageId))
-                .map((s) => ({ value: s.id, label: `${s.name} (${s.code})` })),
+                .filter((s) => {
+                  const srcId = trForm.sourceStorageId || effectiveStorageId;
+                  const src = storageById.get(srcId);
+                  if (s.id === srcId) return false;
+                  if (src?.fuelType && s.fuelType && src.fuelType !== s.fuelType) return false;
+                  return true;
+                })
+                .map((s) => ({
+                  value: s.id,
+                  label: `${s.name} (${s.code}) · ${s.fuelType || "DIESEL"}`,
+                })),
             ]}
           />
           <InputField
@@ -802,6 +866,12 @@ export default function FuelReceiptsTransfersPage() {
       {/* Close Transfer Modal */}
       <ModalBasic isOpen={Boolean(trCloseTarget)} onClose={() => setTrCloseTarget(null)} title="Close Transfer" size="md">
         <form onSubmit={handleCloseTransfer} className="space-y-4 p-5">
+          {Number(trCloseTarget?.totalReceivedLitres ?? 0) === 0 && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
+              <strong>Warning: 0 L received at destination!</strong> Closing with accepted loss permanently writes off the dispatched fuel and will{" "}
+              <strong>not</strong> add it to the destination storage. Use <strong>Receive</strong> first to credit the destination tank.
+            </div>
+          )}
           <InputField
             id="tr-loss"
             label="Loss Accepted (L)"
@@ -872,6 +942,8 @@ export default function FuelReceiptsTransfersPage() {
         onClose={() => {
           setCreateOpen(false);
           setEditReceiptTarget(null);
+          setForm(EMPTY_RECEIPT);
+          setReceiptFiles([]);
         }}
         title={editReceiptTarget ? "Edit Supplier Receipt (Draft)" : "Record Supplier Receipt (Draft)"}
         size="lg"
@@ -962,8 +1034,22 @@ export default function FuelReceiptsTransfersPage() {
             value={form.remarks}
             onChange={(e) => setForm((f) => ({ ...f, remarks: e.target.value }))}
           />
+          <FuelEvidenceUploader
+            label="Challan / Invoice / Delivery Slip (Optional)"
+            value={receiptFiles}
+            onChange={setReceiptFiles}
+          />
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-2 dark:border-slate-700/60">
-            <button type="button" onClick={() => setCreateOpen(false)} className="btn btn-outline btn-sm">
+            <button
+              type="button"
+              onClick={() => {
+                setCreateOpen(false);
+                setEditReceiptTarget(null);
+                setForm(EMPTY_RECEIPT);
+                setReceiptFiles([]);
+              }}
+              className="btn btn-outline btn-sm"
+            >
               Cancel
             </button>
             <button type="submit" disabled={submitting} className="btn btn-primary btn-sm">
@@ -972,6 +1058,13 @@ export default function FuelReceiptsTransfersPage() {
           </div>
         </form>
       </ModalBasic>
+
+      <FuelDetailDrawer
+        isOpen={Boolean(detailTarget)}
+        onClose={() => setDetailTarget(null)}
+        title={detailTarget?.title}
+        loadDetail={detailTarget?.loadDetail}
+      />
     </div>
   );
 }

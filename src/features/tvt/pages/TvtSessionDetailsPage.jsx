@@ -53,6 +53,7 @@ import { handleResponse } from "@utils/async.utils";
 import { formatDate } from "@utils/date.utils";
 import { downloadFile } from "@utils/download.utils";
 import { formatText } from "@utils/text.utils";
+import TvtSessionAssignmentCard from "../components/TvtSessionAssignmentCard";
 
 const SESSION_STATUS_TONE = {
   SCHEDULED: "indigo",
@@ -88,6 +89,8 @@ export default function TvtSessionDetailsPage() {
   const sessionId = searchParams.get("sessionId");
 
   const { can, isCompanyAdmin } = useAccess();
+  const canManage =
+    isCompanyAdmin || can({ permissions: [PERMISSIONS.TVT.SESSION_MANAGE] });
   const canConduct =
     isCompanyAdmin || can({ permissions: [PERMISSIONS.TVT.SESSION_CONDUCT] });
   const canRecord =
@@ -834,6 +837,14 @@ export default function TvtSessionDetailsPage() {
           </div>
         </div>
       </div>
+
+      {/* Responsible Employee Assignment */}
+      <TvtSessionAssignmentCard
+        session={sessionDetails}
+        siteMembers={siteMembers}
+        canManage={canManage}
+        onUpdated={loadSession}
+      />
 
       {/* Sub-Tabs */}
       <SlidingTabs

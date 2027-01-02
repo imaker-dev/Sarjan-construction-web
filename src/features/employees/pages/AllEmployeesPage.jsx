@@ -492,7 +492,11 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
         className: "whitespace-nowrap",
         render: (e) => (
           <div className="flex items-center gap-3">
-            <Avatar name={e.displayName} size={34} />
+            <Avatar
+              name={e.displayName}
+              src={e.photoUrl || undefined}
+              size={34}
+            />
 
             <div className="leading-tight">
               <div className="text-[13.5px] font-medium text-slate-800 dark:text-slate-100">
@@ -894,6 +898,7 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
           <div className="flex items-center gap-3">
             <Avatar
               name={statusConfirmation?.employee?.displayName}
+              src={statusConfirmation?.employee?.photoUrl || undefined}
               size={42}
             />
 
@@ -934,7 +939,11 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
       >
         <div className="rounded-xl border border-border bg-muted/30 p-4">
           <div className="flex items-center gap-3">
-            <Avatar name={resendConfirmation?.displayName} size={42} />
+            <Avatar
+              name={resendConfirmation?.displayName}
+              src={resendConfirmation?.photoUrl || undefined}
+              size={42}
+            />
 
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-foreground">
@@ -971,7 +980,11 @@ const AllEmployeesPage = ({ onView, onEdit, onDelete }) => {
       >
         <div className="rounded-xl border border-border bg-muted/30 p-4">
           <div className="flex items-center gap-3">
-            <Avatar name={deleteTarget?.displayName} size={40} />
+            <Avatar
+              name={deleteTarget?.displayName}
+              src={deleteTarget?.photoUrl || undefined}
+              size={40}
+            />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-foreground">
                 {deleteTarget?.displayName}

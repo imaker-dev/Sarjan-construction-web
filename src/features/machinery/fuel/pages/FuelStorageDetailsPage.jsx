@@ -4,9 +4,11 @@ import {
   IconChartBar,
   IconClock,
   IconDownload,
+  IconEye,
   IconList,
   IconReceipt,
 } from "@tabler/icons-react";
+import FuelDetailDrawer from "../components/FuelDetailDrawer";
 import { toast } from "sonner";
 import PageHeaderBanner from "@components/ui/PageHeaderBanner";
 import SlidingTabs from "@components/ui/SlidingTabs";
@@ -43,6 +45,7 @@ export default function FuelStorageDetailsPage() {
   const [error, setError] = useState(null);
 
   const [ledger, setLedger] = useState([]);
+  const [detailTarget, setDetailTarget] = useState(null);
   const [entryType, setEntryType] = useState("ALL");
   const [ledgerCursor, setLedgerCursor] = useState(null);
 
@@ -428,6 +431,7 @@ export default function FuelStorageDetailsPage() {
                   loadStorage();
                   if (tab === "ledger") loadLedger();
                   if (tab === "receipts") loadReceipts();
+                  if (tab === "summary") loadSummary();
                   if (tab === "position") loadPositions();
                 }}
                 loading={loading}
@@ -484,6 +488,17 @@ export default function FuelStorageDetailsPage() {
           <DataTable
             columns={ledgerColumns}
             data={ledger}
+            actions={[
+              {
+                label: "Details",
+                icon: IconEye,
+                onClick: (entry) =>
+                  setDetailTarget({
+                    title: `Ledger Entry — ${formatText(entry.entryType)}`,
+                    loadDetail: () => machineryFuelApi.getLedgerEntryApi(entry.id),
+                  }),
+              },
+            ]}
             loading={loading}
             empty={{
               icon: IconList,
@@ -623,6 +638,13 @@ export default function FuelStorageDetailsPage() {
           }}
         />
       )}
+
+      <FuelDetailDrawer
+        isOpen={Boolean(detailTarget)}
+        onClose={() => setDetailTarget(null)}
+        title={detailTarget?.title}
+        loadDetail={detailTarget?.loadDetail}
+      />
     </div>
   );
 }

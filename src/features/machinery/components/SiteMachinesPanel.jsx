@@ -53,6 +53,7 @@ import { MACHINE_STATUS_TONES, OWNERSHIP_TYPE_OPTIONS, REGISTER_STATE_TONES } fr
 import { extractApiError } from "@utils/error.handlers";
 import { formatText } from "@utils/text.utils";
 import { formatDate } from "@utils/date.utils";
+import { openMediaPreview } from "@utils/mediaPreview.utils";
 
 const STATUS_OPTIONS = [
   { value: "ALL", label: "All Statuses" },
@@ -893,13 +894,27 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
             size="lg"
           >
             <div className="p-5 space-y-4">
-              <div className="relative flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-900 overflow-hidden">
+              <div className="relative flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-950/70 overflow-hidden">
                 {currentUrl && (
-                  <img
-                    src={currentUrl}
-                    alt={`${gm?.name || "Machine"} photo ${galleryModal.index + 1}`}
-                    className="max-h-[60vh] w-full object-contain"
-                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openMediaPreview({
+                        url: currentUrl,
+                        name: `${gm?.name || "Machine"} — Photo ${galleryModal.index + 1}`,
+                        contentType: "image/*",
+                        kind: "image",
+                      })
+                    }
+                    className="block w-full cursor-zoom-in focus:outline-none"
+                    title="Click to zoom"
+                  >
+                    <img
+                      src={currentUrl}
+                      alt={`${gm?.name || "Machine"} photo ${galleryModal.index + 1}`}
+                      className="max-h-[60vh] w-full object-contain"
+                    />
+                  </button>
                 )}
                 {urls.length > 1 && (
                   <>
@@ -952,15 +967,21 @@ export default function SiteMachinesPanel({ siteId: fixedSiteId = null }) {
               )}
               {currentUrl && (
                 <div className="flex justify-end">
-                  <a
-                    href={currentUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openMediaPreview({
+                        url: currentUrl,
+                        name: `${gm?.name || "Machine"} — Photo ${galleryModal.index + 1}`,
+                        contentType: "image/*",
+                        kind: "image",
+                      })
+                    }
                     className="btn btn-outline btn-xs inline-flex items-center gap-1"
                   >
-                    <IconExternalLink size={13} />
+                    <IconEye size={13} />
                     <span>Open Full Size</span>
-                  </a>
+                  </button>
                 </div>
               )}
             </div>

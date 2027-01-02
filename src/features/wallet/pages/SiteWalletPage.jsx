@@ -1,18 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "sonner";
 import {
   IconCheck,
   IconEdit,
-  IconExternalLink,
   IconEye,
-  IconFileText,
   IconFileTypePdf,
-  IconFileUpload,
   IconPlus,
   IconReceipt,
   IconRefresh,
-  IconRotateClockwise,
   IconSend,
   IconTrash,
   IconWallet,
@@ -693,56 +689,8 @@ export default function SiteWalletPage() {
                   {/* Full Inline Proof Preview (No Click Required) */}
                   {Array.isArray(tr.evidenceDocuments) &&
                     tr.evidenceDocuments.length > 0 && (
-                      <div className="space-y-3 border-t border-slate-100 bg-slate-50/70 p-4 dark:border-slate-700/60 dark:bg-slate-800/35">
-                        {tr.evidenceDocuments.map((doc) => {
-                          const isImage = String(doc.contentType || "").startsWith("image/");
-                          const isPdf = String(doc.contentType || "") === "application/pdf";
-                          return (
-                            <div key={doc.documentId} className="space-y-2">
-                              <div className="flex items-center justify-between gap-2 text-[11px]">
-                                <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
-                                  <IconFileText size={14} className="shrink-0 text-primary-500" />
-                                  <span className="truncate">
-                                    {doc.originalFileName || "Attached Payment Proof"}
-                                  </span>
-                                </span>
-                                {doc.url && (
-                                  <a
-                                    href={doc.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex shrink-0 items-center gap-1 font-semibold text-primary-600 hover:underline dark:text-primary-300"
-                                  >
-                                    <span>Open Full Size</span>
-                                    <IconExternalLink size={12} />
-                                  </a>
-                                )}
-                              </div>
-
-                              {isImage && doc.url ? (
-                                <a
-                                  href={doc.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="block overflow-hidden rounded-xl bg-white dark:bg-[#1C2536]"
-                                  title="Click to open full resolution"
-                                >
-                                  <img
-                                    src={doc.url}
-                                    alt={doc.originalFileName || "Transfer proof"}
-                                    className="max-h-80 w-full object-contain"
-                                  />
-                                </a>
-                              ) : isPdf && doc.url ? (
-                                <iframe
-                                  src={doc.url}
-                                  title={doc.originalFileName || "Transfer voucher PDF"}
-                                  className="h-80 w-full rounded-xl bg-white dark:bg-[#1C2536]"
-                                />
-                              ) : null}
-                            </div>
-                          );
-                        })}
+                      <div className="border-t border-slate-100 bg-slate-50/70 p-4 dark:border-slate-700/60 dark:bg-slate-800/35">
+                        <EvidencePreviewList documents={tr.evidenceDocuments} size="md" />
                       </div>
                     )}
                 </div>

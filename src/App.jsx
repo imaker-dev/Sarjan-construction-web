@@ -1,4 +1,5 @@
 import SplashScreen from "@components/feedback/SplashScreen";
+import GlobalMediaPreviewHost from "@components/ui/GlobalMediaPreviewHost";
 import { publicRouteConfig } from "@config/route.config";
 import { ROUTES } from "@constants/routes";
 import { usePreventNumberInputScroll, useScrollToTop } from "@hooks/useGlobalEffects";
@@ -24,6 +25,7 @@ function App() {
 
   return (
     <Suspense fallback={<SplashScreen />}>
+      <GlobalMediaPreviewHost />
       <Routes>
         {/* PUBLIC (config driven) */}
         {publicRouteConfig.map(({ path, element: Component, guestOnly }) => (

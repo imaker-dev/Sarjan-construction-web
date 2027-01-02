@@ -53,7 +53,7 @@ export default function ProfileDropdown({
 }) {
   const { meData } = useSelector((state) => state.auth);
 
-  const { displayName, role, loginId } = meData || {};
+  const { displayName, role, loginId, photoUrl } = meData || {};
 
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
@@ -106,7 +106,7 @@ export default function ProfileDropdown({
         aria-expanded={open}
         className="relative rounded-full p-2 transition-all duration-200 ease-in-out hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 dark:hover:bg-primary-950/40 dark:focus-visible:ring-primary-500/40"
       >
-        <Avatar name={displayName || "Guest"} size={36} />
+        <Avatar name={displayName || "Guest"} src={photoUrl || undefined} size={36} />
       </button>
 
       {/* Mobile backdrop */}
@@ -143,7 +143,7 @@ export default function ProfileDropdown({
 
           {/* Identity */}
           <div className="flex items-center gap-3 px-4 pb-4">
-            <Avatar name={displayName || "Guest"} size={56} />
+            <Avatar name={displayName || "Guest"} src={photoUrl || undefined} size={56} />
 
             <div className="min-w-0">
               <p className="truncate text-[15px] font-bold text-foreground">
